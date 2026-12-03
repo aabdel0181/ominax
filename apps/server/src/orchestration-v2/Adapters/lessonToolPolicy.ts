@@ -14,7 +14,7 @@ export const LESSON_TOOL_DENIAL_REASON =
   "Lessons can read anywhere but can only write inside this project, with no network or git fetch/pull/push/clone.";
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
 const WRITE_COMMANDS = new Set("chmod chown cp install ln mkdir mv rm rmdir tee touch".split(" "));
-const NETWORK_COMMANDS = new Set("curl wget ssh scp sftp nc ncat telnet ftp npx".split(" "));
+const NETWORK_COMMANDS = new Set("curl wget ssh scp sftp nc ncat telnet ftp npx gh".split(" "));
 const PACKAGE_COMMANDS = new Set(
   "pip pip3 pip3.12 pipx npm pnpm yarn uv uvx cargo go apt apt-get brew conda gem bun bunx".split(
     " ",
@@ -98,9 +98,6 @@ function network(parts: ReadonlyArray<string>): boolean {
       values.includes("-h")
     );
   if (name === "rsync") return parts.some((part) => /\S+:\S+/u.test(clean(part)));
-  if (name === "gh") {
-    return values.includes("api") || (values.includes("repo") && values.includes("clone"));
-  }
   if (name === "docker") return parts.some((part) => clean(part) === "pull");
   if (PYTHON.test(name) && values.some((value, i) => value === "-m" && values[i + 1] === "pip")) {
     return values.some((value) => ["install", "download"].includes(value));

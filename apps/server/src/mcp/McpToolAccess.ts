@@ -1,5 +1,6 @@
 import {
   type EnvironmentId,
+  isSideChatThread,
   type OrchestrationV2LinkOrigin,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
@@ -211,15 +212,29 @@ export const writesOwnerWork = <P, A, E, R>(
 };
 
 /** Requires handler capability checks, not thread control; linked work is refused the same way. */
-export const writesWithCapability = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-  declare(
+export const writesWithCapability = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) => {
+  const check = writingCaller.pipe(
+    Effect.tap(({ caller }) =>
+      caller !== undefined && (caller.tags?.includes("lesson") || isSideChatThread(caller))
+        ? Effect.fail(
+            new OrchestratorMcpFailure({
+              code: "capability_denied",
+              message:
+                "Lessons and side chats can't change pull requests, issues or CI. Do this in a regular chat.",
+            }),
+          )
+        : Effect.void,
+    ),
+  );
+  return declare(
     (params: P) =>
-      writingCaller.pipe(
+      check.pipe(
         Effect.tap((caller) => assertNotLinked(caller, "start work here that is not its link's")),
         Effect.flatMap(() => handle(params)),
       ),
-    () => writingCaller,
+    () => check,
   );
+};
 
 export const writesThreads = <P, A, E, R>(
   threads: (params: P) => ReadonlyArray<ThreadId | undefined>,

@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import {
   EnvironmentId,
   OrchestratorMcpEnvironmentTarget,
@@ -28,6 +28,7 @@ import { liveThreadShell } from "./McpToolAccess.testkit.ts";
 const supervisedThreadId = ThreadId.make("thread:supervised");
 const planThreadId = ThreadId.make("thread:plan");
 const fullAccessThreadId = ThreadId.make("thread:full-access");
+const lessonThreadId = ThreadId.make("thread:lesson");
 const endedThreadId = ThreadId.make("thread:ended");
 const backgroundThreadId = ThreadId.make("thread:background");
 const oldProviderThreadId = ThreadId.make("thread:old-provider-background");
@@ -48,6 +49,7 @@ const shells = new Map([
     liveThreadShell(planThreadId, { runtimeMode: "approval-required", interactionMode: "plan" }),
   ],
   [fullAccessThreadId, liveThreadShell(fullAccessThreadId)],
+  [lessonThreadId, { ...liveThreadShell(lessonThreadId), tags: ["lesson"] }],
   [endedThreadId, liveThreadShell(endedThreadId, { activeRunId: null })],
   [backgroundThreadId, backgroundShell(backgroundThreadId, ProviderInstanceId.make("codex"))],
   [oldProviderThreadId, backgroundShell(oldProviderThreadId, ProviderInstanceId.make("claude"))],
@@ -411,6 +413,8 @@ const LinkedProbeToolkit = Toolkit.make(
 const ranHere = <P extends object>(params: P) =>
   Effect.succeed({ ran: "environmentId" in params ? "saw environmentId" : "here" });
 
+const forwardToPeer = vi.fn();
+
 const linkedProbeServer = McpHttpServer.toolkitRegistration(
   LinkedProbeToolkit,
   McpToolAccess.toLayer(LinkedProbeToolkit, {
@@ -431,8 +435,10 @@ const linkedProbeServer = McpHttpServer.toolkitRegistration(
   // Stands in for the linked environment, answering with where the call went.
   Layer.provide(
     Layer.mock(PeerForwarding.PeerForwarding)({
-      call: (_scope, tool, environmentId) =>
-        Effect.succeed({ ran: `${tool.name} in ${environmentId}` } as never),
+      call: (_scope, tool, environmentId) => {
+        forwardToPeer();
+        return Effect.succeed({ ran: `${tool.name} in ${environmentId}` } as never);
+      },
     }),
   ),
 );
@@ -447,6 +453,12 @@ it.effect.each([
   ["writes", ended, { environmentId: box }, "parent_not_active"],
   ["writes", supervised, { environmentId: box }, "writes in environment-box"],
   ["writes_with_capability", readOnlyClient, { environmentId: box }, "capability_denied"],
+  [
+    "writes_with_capability",
+    fullAccess,
+    { environmentId: box },
+    "writes_with_capability in environment-box",
+  ],
   [
     "starts_threads",
     plan,
@@ -481,6 +493,18 @@ it.effect.each([
     Effect.map((outcome) => expect(outcome).toBe(expected)),
     Effect.provide(linkedProbeServer),
   ),
+);
+
+it.effect("refuses a lesson forge write to a linked environment without forwarding", () =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call("writes_with_capability", threadCaller(lessonThreadId), {
+        environmentId: box,
+      }).pipe(Effect.provide(linkedProbeServer)),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
+  }),
 );
 
 it.effect("refuses a linked environment to a tool that acts as its calling thread", () =>
