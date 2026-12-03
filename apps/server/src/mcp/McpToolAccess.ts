@@ -476,6 +476,14 @@ const LESSON_THREAD_TOOLS = new Set([
   "schedule_task",
   "t3_thread_launch",
   "t3_workflow",
+  "run_scheduled_task_now",
+]);
+
+const LESSON_OTHER_THREAD_TOOLS = new Set([
+  "t3_thread_send_attachments",
+  "t3_queue",
+  "t3_pending_request",
+  "t3_thread_transfer",
 ]);
 
 const THREAD_ONLY = new Set<unknown>([
@@ -538,12 +546,24 @@ const routed = Effect.fn("McpToolAccess.routed")(function* <Tools extends Record
   for (const [name, handle] of Object.entries(handlers)) {
     handlers[name] = (params: unknown) =>
       Effect.gen(function* () {
-        if (LESSON_THREAD_TOOLS.has(name) && (yield* isLessonFamilyCaller(yield* loadCaller()))) {
-          return yield* new OrchestratorMcpFailure({
-            code: "capability_denied",
-            message:
-              "Lessons, side chats and course prep can't start or message other threads. Do this in a regular chat.",
-          });
+        if (LESSON_THREAD_TOOLS.has(name) || LESSON_OTHER_THREAD_TOOLS.has(name)) {
+          const caller = yield* loadCaller();
+          const otherThread = ["threadId", "targetThreadId"].some(
+            (key) =>
+              Predicate.hasProperty(params, key) &&
+              params[key] !== undefined &&
+              params[key] !== caller.caller?.id,
+          );
+          if (
+            (LESSON_THREAD_TOOLS.has(name) || otherThread) &&
+            (yield* isLessonFamilyCaller(caller))
+          ) {
+            return yield* new OrchestratorMcpFailure({
+              code: "capability_denied",
+              message:
+                "Lessons, side chats and course prep can't start or message other threads. Do this in a regular chat.",
+            });
+          }
         }
         return yield* (
           handle as (params: unknown) => Effect.Effect<unknown, Tool.Failure<Tools[keyof Tools]>>
