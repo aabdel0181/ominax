@@ -90,13 +90,13 @@ function network(parts: ReadonlyArray<string>): boolean {
       (verb === "submodule" && values.some((value) => ["update", "foreach"].includes(value)))
     );
   }
-  if (NETWORK_COMMANDS.has(name))
+  if (NETWORK_COMMANDS.has(name)) {
+    // Only a bare help or version flag stays offline; `gh pr comment 1 --body --help` posts.
+    const i = commandIndex(parts) ?? 0;
     return !(
-      values.includes("--version") ||
-      values.includes("--help") ||
-      values.includes("-V") ||
-      values.includes("-h")
+      values.length === i + 2 && ["--version", "--help", "-V", "-h"].includes(values[i + 1]!)
     );
+  }
   if (name === "rsync") return parts.some((part) => /\S+:\S+/u.test(clean(part)));
   if (name === "docker") return parts.some((part) => clean(part) === "pull");
   if (PYTHON.test(name) && values.some((value, i) => value === "-m" && values[i + 1] === "pip")) {
