@@ -484,6 +484,8 @@ const LESSON_OTHER_THREAD_TOOLS = new Set([
   "t3_queue",
   "t3_pending_request",
   "t3_thread_transfer",
+  // A watch wakes its thread for a turn when CI or a review changes.
+  "watch_pull_request",
 ]);
 
 const THREAD_ONLY = new Set<unknown>([

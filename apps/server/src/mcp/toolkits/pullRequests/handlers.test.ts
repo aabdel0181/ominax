@@ -322,6 +322,20 @@ describe("pull request toolkit handlers", () => {
       }),
   );
 
+  it.effect("refuses a lesson's watch on another thread, which a PR change would wake", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({
+        callerShell: { tags: ["lesson"] },
+        thread: makeThread([makeLink(42)]),
+      });
+      const error = yield* harness
+        .call("watch_pull_request", { threadId: ThreadId.make("thread:normal"), number: 42 })
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+      expect(yield* Ref.get(harness.commands)).toEqual([]);
+    }),
+  );
+
   it.effect("refuses a credential without the pull-requests capability", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();
