@@ -19,6 +19,7 @@ import type * as Scope from "effect/Scope";
 import { McpSchema } from "effect/ai";
 import type { Tool, Toolkit } from "effect/ai";
 
+import * as CourseService from "../course/CourseService.ts";
 import {
   DispatchModeLimit,
   type DispatchModeRefusal,
@@ -211,19 +212,38 @@ export const writesOwnerWork = <P, A, E, R>(
   );
 };
 
+const isLessonFamilyCaller = Effect.fn("McpToolAccess.isLessonFamilyCaller")(function* ({
+  caller,
+}: Caller) {
+  if (caller === undefined) return false;
+  if (caller.tags?.includes("lesson") || isSideChatThread(caller)) return true;
+  const courses = Option.getOrElse(
+    yield* Effect.serviceOption(CourseService.CourseService),
+    () => CourseService.unavailable,
+  );
+  return yield* courses.isPrepThread(caller.id).pipe(
+    Effect.tapError((error) =>
+      Effect.logWarning(
+        "Could not check course prep-thread status; continuing without prep tool limits",
+        { threadId: caller.id, error },
+      ),
+    ),
+    Effect.orElseSucceed(() => false),
+  );
+});
+
 /** Requires handler capability checks, not thread control; linked work is refused the same way. */
 export const writesWithCapability = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) => {
   const check = writingCaller.pipe(
-    Effect.tap(({ caller }) =>
-      caller !== undefined && (caller.tags?.includes("lesson") || isSideChatThread(caller))
-        ? Effect.fail(
-            new OrchestratorMcpFailure({
-              code: "capability_denied",
-              message:
-                "Lessons and side chats can't change pull requests, issues or CI. Do this in a regular chat.",
-            }),
-          )
-        : Effect.void,
+    Effect.tap(
+      Effect.fnUntraced(function* (caller) {
+        if (yield* isLessonFamilyCaller(caller))
+          return yield* new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message:
+              "Lessons, side chats and course prep can't change pull requests, issues or CI. Do this in a regular chat.",
+          });
+      }),
     ),
   );
   return declare(
@@ -449,6 +469,15 @@ const linksUnavailable = new OrchestratorMcpFailure({
   message: "This environment cannot reach linked environments.",
 });
 
+const LESSON_THREAD_TOOLS = new Set([
+  "delegate_task",
+  "create_threads",
+  "t3_thread_send",
+  "schedule_task",
+  "t3_thread_launch",
+  "t3_workflow",
+]);
+
 const THREAD_ONLY = new Set<unknown>([
   McpInvocationContext.hiddenFromOutsideClients,
   McpInvocationContext.hiddenWithoutBackgroundWait,
@@ -508,9 +537,18 @@ const routed = Effect.fn("McpToolAccess.routed")(function* <Tools extends Record
   // The MCP result of a declared failure is its message, so its code is noted here for analytics.
   for (const [name, handle] of Object.entries(handlers)) {
     handlers[name] = (params: unknown) =>
-      (handle as (params: unknown) => Effect.Effect<unknown, Tool.Failure<Tools[keyof Tools]>>)(
-        params,
-      ).pipe(
+      Effect.gen(function* () {
+        if (LESSON_THREAD_TOOLS.has(name) && (yield* isLessonFamilyCaller(yield* loadCaller()))) {
+          return yield* new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message:
+              "Lessons, side chats and course prep can't start or message other threads. Do this in a regular chat.",
+          });
+        }
+        return yield* (
+          handle as (params: unknown) => Effect.Effect<unknown, Tool.Failure<Tools[keyof Tools]>>
+        )(params);
+      }).pipe(
         Effect.tapError(
           Effect.fnUntraced(function* (error) {
             const failure = yield* ToolFailures.ToolCallFailure;

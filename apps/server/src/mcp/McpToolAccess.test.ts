@@ -402,6 +402,7 @@ const linkedProbe = {
   }),
 };
 const LinkedProbeToolkit = Toolkit.make(
+  Tool.make("t3_thread_send", linkedProbe),
   Tool.make("reads", linkedProbe),
   Tool.make("writes", linkedProbe),
   Tool.make("writes_with_capability", linkedProbe),
@@ -418,6 +419,7 @@ const forwardToPeer = vi.fn();
 const linkedProbeServer = McpHttpServer.toolkitRegistration(
   LinkedProbeToolkit,
   McpToolAccess.toLayer(LinkedProbeToolkit, {
+    t3_thread_send: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
     reads: McpToolAccess.reads(ranHere),
     writes: McpToolAccess.writes(ranHere),
     writes_with_capability: McpToolAccess.writesWithCapability(ranHere),
@@ -556,5 +558,17 @@ it.effect("refuses to build a thread-bound tool that outside clients would be of
     expect(Exit.isFailure(built) && Cause.pretty(built.cause)).toContain(
       "reads_as_caller acts as its calling thread",
     );
+  }),
+);
+
+it.effect("refuses a lesson send to a linked environment without forwarding", () =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call("t3_thread_send", threadCaller(lessonThreadId), { environmentId: box }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
   }),
 );

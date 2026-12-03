@@ -32,6 +32,7 @@ import * as Stream from "effect/Stream";
 import { McpSchema, type Tool } from "effect/ai";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 
+import * as CourseService from "../../../course/CourseService.ts";
 import * as GitManager from "../../../git/GitManager.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import {
@@ -150,6 +151,7 @@ function makeLink(
 }
 
 interface HarnessOptions {
+  readonly prep?: boolean;
   readonly callerShell?: Partial<OrchestrationV2ThreadShell>;
   readonly thread?: PullRequestTestThread | null;
   readonly project?: OrchestrationProjectShell | null;
@@ -188,6 +190,9 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
       return { sequence: 1, storedEvents: [] };
     });
   const layerDependencies = Layer.mergeAll(
+    Layer.mock(CourseService.CourseService)({
+      isPrepThread: () => Effect.succeed(options.prep ?? false),
+    }),
     Layer.mock(PullRequestWatchService.PullRequestWatchService)({}),
     Layer.mock(ProjectService.ProjectService)({
       getShell: () => Effect.succeed(Option.fromNullishOr(project)),
@@ -2458,3 +2463,20 @@ describe("source control tools", () => {
     }),
   );
 });
+
+it.effect("refuses a prep-thread forge write without merging", () =>
+  Effect.gen(function* () {
+    const write = vi.fn(() => Effect.die("Unexpected forge write"));
+    const harness = yield* makeHarness({
+      prep: true,
+      thread: makeThread([makeLink(42)]),
+      pullRequests: { runAction: write },
+    });
+    const error = yield* harness
+      .call("pull_request_merge", { number: 42, expectedHeadSha: "abc123" })
+      .pipe(Effect.flip);
+    expect(error).toMatchObject({ code: "capability_denied" });
+    expect(write).not.toHaveBeenCalled();
+    expect(yield* Ref.get(harness.commands)).toEqual([]);
+  }),
+);
