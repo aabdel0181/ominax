@@ -731,8 +731,8 @@ export function cardAnswerGraded(text: string) {
 }
 
 export function withCardGradeNote(text: string) {
-  if (withoutCardAnswerTag(text) === text) return text;
   const answer = withoutCardAnswerTag(text);
+  if (answer === text) return text;
   if (parseCardAnswer(answer) === undefined)
     return text.replace(
       CARD_ANSWER_TAG,
@@ -845,13 +845,15 @@ export interface CardTerm {
 const MARKS = '[*_`$"\u201c\u201d]*';
 const wordLike = (term: string) =>
   /^[\p{Script=Latin}\p{N}]/u.test(term) && /[\p{Script=Latin}\p{N}]$/u.test(term);
+// Bare exp is maths only in lower case: not "the EXP column" or "Exp 3".
+const caseless = (term: string) => wordLike(term) && term !== "exp";
 // Plurals share a stem (logits, logit). Symbols match after kΩ's k or 10's 0, never inside μF.
 const termAt = (term: string) => {
   if (term === "<" || term === ">")
     return `(?<=[\\p{L}\\p{N}_)}][ \\t]+)${term}(?=[ \\t]+[-+−]?[\\p{L}\\p{N}_(])`;
   if (term === "°") return "°(?![CFK])";
   if (term === "exp")
-    return "(?<![\\p{L}\\p{N}_./\\\\-])exp(?:(?=\\s*(?:\\\\left\\s*)?[({])|(?![\\p{L}\\p{N}_/-])(?!(?:\\.\\s*\\d)))";
+    return "(?<![\\p{L}\\p{N}_./\\\\-])exp(?:(?=\\s*(?:\\\\left\\s*)?[({])|(?![\\p{L}\\p{N}_/-])(?!\\.\\s*\\d))";
   const stem = term.replace(/(?<=\p{L}{3})(?<![siu])s$/u, "");
   const escaped = stem.replace(/[\\^$.*+?()[\]{}|/]/gu, "\\$&");
   return wordLike(stem)
@@ -875,9 +877,13 @@ const definedAt = (at: string, flags: string, text: string, meaning: string) => 
     `g${flags}`,
   );
   return [...text.matchAll(labels)].some((match) => {
-    const prefix = text.slice(Math.max(0, match.index - 80), match.index);
-    if (/(?:[\p{L}\p{N}-]+\s+(?:and|or)\s+|[\p{L}\p{N}-]+,\s*)$/u.test(prefix)) return false;
-    return [...stems(match[1] ?? match[2] ?? "")].some((stem) => wanted.has(stem));
+    // "top-p and top-k: two sampling settings" describes the pair, not top-k alone (walk r17).
+    const grouped =
+      match[2] !== undefined &&
+      /[\p{L}\p{N}-]+\s+(?:and|or)\s+$/u.test(
+        text.slice(Math.max(0, match.index - 80), match.index),
+      );
+    return !grouped && [...stems(match[1] ?? match[2] ?? "")].some((stem) => wanted.has(stem));
   });
 };
 
@@ -935,7 +941,8 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   {
     term: "parallel",
     meaning: "running side by side in the same direction, never meeting, like train rails",
-    when: /geometr|\b(?:lines?|surfaces?|sides?|forces?|ramps?|rails?|directions?)\b/iu,
+    // Not lines, sides or rails: circuits run "in parallel" between supply rails.
+    when: /geometr|\bparallel lines\b|\b(?:ramps?|slopes?|inclines?|surfaces?|axis|axes|planes?)\b/iu,
   },
   { term: "÷", meaning: "divided by" },
   {
@@ -973,14 +980,14 @@ const withoutCodeOrTags = (text: string) =>
 export function withBareMathSymbols(text: string) {
   const protectedSpans: string[] = [];
   const masked = text.replace(
-    /(`+)[\s\S]*?\1|(~{3,})[\s\S]*?\2|\$\$[^]*?\$\$|\\\[[^]*?\\\]|\\\([^]*?\\\)|\$[^$\n]+?\$|https?:\/\/[^\s)]+|(?:[A-Za-z]:[\\/]|\/(?!\/)|\.\.?\/)[^\s)]+/gu,
+    /(`+)[\s\S]*?\1|(~{3,})[\s\S]*?\2|\$\$[^]*?\$\$|\\\[[^]*?\\\]|\\\([^]*?\\\)|\$[^$\n]+?\$|https?:\/\/[^\s)]+|(?<![\p{L}\p{N}_}\])])(?:[A-Za-z]:[\\/]|\/(?!\/)|\.\.?\/)[^\s)]+/gu,
     (span) => {
       const index = protectedSpans.push(span) - 1;
       return `\u0000${index}\u0000`;
     },
   );
   const wrapped = masked.replace(
-    /(?<![\p{L}\p{N}_])([A-Zα-ωΑ-Ωμ]|[a-z](?=_\{)|[a-z](?=_[0-9]))_(\{[^{}\n]{1,20}\}|[A-Za-z0-9]+)(?![\p{L}\p{N}_])/gu,
+    /(?<![\p{L}\p{N}_.])([A-Zα-ωΑ-Ω]|[a-z](?=_(?:\{|[0-9]|[A-Za-z](?![\p{L}\p{N}_]))))_(\{[^{}\n]{1,20}\}|[A-Za-z0-9]+)(?![\p{L}\p{N}_]|\.\w)/gu,
     // TeX subscripts one character unless braced: F_N, but T_{max}.
     (_, symbol: string, subscript: string) =>
       `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
@@ -1010,7 +1017,7 @@ export function withTermMeanings(input: {
     (symbol) =>
       // A sense word counts only with its sense's words nearby ("power distribution" is not a probability one).
       [
-        ...shown.matchAll(new RegExp(termAt(symbol.term), wordLike(symbol.term) ? "giu" : "gu")),
+        ...shown.matchAll(new RegExp(termAt(symbol.term), caseless(symbol.term) ? "giu" : "gu")),
       ].some(
         ({ index }) => symbol.when === undefined || symbol.when.test(sentenceAt(shown, index)),
       ) && !input.terms.some((listed) => lower(listed.term) === lower(symbol.term)),
@@ -1038,7 +1045,7 @@ export function withTermMeanings(input: {
     const names = [name, ...(named === null ? [] : [named[1]!, named[2]!])];
     const at = `(?:${names.map(termAt).join("|")})`;
     // Greek and symbol names keep their case: Ω is not ω, μ is not the micro sign µ.
-    const flags = names.some(wordLike) ? "iu" : "u";
+    const flags = names.some(caseless) ? "iu" : "u";
     const builtIn = symbols.some((symbol) => symbol.term === term);
     const text = builtIn ? originalProse : original;
     // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
@@ -1054,8 +1061,8 @@ export function withTermMeanings(input: {
     if (
       definedAt(at, flags, text, plain) ||
       (builtIn &&
-        ([name, glossName].some((shownName) => text.includes(`${shownName}: ${plain}.`)) ||
-          [name, glossName].some((shownName) => text.includes(`${shownName} (${plain})`)))) ||
+        // An escaped gloss line ("\\>: …") still contains the bare one.
+        (text.includes(`${name}: ${plain}.`) || text.includes(`${name} (${plain})`))) ||
       new RegExp(`\\*{1,2}${at}\\*{1,2}`, flags).test(above) ||
       (!builtIn && meaningCoveredNearUse())
     )

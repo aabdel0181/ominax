@@ -1380,6 +1380,19 @@ The full recipe for a block sliding down a ramp:
         answers: [],
       }),
     ).toContain("a sampling setting that keeps only the k most likely tokens and drops the rest");
+    // A definition after "word, " still counts; only a grouped colon label doesn't.
+    const logits = {
+      term: "logits",
+      meaning: "the raw scores a model gives each token before softmax",
+    };
+    expect(
+      withTermMeanings({
+        reply: "It weighs odds, logits (raw scores before softmax) included.",
+        terms: [logits],
+        around: "",
+        answers: [],
+      }),
+    ).toBe("It weighs odds, logits (raw scores before softmax) included.");
   });
 
   it("glosses force terms in their geometric sense", () => {
@@ -1418,6 +1431,17 @@ The full recipe for a block sliding down a ramp:
         answers: [],
       }),
     ).not.toContain("running side by side");
+    expect(
+      withTermMeanings({
+        reply: "Wire the LEDs in parallel between the supply rails, so each side sees 5 V.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).not.toContain("running side by side");
+    expect(
+      withTermMeanings({ reply: "The EXP column lists runs.", terms: [], around: "", answers: [] }),
+    ).not.toContain("calculator button");
   });
 
   it("wraps bare short subscripts without touching code, math, paths or snake case", () => {
@@ -1425,9 +1449,14 @@ The full recipe for a block sliding down a ramp:
       "$F_N$ and $μ_s$ $F_N$ and $f_{s,max}$.",
     );
     expect(withBareMathSymbols("T_max and V_IH")).toBe("$T_{max}$ and $V_{IH}$");
-    expect(withBareMathSymbols("top_k a_b https://example.com/a_b /tmp/F_N $F_N$ `x_1`")).toBe(
-      "top_k a_b https://example.com/a_b /tmp/F_N $F_N$ `x_1`",
+    expect(withBareMathSymbols("f_k = μ_k F_N and μ_s = f_{s,max}/F_N")).toBe(
+      "$f_k$ = $μ_k$ $F_N$ and $μ_s$ = $f_{s,max}$/$F_N$",
     );
+    expect(
+      withBareMathSymbols(
+        "top_k max_tokens https://example.com/a_b /tmp/F_N $F_N$ `x_1` F_N.py config.T_max",
+      ),
+    ).toBe("top_k max_tokens https://example.com/a_b /tmp/F_N $F_N$ `x_1` F_N.py config.T_max");
   });
   it("explains distribution and the update only in their sense", () => {
     const fold = (reply: string, earlier = "") =>

@@ -224,7 +224,7 @@ export function QuizCard(props: {
           })()}
           {renderCardText(props.quizCard.explanation) ?? <Text>{props.quizCard.explanation}</Text>}
           {wrongOptions.map((option) =>
-            option.label.includes("$") || option.wrongIdea.includes("$") ? (
+            withBareMathSymbols(`${option.label} ${option.wrongIdea}`).includes("$") ? (
               <View key={option.option}>
                 {renderCardText(`**${option.label}** ${option.wrongIdea}`)}
               </View>
