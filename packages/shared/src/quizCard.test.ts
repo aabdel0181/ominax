@@ -1393,8 +1393,7 @@ The full recipe for a block sliding down a ramp:
     ).toContain("a square corner");
     expect(
       withTermMeanings({
-        reply:
-          "Parallel lines run side by side in the same direction, never meeting, like train rails.",
+        reply: "A rope runs parallel to the ramp and pulls the block up the slope.",
         terms: [],
         around: "",
         answers: [],
@@ -1411,12 +1410,21 @@ The full recipe for a block sliding down a ramp:
         answers: [],
       }),
     ).not.toContain("running side by side");
+    expect(
+      withTermMeanings({
+        reply: "The pipeline runs these steps in parallel.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).not.toContain("running side by side");
   });
 
   it("wraps bare short subscripts without touching code, math, paths or snake case", () => {
     expect(withBareMathSymbols("F_N and μ_s F_N and f_{s,max}.")).toBe(
       "$F_N$ and $μ_s$ $F_N$ and $f_{s,max}$.",
     );
+    expect(withBareMathSymbols("T_max and V_IH")).toBe("$T_{max}$ and $V_{IH}$");
     expect(withBareMathSymbols("top_k a_b https://example.com/a_b /tmp/F_N $F_N$ `x_1`")).toBe(
       "top_k a_b https://example.com/a_b /tmp/F_N $F_N$ `x_1`",
     );

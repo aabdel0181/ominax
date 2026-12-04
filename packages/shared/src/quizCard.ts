@@ -875,7 +875,7 @@ const definedAt = (at: string, flags: string, text: string, meaning: string) => 
     `g${flags}`,
   );
   return [...text.matchAll(labels)].some((match) => {
-    const prefix = text.slice(0, match.index);
+    const prefix = text.slice(Math.max(0, match.index - 80), match.index);
     if (/(?:[\p{L}\p{N}-]+\s+(?:and|or)\s+|[\p{L}\p{N}-]+,\s*)$/u.test(prefix)) return false;
     return [...stems(match[1] ?? match[2] ?? "")].some((stem) => wanted.has(stem));
   });
@@ -930,12 +930,12 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   {
     term: "right angle",
     meaning: "a square corner, exactly 90°",
-    when: /90|°|degree|triangle|perpendicular|corner|surface|line|side|force|ramp/iu,
+    when: /90|°|degree|triangle|perpendicular|corner|\b(?:surfaces?|lines?|sides?|forces?|ramps?)\b/iu,
   },
   {
     term: "parallel",
     meaning: "running side by side in the same direction, never meeting, like train rails",
-    when: /geometr|line|surface|side|force|ramp|rail|direction/iu,
+    when: /geometr|\b(?:lines?|surfaces?|sides?|forces?|ramps?|rails?|directions?)\b/iu,
   },
   { term: "÷", meaning: "divided by" },
   {
@@ -981,7 +981,9 @@ export function withBareMathSymbols(text: string) {
   );
   const wrapped = masked.replace(
     /(?<![\p{L}\p{N}_])([A-Zα-ωΑ-Ωμ]|[a-z](?=_\{)|[a-z](?=_[0-9]))_(\{[^{}\n]{1,20}\}|[A-Za-z0-9]+)(?![\p{L}\p{N}_])/gu,
-    (_, symbol: string, subscript: string) => `$${symbol}_${subscript}$`,
+    // TeX subscripts one character unless braced: F_N, but T_{max}.
+    (_, symbol: string, subscript: string) =>
+      `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
   );
   return wrapped.replace(
     /\u0000(\d+)\u0000/gu,
@@ -1038,7 +1040,6 @@ export function withTermMeanings(input: {
     // Greek and symbol names keep their case: Ω is not ω, μ is not the micro sign µ.
     const flags = names.some(wordLike) ? "iu" : "u";
     const builtIn = symbols.some((symbol) => symbol.term === term);
-    if (builtIn && term === "exp" && !new RegExp(at, flags).test(asRead(input.reply))) continue;
     const text = builtIn ? originalProse : original;
     // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
     const meaningCoveredNearUse = () =>
