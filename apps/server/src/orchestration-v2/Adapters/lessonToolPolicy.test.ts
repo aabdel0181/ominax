@@ -177,10 +177,18 @@ describe("lessonToolPolicy", () => {
       allow: false,
       reason: LESSON_TOOL_DENIAL_REASON,
     });
-    assert.deepEqual(input("Bash", { command: `echo hi > ${projectRoot}/x` }), {
-      allow: false,
-      reason: LESSON_TOOL_DENIAL_REASON,
-    });
+    for (const command of [
+      `echo hi > ${projectRoot}/x`,
+      `tar -czf ${projectRoot}/out.tgz ${projectRoot}/src`,
+      `tar xf ${projectRoot}/in.tar`,
+      `gzip ${projectRoot}/notes.txt`,
+      `dd if=/dev/zero of=${projectRoot}/blob bs=1k count=1`,
+    ]) {
+      assert.deepEqual(input("Bash", { command }), {
+        allow: false,
+        reason: LESSON_TOOL_DENIAL_REASON,
+      });
+    }
   });
 
   it("still allows reads and maths in a lesson", () => {

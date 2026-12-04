@@ -12,7 +12,11 @@ import { clean, resolve } from "./lessonPath.ts";
 export const LESSON_TOOL_DENIAL_REASON =
   "Lessons can read anywhere but can't write or delete files, use the network, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file.";
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
-const WRITE_COMMANDS = new Set("chmod chown cp install ln mkdir mv rm rmdir tee touch".split(" "));
+const WRITE_COMMANDS = new Set(
+  "chmod chown cp install ln mkdir mv rm rmdir tee touch dd truncate shred gzip gunzip bzip2 bunzip2 xz unxz zip patch split".split(
+    " ",
+  ),
+);
 const NETWORK_COMMANDS = new Set("curl wget ssh scp sftp nc ncat telnet ftp npx".split(" "));
 const PACKAGE_COMMANDS = new Set(
   "pip pip3 pip3.12 pipx npm pnpm yarn uv uvx cargo go apt apt-get brew conda gem bun bunx".split(
@@ -145,7 +149,7 @@ function unsafeInlineCode(parts: ReadonlyArray<string>, command: string): boolea
     (value, k) => !/^[<>-]/u.test(value) && !/^[<>]/u.test(values[k - 1] ?? ""),
   );
   if (script !== undefined && !values.includes("-")) return false;
-  // Code piped in from another command is judged on the whole command text.
+  // shortcut: code piped in from another command is judged on the whole command text.
   // Like bash: `<<` ends on the exact delimiter line, `<<-` also allows leading tabs.
   const bodies = [
     ...command.matchAll(/<<(?!-)\s*(['"]?)(\w+)\1(?=[\s;|&<>)])[^\n]*\n([\s\S]*?)\n\2(?:\n|$)/gu),
@@ -162,9 +166,7 @@ function writesOutside(parts: ReadonlyArray<string>): boolean {
   if (gitWritesOutside(parts)) return true;
   if (name === "sed" && parts.some((part) => /^(?:-i|--in-place)/u.test(clean(part)))) return true;
   if (name === "find" && parts.some((part) => clean(part) === "-delete")) return true;
-  if (name === "tar")
-    return parts.some((part) => /^(?:-+[^-]*x|--extract(?:=|$))/u.test(clean(part)));
-  if (name === "unzip") return true;
+  if (name === "tar" || name === "unzip") return true;
   if (["cp", "install", "mv", "ln", "rsync"].includes(name)) return true;
   return WRITE_COMMANDS.has(name) && positional(parts, i + 1).length > 0;
 }
