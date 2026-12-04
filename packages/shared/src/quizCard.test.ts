@@ -34,6 +34,7 @@ import {
   shuffledQuizOptions,
   type QuizCard,
   withTermMeanings,
+  withBareMathSymbols,
 } from "./quizCard.ts";
 
 const card: QuizCard = {
@@ -142,7 +143,7 @@ describe("quiz cards", () => {
         { role: "user", text: "next", createdAt: "2026-01-01T00:01:00Z" },
         { role: "assistant", id: "new:reply", text: "new", createdAt: "2026-01-01T00:02:00Z" },
       ]).get("old"),
-    ).toBe("Skipped.");
+    ).toBe("Replied in the chat.");
   });
 
   it("keeps a card open when the message before the newer card answered another card", () => {
@@ -165,8 +166,11 @@ describe("quiz cards", () => {
       { role: "assistant", id: "new:reply", text: "new", createdAt: "2026-01-01T00:02:00Z" },
       { role: "user", text: "wait, what?", createdAt: "2026-01-01T00:03:00Z" },
     ]);
-    expect(replies.get("old")).toBe("Skipped.");
-    expect(parseCardAnswer(replies.get("old")!)).toEqual({ kind: "skipped", label: "Skipped." });
+    expect(replies.get("old")).toBe("Replied in the chat.");
+    expect(parseCardAnswer(replies.get("old")!)).toEqual({
+      kind: "skipped",
+      label: "Replied in the chat.",
+    });
     expect(replies.has("new")).toBe(false);
   });
 
@@ -205,7 +209,7 @@ describe("quiz cards", () => {
         createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
       },
     ]);
-    expect(replies.get("old")).toBe("Skipped.");
+    expect(replies.get("old")).toBe("Replied in the chat.");
     expect(replies.has("new")).toBe(false);
   });
 
@@ -438,6 +442,14 @@ The full recipe for a block sliding down a ramp:
     );
   });
 
+  it("notes a free-text card answer is closed before the tutor sees it", () => {
+    const text = cardAnswerMessage("Can I get a hint?", "c-1");
+    expect(withCardGradeNote(text)).toContain(
+      "The card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card.",
+    );
+    expect(withCardGradeNote(text)).toMatch(/\(card c-1\)$/u);
+  });
+
   it.each([
     [
       'Number answer: "6 V", wrong. My thinking: bigger share',
@@ -455,7 +467,10 @@ The full recipe for a block sliding down a ramp:
       'Quiz answer: I don\'t know. Options as shown: 1. "A".',
       'Quiz answer: I don\'t know. Options as shown: 1. "A".',
     ],
-    ["Why is it right?", "Why is it right?"],
+    [
+      "Why is it right?",
+      "Why is it right?\n\nThe card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card.",
+    ],
   ])("notes a card-graded answer for the tutor: %s", (text, expected) => {
     expect(withCardGradeNote(cardAnswerMessage(text, "c-1"))).toBe(
       cardAnswerMessage(expected, "c-1"),
@@ -1343,6 +1358,136 @@ The full recipe for a block sliding down a ramp:
     ]) {
       expect(fold(reply)).toBe(reply);
     }
+  });
+
+  it("escapes a blockquote gloss and recognizes bare exp", () => {
+    const reply = "Softmax first makes every score positive with exp, then divides.";
+    const around = String.raw`$$p_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}$$`;
+    const first = withTermMeanings({
+      reply: `${reply}\n\n${String.raw`\exp(z)`} is the number e (about 2.718) raised to the power z.`,
+      terms: [],
+      around,
+      answers: [],
+    });
+    expect(first).toContain("a calculator button");
+    const greater = withTermMeanings({
+      reply: String.raw`Use $x > 0$.`,
+      terms: [],
+      around: "",
+      answers: [],
+    });
+    expect(greater).toContain(String.raw`\>: greater than.`);
+    expect(
+      withTermMeanings({
+        reply: String.raw`Use $x > 0$.`,
+        terms: [],
+        around: greater,
+        answers: [],
+      }),
+    ).toBe(String.raw`Use $x > 0$.`);
+    expect(
+      withTermMeanings({ reply: "the expected value", terms: [], around: "", answers: [] }),
+    ).toBe("the expected value");
+  });
+
+  it("keeps a grouped top-k label from defining top-k", () => {
+    expect(
+      withTermMeanings({
+        reply:
+          "Go on to top-p and top-k: two other sampling settings that also change these probabilities.",
+        terms: [
+          {
+            term: "top-p",
+            meaning:
+              "a sampling setting that keeps only the most likely tokens whose probabilities add up to p, and drops the rest",
+          },
+          {
+            term: "top-k",
+            meaning:
+              "a sampling setting that keeps only the k most likely tokens and drops the rest",
+          },
+        ],
+        around: "",
+        answers: [],
+      }),
+    ).toContain("a sampling setting that keeps only the k most likely tokens and drops the rest");
+    // A definition after "word, " still counts; only a grouped colon label doesn't.
+    const logits = {
+      term: "logits",
+      meaning: "the raw scores a model gives each token before softmax",
+    };
+    expect(
+      withTermMeanings({
+        reply: "It weighs odds, logits (raw scores before softmax) included.",
+        terms: [logits],
+        around: "",
+        answers: [],
+      }),
+    ).toBe("It weighs odds, logits (raw scores before softmax) included.");
+  });
+
+  it("glosses force terms in their geometric sense", () => {
+    expect(
+      withTermMeanings({
+        reply: "The normal force is at right angles to the surface.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toContain("a square corner");
+    expect(
+      withTermMeanings({
+        reply: "A rope runs parallel to the ramp and pulls the block up the slope.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toContain("running side by side");
+    expect(
+      withTermMeanings({ reply: "Divide by 2 ÷ 2.", terms: [], around: "", answers: [] }),
+    ).toContain("divided by");
+    expect(
+      withTermMeanings({
+        reply: "Run these jobs in parallel on separate workers.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).not.toContain("running side by side");
+    expect(
+      withTermMeanings({
+        reply: "The pipeline runs these steps in parallel.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).not.toContain("running side by side");
+    expect(
+      withTermMeanings({
+        reply: "Wire the LEDs in parallel between the supply rails, so each side sees 5 V.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).not.toContain("running side by side");
+    expect(
+      withTermMeanings({ reply: "The EXP column lists runs.", terms: [], around: "", answers: [] }),
+    ).not.toContain("calculator button");
+  });
+
+  it("wraps bare short subscripts without touching code, math, paths or snake case", () => {
+    expect(withBareMathSymbols("F_N and μ_s F_N and f_{s,max}.")).toBe(
+      "$F_N$ and $μ_s$ $F_N$ and $f_{s,max}$.",
+    );
+    expect(withBareMathSymbols("T_max and V_IH")).toBe("$T_{max}$ and $V_{IH}$");
+    expect(withBareMathSymbols("f_k = μ_k F_N and μ_s = f_{s,max}/F_N")).toBe(
+      "$f_k$ = $μ_k$ $F_N$ and $μ_s$ = $f_{s,max}$/$F_N$",
+    );
+    expect(
+      withBareMathSymbols(
+        "top_k max_tokens https://example.com/a_b /tmp/F_N $F_N$ `x_1` F_N.py config.T_max",
+      ),
+    ).toBe("top_k max_tokens https://example.com/a_b /tmp/F_N $F_N$ `x_1` F_N.py config.T_max");
   });
   it("explains distribution and the update only in their sense", () => {
     const fold = (reply: string, earlier = "") =>
