@@ -393,17 +393,16 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   if (question === undefined || reply === undefined) return undefined;
   const hasBlanks = Object.hasOwn(record, "blanks");
   const hasNumber = Object.hasOwn(record, "number");
-  const keyPoints = Array.isArray(record.keyPoints)
+  const points = Array.isArray(record.keyPoints)
     ? record.keyPoints.map((point) => boundedString(point, MAX_KEY_POINT))
-    : undefined;
-  if (
-    record.keyPoints !== undefined &&
-    (keyPoints === undefined ||
-      keyPoints.length < 1 ||
-      keyPoints.length > MAX_KEY_POINTS ||
-      keyPoints.includes(undefined))
-  )
-    return undefined;
+    : [];
+  const keyPoints =
+    points.length >= 1 &&
+    points.length <= MAX_KEY_POINTS &&
+    points.every((point): point is string => point !== undefined)
+      ? points
+      : undefined;
+  if (record.keyPoints !== undefined && keyPoints === undefined) return undefined;
   if (hasBlanks && hasNumber) return undefined;
   if (hasBlanks) {
     if (
