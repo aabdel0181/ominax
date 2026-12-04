@@ -1,5 +1,6 @@
 import {
   EnvironmentId,
+  type OrchestrationV2ThreadShell,
   IssueTrackerKind,
   ProjectId,
   ProviderInstanceId,
@@ -9,7 +10,7 @@ import {
   type ThreadIssueLink,
   SourceControlProviderKind,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import {
   IssueTrackerError,
   type StandaloneIssueTrackerApi,
@@ -148,6 +149,7 @@ const projectLayer = Layer.mock(ProjectService.ProjectService)({
 const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
   issues: ReadonlyArray<ThreadIssueLink> = [],
   issueLayer?: Layer.Layer<IssueService.IssueService>,
+  callerShell?: Partial<OrchestrationV2ThreadShell>,
 ) {
   const links = yield* Ref.make<ReadonlyArray<ThreadIssueService.LinkThreadIssueInput>>([]);
   const layerDependencies = Layer.mergeAll(
@@ -183,7 +185,7 @@ const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
         ),
       unlink: () => Effect.succeed({ wasLinked: true }),
     }),
-    McpToolAccessTestkit.liveThreadsLayer,
+    McpToolAccessTestkit.threadsLayerWithShell(callerShell),
   );
   const toolkit = yield* IssuesToolkit.pipe(
     Effect.provide(
@@ -210,6 +212,45 @@ const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
 });
 
 describe("issue toolkit handlers", () => {
+  it.effect.each([
+    ["create_issue", { title: "Fix typo" }],
+    ["comment_on_issue", { url: detail.url, body: "Fixed." }],
+    ["set_issue_state", { url: detail.url, state: "closed" }],
+  ] as const)("refuses lesson forge write %s with %o", ([tool, params]) =>
+    Effect.gen(function* () {
+      const write = vi.fn(() => Effect.die("Unexpected issue write"));
+      const harness = yield* makeHarness(
+        [],
+        Layer.mock(IssueService.IssueService)({
+          create: write,
+          comment: write,
+          setState: write,
+          projectScope: () =>
+            Effect.succeed({
+              projectId: PROJECT_ID,
+              tracker: GITHUB,
+              host: "github.com",
+              scope: "t3tools/t3code",
+            }),
+          resolveUrl: () =>
+            Effect.succeed({
+              projectId: PROJECT_ID,
+              tracker: GITHUB,
+              host: "github.com",
+              scope: "t3tools/t3code",
+              key: "7",
+              writable: true,
+            }),
+        }),
+        { tags: ["lesson"] },
+      );
+      const error = yield* harness.call(tool, params).pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+      expect(write).not.toHaveBeenCalled();
+      expect(yield* Ref.get(harness.links)).toEqual([]);
+    }),
+  );
+
   it.effect("returns a Linear issue by URL with one issue read left before the rate limit", () =>
     Effect.gen(function* () {
       const tracker = IssueTrackerKind.make("linear");

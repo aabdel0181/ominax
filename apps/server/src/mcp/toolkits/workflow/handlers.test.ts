@@ -1,6 +1,11 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { expect, it, vi } from "@effect/vitest";
+import {
+  EnvironmentId,
+  type OrchestrationV2ThreadShell,
+  ProviderInstanceId,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -20,12 +25,13 @@ const supervised = { sessionId: "session-2", label: "Bot", access: "approval-req
 const handlersWith = (
   workflows: Partial<Workflows.Workflows["Service"]>,
   scope: Partial<McpInvocationContext.McpInvocationScope> = {},
+  callerShell: Partial<OrchestrationV2ThreadShell> = {},
 ) =>
   McpToolAccess.HandlersLayer.layer(WorkflowHandlers.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         NodeCrypto.layer,
-        McpToolAccessTestkit.liveThreadsLayer,
+        McpToolAccessTestkit.threadsLayerWithShell(callerShell),
         Layer.succeed(McpInvocationContext.McpInvocationContext, {
           environmentId: EnvironmentId.make("environment:workflow"),
           requestNamespace: "client:workflow",
@@ -275,6 +281,21 @@ it.effect("an answer sent through the tool names the client that sent it", () =>
   }),
 );
 
+it.effect("a repeated signal stays readable to a CLI that knows only delivered and buffered", () =>
+  Effect.gen(function* () {
+    const result = yield* call({
+      action: "signal",
+      runId: "run-1",
+      wait: "review",
+      value: { choice: "Yes" },
+      signalId: "s1",
+    }).pipe(
+      Effect.provide(handlersWith({ signal: () => Effect.succeed("already_delivered" as const) })),
+    );
+    expect(result).toEqual({ delivery: "delivered", alreadyDelivered: true });
+  }),
+);
+
 it.effect(
   "the server refuses a thread's call, so no answer sent through the tool lacks a client",
   () =>
@@ -377,5 +398,36 @@ it.effect("withdraw names the caller who withdrew the question and says whether 
     );
     expect(calls).toEqual([["run-1", "wanted", { by: "t3 CLI", reason: "settled elsewhere" }]]);
     expect(result).toEqual({ withdrawal: "not_open", steps: [], references: [] });
+  }),
+);
+
+it.effect("refuses a lesson workflow without starting work", () =>
+  Effect.gen(function* () {
+    const start = vi.fn(() => Effect.succeed({ runId: "run-1" }));
+    const invoke = (callerShell: Partial<OrchestrationV2ThreadShell>) =>
+      call({
+        action: "start",
+        workflow: "release",
+        idempotencyKey: "trial",
+      }).pipe(
+        Effect.provide(
+          handlersWith(
+            { start, get: () => Effect.succeed(emptyRun) },
+            {
+              client: undefined,
+              thread: {
+                threadId: ThreadId.make("lesson"),
+                providerSessionId: "lesson",
+                providerInstanceId: ProviderInstanceId.make("codex"),
+              },
+            },
+            callerShell,
+          ),
+        ),
+      );
+    expect(yield* invoke({ tags: ["lesson"] })).toMatchObject({ code: "capability_denied" });
+    expect(start).not.toHaveBeenCalled();
+    expect(yield* invoke({})).toEqual({ steps: [], references: [] });
+    expect(start).toHaveBeenCalledOnce();
   }),
 );

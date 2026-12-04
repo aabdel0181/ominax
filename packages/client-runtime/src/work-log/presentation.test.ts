@@ -5,6 +5,7 @@ import * as DateTime from "effect/DateTime";
 import { compactT3McpToolOutput } from "@t3tools/shared/toolOutput";
 
 import {
+  liveThoughtLine,
   resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
   summarizeToolGroup,
@@ -17,6 +18,21 @@ import {
   workEntriesViewedImages,
   workEntryViewedImagePath,
 } from "./presentation.js";
+
+describe("liveThoughtLine", () => {
+  it.each(["The area is 3 * 4 * 5 cubic units.", "Matching glob * and the * literal."])(
+    "preserves literal markers in %s",
+    (thought) => {
+      expect(liveThoughtLine(thought)).toBe(thought);
+    },
+  );
+
+  it("strips emphasis without removing spaced underscores", () => {
+    expect(liveThoughtLine("*em* and _a b_ leave _ these _ alone.")).toBe(
+      "em and a b leave _ these _ alone.",
+    );
+  });
+});
 
 function commandItem(
   fields: Partial<Extract<OrchestrationV2TurnItem, { type: "command_execution" }>> = {},
@@ -447,5 +463,41 @@ describe("summarizeToolGroup approvals", () => {
 
   it("still summarizes a group that only holds an approval", () => {
     expect(summarizeToolGroup([approval]).summary).toBe("Used 1 tool");
+  });
+});
+
+describe("summarizeToolGroup edit failures", () => {
+  const edit = (
+    id: string,
+    files: ReadonlyArray<string>,
+    toolLifecycleStatus: "failed" | "declined" | "completed",
+  ): WorkLogPresentationEntry => ({
+    id,
+    createdAt: "2026-11-27T00:00:00.000Z",
+    label: "File change",
+    tone: "tool",
+    itemType: "file_change",
+    changedFiles: files,
+    toolLifecycleStatus,
+  });
+
+  it("labels an all-failed edit group as tried changes", () => {
+    const summary = summarizeToolGroup([
+      edit("failed-a", ["a.ts"], "failed"),
+      edit("failed-b", ["b.ts"], "declined"),
+    ]);
+
+    expect(summary.summary).toBe("Tried to change 2 files");
+    expect(summary.hasFailure).toBe(true);
+  });
+
+  it("counts only successful edits in a mixed group", () => {
+    const summary = summarizeToolGroup([
+      edit("failed", ["failed.ts"], "failed"),
+      edit("completed", ["kept.ts"], "completed"),
+    ]);
+
+    expect(summary.summary).toBe("Changed 1 file");
+    expect(summary.hasFailure).toBe(true);
   });
 });

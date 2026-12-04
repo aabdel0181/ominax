@@ -5,6 +5,7 @@ import {
   toolOutputImages,
 } from "@t3tools/shared/toolOutput";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
+import * as CourseService from "../../course/CourseService.ts";
 import { lessonToolPolicy } from "./lessonToolPolicy.ts";
 import { withLessonGitNetworkBlocked } from "./lessonGitEnvironment.ts";
 import { repeatsAttachmentPrompt } from "./promptSuggestion.ts";
@@ -2066,11 +2067,7 @@ export const layerQueryRunner: Layer.Layer<
           Stream.tap((message) =>
             Effect.sync(() => {
               answered = true;
-              if (
-                message.type === "result" &&
-                message.subtype !== "success" &&
-                message.errors.some((error) => error.startsWith(CLAUDE_CONVERSATION_NOT_FOUND))
-              ) {
+              if (isClaudeConversationNotFoundResult(message)) {
                 conversationMissing = true;
               }
             }),
@@ -3006,6 +3003,7 @@ export function claudeMcpQueryOverrides(input: {
   readonly mcpSession: McpProviderSession.McpProviderSessionConfig | undefined;
   readonly readOnlySandbox: boolean;
   readonly allowedTools?: ReadonlyArray<string>;
+  readonly lessonTurn?: boolean;
 }): {
   readonly allowedTools?: ReadonlyArray<string>;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
@@ -3024,7 +3022,8 @@ export function claudeMcpQueryOverrides(input: {
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      ...claudeUserMcpServers(tools.servers),
+      // The session already drops them for lessons and side chats; course prep inherits that here.
+      ...(input.lessonTurn === true ? {} : claudeUserMcpServers(tools.servers)),
       [CLAUDE_T3_MCP_SERVER]: {
         type: "http",
         url: session.endpoint,
@@ -5660,6 +5659,15 @@ function isClaudeTaskNotificationOriginResult(message: SDKMessage): message is S
   return message.type === "result" && message.origin?.kind === "task-notification";
 }
 
+// Claude Code's --resume failure: the query exits right after it, so it is never a wake.
+function isClaudeConversationNotFoundResult(message: SDKMessage): boolean {
+  return (
+    message.type === "result" &&
+    message.subtype !== "success" &&
+    message.errors.some((error) => error.startsWith(CLAUDE_CONVERSATION_NOT_FOUND))
+  );
+}
+
 // A session-task lifecycle result: it can precede a wake's real turn and ends no turn.
 function isClaudeEmptyTaskNotificationSuccess(message: SDKMessage): boolean {
   return (
@@ -6623,6 +6631,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const courses = Option.getOrElse(
+    yield* Effect.serviceOption(CourseService.CourseService),
+    () => CourseService.unavailable,
+  );
   const { attachmentsDir, fileSystem, path, random, idAllocator, queryRunner } = adapterOptions;
   const loadModelCatalog = (
     adapterOptions.modelCatalog ?? Effect.succeed(BUNDLED_CLAUDE_MODEL_CATALOG)
@@ -12307,7 +12319,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             (yield* Ref.get(activeTurn)) ??
             (yield* settledTurnForSubagentFrame(liveQuery.nativeThreadId, message));
           if (context === null) {
-            if (isClaudeLocalCommandEcho(message)) {
+            if (isClaudeLocalCommandEcho(message) || isClaudeConversationNotFoundResult(message)) {
               return;
             }
             yield* applyWorkflowProgressWithoutTurn(message);
@@ -14846,6 +14858,17 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           nativeThreadId: string,
           queryPolicy: Effect.Success<ReturnType<typeof queryPolicyForTurn>>,
         ) {
+          const lessonGuards =
+            isLessonTurn(turnInput) ||
+            (yield* courses.isPrepThread(turnInput.threadId).pipe(
+              Effect.tapError((error) =>
+                Effect.logWarning(
+                  "Could not check course prep-thread status; continuing without prep tool limits",
+                  { threadId: turnInput.threadId, error },
+                ),
+              ),
+              Effect.orElseSucceed(() => false),
+            ));
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
           // Claude Code defers its goal Stop hook only for its own background tasks, so a goal
           // re-prompts in a loop while T3 work that will wake this thread is still running.
@@ -14859,6 +14882,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             );
           const mcpOverrides = claudeMcpQueryOverrides({
             mcpSession,
+            lessonTurn: lessonGuards,
             readOnlySandbox:
               sandboxPolicyKindForClaudeRuntimePolicy(turnInput.runtimePolicy) === "readOnly",
             ...(queryPolicy.allowedTools === undefined
@@ -15086,10 +15110,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
                 : undefined,
               shouldResume,
-              isLessonTurn(turnInput),
+              lessonGuards,
             ),
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
-            lessonTurn: isLessonTurn(turnInput),
+            lessonTurn: lessonGuards,
             managedMcpConfig,
             ...(mcpOverrides.allowedTools === undefined
               ? {}
@@ -16013,6 +16037,16 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 detail: `Claude provider turn ${turnInput.providerTurnId} is not the active turn.`,
               });
             }
+            // A skill expands only from a `/name` block, which Claude Code holds for a turn of its own,
+            // so a steer naming one would sit unread until this turn ends. Declining runs it next.
+            const skills = yield* userInvocableSkills(currentTurn.input.runtimePolicy.cwd);
+            if (planClaudeSkillDispatch(turnInput.message.text, skills) !== undefined) {
+              return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
+                driver: CLAUDE_PROVIDER,
+                providerThreadId: turnInput.providerThread.id,
+                providerTurnId: turnInput.providerTurnId,
+              });
+            }
             // Claude echoes this uuid once it accepts the steer.
             const steerUuid = yield* random.uuidV4().pipe(
               Effect.filterOrFail(isClaudePromptUuid),
@@ -16065,7 +16099,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               attachmentsDir,
               fileSystem,
               pdfReservation,
-              skills: yield* userInvocableSkills(currentTurn.input.runtimePolicy.cwd),
             }).pipe(
               Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
               Effect.provideService(Path.Path, path),
@@ -16142,14 +16175,15 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           (effect, turnInput) =>
             effect.pipe(
               Effect.scoped,
-              Effect.mapError(
-                (cause) =>
-                  new ProviderAdapter.ProviderAdapterSteerRunError({
-                    driver: CLAUDE_PROVIDER,
-                    providerThreadId: turnInput.providerThread.id,
-                    providerTurnId: turnInput.providerTurnId,
-                    cause,
-                  }),
+              Effect.mapError((cause) =>
+                cause._tag === "ProviderAdapterSteerDeclinedError"
+                  ? cause
+                  : new ProviderAdapter.ProviderAdapterSteerRunError({
+                      driver: CLAUDE_PROVIDER,
+                      providerThreadId: turnInput.providerThread.id,
+                      providerTurnId: turnInput.providerTurnId,
+                      cause,
+                    }),
               ),
             ),
         );

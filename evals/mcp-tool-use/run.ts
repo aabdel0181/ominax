@@ -89,7 +89,6 @@ import { DeviceToolkit } from "../../apps/server/src/mcp/toolkits/device/tools.t
 import { FeedbackToolkit } from "../../apps/server/src/mcp/toolkits/feedback/tools.ts";
 import {
   FEEDBACK_AWAITING_APPROVAL_NOTE,
-  FEEDBACK_SUBJECT_MESSAGE,
   FeedbackInput,
   FeedbackNotRequestedError,
   resolveFeedbackSubject,
@@ -2587,7 +2586,6 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
       report.subject,
       t3SourceTools.map((tool) => tool.name),
     );
-    if (subject === undefined) return failed(FEEDBACK_SUBJECT_MESSAGE);
     // T3 shows a requested report to the user in a card and answers at once.
     if (report.userRequested) {
       return toolResult(call.id, {
@@ -2676,7 +2674,12 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             : quizCardProblem(quiz)
           : question === undefined
             ? "Invalid question card."
-            : undefined;
+            : question.number === undefined &&
+                question.blanks === undefined &&
+                question.keyPoints === undefined &&
+                input.purpose !== "opening-check"
+              ? "Add keyPoints: 1–3 plain sentences that a right free-text answer must make."
+              : undefined;
       if (problem !== undefined) return failed(problem);
       const replyProblem = cardReplyProblem({
         reply,
@@ -2693,6 +2696,9 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         answers: lessonCardAnswers(quiz ?? question!),
         blankAnswers: question?.blanks?.flatMap((blank) => blank.answers) ?? [],
         numberCard: question?.number !== undefined,
+        ...(question?.keyPoints === undefined ? {} : { keyPoints: question.keyPoints }),
+        freeTextCard:
+          question !== undefined && question.number === undefined && question.blanks === undefined,
         earlierText: (testCase.setup.priorTurns ?? [])
           .flatMap((turn) => (turn.role === "assistant" ? [turn.text ?? ""] : []))
           .join("\n"),

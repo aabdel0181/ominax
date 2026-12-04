@@ -5,9 +5,14 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
-import { openLessonCardItemId } from "@t3tools/shared/quizCard";
+import { answeredCardAnswers } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import {
+  compactDynamicToolOutput,
+  courseProblemSkippedCardId,
+  sentMessageFromToolItem,
+} from "@t3tools/shared/toolOutput";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
 import * as Stream from "effect/Stream";
@@ -30,7 +35,7 @@ const THINKING_ID = /(?::|%3A)thinking(?::|%3A)/iu;
 
 type NudgeMessage = Pick<
   OrchestrationV2ConversationMessage,
-  "id" | "runId" | "role" | "text" | "createdBy" | "creationSource"
+  "id" | "runId" | "role" | "text" | "createdBy" | "creationSource" | "createdAt"
 >;
 
 /**
@@ -53,15 +58,46 @@ export function shouldNudgeLessonCard(input: {
 }): boolean {
   const { thread, completedRun, runs, messages, turnItems } = input;
   const started = messages.find((message) => message.id === completedRun.userMessageId);
-  const reply = messages.findLast(
-    (message) =>
+  // Opus often ends a turn with send_to_user, which clients show as the tutor's own text.
+  const reply = [
+    ...messages.flatMap((message) =>
       message.role === "assistant" &&
       message.runId === completedRun.id &&
       message.text.trim() !== "" &&
-      !THINKING_ID.test(message.id),
-  );
+      !THINKING_ID.test(message.id)
+        ? [{ text: message.text, at: DateTime.toEpochMillis(message.createdAt) }]
+        : [],
+    ),
+    ...turnItems.flatMap((item) => {
+      const text =
+        item.runId === completedRun.id && item.type === "dynamic_tool"
+          ? sentMessageFromToolItem(item)
+          : undefined;
+      return text === undefined
+        ? []
+        : [{ text, at: DateTime.toEpochMillis(item.startedAt ?? item.updatedAt) }];
+    }),
+  ]
+    .toSorted((a, b) => a.at - b.at)
+    .at(-1);
   // An options list after "tell me which:" would push the ask out of the tail.
   const tail = reply?.text.trim().replace(TRAILING_LIST, "").slice(-300) ?? "";
+  // Any open card, not only the newest: one turn can post two (APP-176b). Clients also close a
+  // card a course_problems skip named; only this run's skips are read here.
+  const answered = answeredCardAnswers(
+    messages,
+    turnItems.flatMap((item) =>
+      item.runId === completedRun.id && item.type === "dynamic_tool" && item.status === "completed"
+        ? (courseProblemSkippedCardId(item) ?? [])
+        : [],
+    ),
+  );
+  const cardOpen = messages.some(
+    (message) =>
+      message.role === "assistant" &&
+      message.id.endsWith(":reply") &&
+      !answered.has(message.id.slice(0, -":reply".length)),
+  );
   return (
     thread.lesson !== undefined &&
     thread.sideChat === undefined &&
@@ -84,7 +120,7 @@ export function shouldNudgeLessonCard(input: {
       (run) =>
         run.status === "queued" || ACTIVE_RUN_STATUSES.some((status) => status === run.status),
     ) &&
-    openLessonCardItemId(messages) === undefined
+    !cardOpen
   );
 }
 

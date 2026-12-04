@@ -20,13 +20,16 @@ import {
   lessonCardAnswers,
   type LessonCard,
   MAX_REPLY,
+  answerIsRestated,
   statesAnswer,
+  stripHtmlText,
   withTermMeanings,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
   htmlRenderFromToolItem,
   lessonCardFromToolItem,
+  sentMessageFromToolItem,
 } from "@t3tools/shared/toolOutput";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 
@@ -41,7 +44,7 @@ const QUIZ_CARD_SHOWN = `Shown to the learner as a card. Don't repeat the questi
 - Two right in a row with high confidence means the items are too easy: go up.`;
 
 const QUESTION_CARD_SHOWN =
-  "Shown to the learner as a card. Don't repeat the question. Draw nothing now. When they answer, your verdict comes first and must be visible: as text, or in the next card's `verdict`. If this turn's teaching owes a picture, give the verdict as text, then draw it (tag it with that answered card's id using forCard) before any new teaching; then end your turn. Their answer arrives as their next message. For blanks and numbers, the card already shows right or wrong; explain why without restating it. Grade open text strictly against the answer you wrote before asking: say plainly what holds and what is missing or wrong, never soften a wrong idea.";
+  "Shown to the learner as a card. Don't repeat the question. Draw nothing now. Before asking, write the full answer privately; for a free-text card, its hidden keyPoints are the points that answer must make and are never shown to the learner. When they answer, your verdict comes first and must be visible: as text, or in the next card's `verdict`. If this turn's teaching owes a picture, give the verdict as text, then draw it (tag it with that answered card's id using forCard) before any new teaching; then end your turn. Their answer arrives as their next message. For blanks and numbers, the card already shows right or wrong; explain why without restating it. Grade open text strictly against the answer you wrote before asking: say plainly what holds and what is missing or wrong, never soften a wrong idea.";
 
 // "Checking one thing in the code: …" says what the tutor is doing, not what the learner got right (APP-130).
 const STATUS_LINE =
@@ -116,9 +119,29 @@ export const shownTutorText = (
   };
 };
 
-const readShownTutor = readThread(undefined, ["messages"]).pipe(
+// Opus teaches mostly through send_to_user, which clients show as the tutor's own text (APP-176).
+const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
+  turnItemTypes: ["dynamic_tool"],
+  turnItemStatuses: ["completed"],
+}).pipe(
   Effect.map(({ projection }) => ({
-    ...shownTutorText(projection.messages),
+    ...shownTutorText([
+      ...projection.messages,
+      ...projection.turnItems.flatMap((item) => {
+        const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
+        return text === undefined
+          ? []
+          : [
+              {
+                id: item.id,
+                role: "assistant",
+                text,
+                createdAt: item.startedAt ?? item.updatedAt,
+                runId: item.runId,
+              },
+            ];
+      }),
+    ]),
     // Clients close a card left open before a free message once a newer card arrives.
     skippedCardId: (() => {
       const open = openLessonCardItemId(projection.messages);
@@ -146,6 +169,8 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly purpose: CardPurpose | undefined;
   readonly answers: ReadonlyArray<string>;
   readonly blankAnswers?: ReadonlyArray<string>;
+  readonly keyPoints?: ReadonlyArray<string>;
+  readonly freeTextCard?: boolean;
   readonly numberCard?: boolean;
   readonly quiz?: { readonly question: string; readonly wrongOptions: ReadonlyArray<string> };
   readonly verdict: string | undefined;
@@ -158,7 +183,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
     let feedback = "";
     const answer = parseCardAnswer(shown.answeredCardText ?? "");
     const skipped = answer?.kind === "skipped";
-    const unkeyed = input.purpose === undefined && input.answers.length === 0;
+    const unkeyed = input.freeTextCard === true;
     if (shown.answeredCardId !== undefined) {
       const { caller, threads } = yield* loadCaller();
       if (caller !== undefined) {
@@ -283,14 +308,6 @@ const statesShortAnswer = (text: string, answer: string) => {
   );
 };
 
-const stripHtmlText = (html: string) =>
-  html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
-    .replace(/<[^>]*>/gu, " ")
-    .replace(/&nbsp;|&#160;/giu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-
 const statesNumber = (text: string, value: string) => {
   if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(value)) return false;
   return new RegExp(
@@ -302,11 +319,14 @@ const statesNumber = (text: string, value: string) => {
 
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
   card: ReturnType<typeof readQuestionCard> | ReturnType<typeof readQuizCard>,
+  runIdsSinceAnswer: ReadonlyArray<RunId> = [],
 ) {
   const context = yield* loadCaller();
-  const runId = context.caller?.activeRunId;
   if (card === undefined || context.caller === undefined) return false;
-  if (runId === null || runId === undefined) return false;
+  const runIds = [
+    ...new Set([...runIdsSinceAnswer, context.caller.activeRunId].flatMap((id) => id ?? [])),
+  ];
+  if (runIds.length === 0) return false;
   const htmlRender = yield* Effect.serviceOption(HtmlRender.HtmlRender).pipe(
     Effect.map(Option.getOrUndefined),
   );
@@ -315,7 +335,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     .getProjectThreadRecords(
       { projectId: context.caller.projectId, threadId: context.caller.id },
       ["turnItems"],
-      { turnItemRunIds: [runId] },
+      { turnItemRunIds: runIds },
     )
     .pipe(Effect.orElseSucceed(() => undefined));
   if (records === undefined) return false;
@@ -325,26 +345,37 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     const tool = resolveT3McpToolId(item.toolName);
     if (tool !== "html_render" && tool !== "animation_render") return [];
     const reference = htmlRenderFromToolItem(item);
+    // A picture still being drawn shows moments later; a failed one never does.
+    const inputHtml =
+      item.status !== "failed" &&
+      typeof (item.input as { readonly html?: unknown } | null)?.html === "string"
+        ? (item.input as { readonly html: string }).html
+        : undefined;
     const tagged =
       reference?.forCard !== undefined ||
       (item.input as { readonly forCard?: unknown } | null)?.forCard !== undefined;
     return [
       {
         reference: tool === "html_render" && item.status === "completed" ? reference : undefined,
+        inputHtml,
         tagged,
       },
     ];
   });
   if (pictures.length === 0) return true;
   let checked = true;
-  for (const { reference: picture, tagged } of pictures) {
-    if (picture === undefined) {
+  for (const { reference: picture, inputHtml, tagged } of pictures) {
+    if (picture === undefined && inputHtml === undefined) {
       if (!tagged) checked = false;
       continue;
     }
-    const html = yield* htmlRender
-      .readPublished(picture.attachmentId)
-      .pipe(Effect.orElseSucceed(() => undefined));
+    const html =
+      inputHtml ??
+      (picture === undefined
+        ? undefined
+        : yield* htmlRender
+            .readPublished(picture.attachmentId)
+            .pipe(Effect.orElseSucceed(() => undefined)));
     // Script-, canvas- and image-drawn labels never reach the markup this check reads; publish
     // adds a theme bootstrap script to every page, and SVG markers use url(#id), neither draws text.
     if (
@@ -359,6 +390,9 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     const answer = pictureAnswers(card).find(
       (candidate) =>
         statesAnswer(html, candidate) ||
+        ("keyPoints" in card &&
+          card.keyPoints?.includes(candidate) === true &&
+          answerIsRestated(text, candidate)) ||
         (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate)),
     );
     // Too short to refuse on (ticks, step numbers, symbols), but not proven absent either.
@@ -406,7 +440,7 @@ const handlers = {
           wrongOptions: card.wrongOptions.map((wrong) => wrong.option),
         },
       });
-      const picturesChecked = yield* checkEarlierPictures(card);
+      const picturesChecked = yield* checkEarlierPictures(card, shown?.runIdsSinceAnswer);
       return {
         quizCard: {
           ...card,
@@ -428,6 +462,19 @@ const handlers = {
             "Invalid question card: provide a non-empty question of at most 2000 characters; for blanks, provide one entry per ___ in the question and list every accepted answer; for number, provide answer and tolerance ≥ 0; do not provide both; keep reply under 2000 characters, source under 500, and the whole card under about 7 KB.",
         });
       }
+      const { caller } = yield* loadCaller();
+      if (
+        card.number === undefined &&
+        card.blanks === undefined &&
+        card.keyPoints === undefined &&
+        input.purpose !== "opening-check" &&
+        (caller?.tags?.includes("lesson") === true || caller?.sideChat !== undefined)
+      ) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Add keyPoints: 1–3 plain sentences that a right free-text answer must make.",
+        });
+      }
       const shown = yield* refuseCardProblem({
         reply: input.reply,
         source: input.source,
@@ -436,8 +483,10 @@ const handlers = {
         answers: lessonCardAnswers(card),
         blankAnswers: card.blanks?.flatMap((blank) => blank.answers) ?? [],
         numberCard: card.number !== undefined,
+        ...(card.keyPoints === undefined ? {} : { keyPoints: card.keyPoints }),
+        freeTextCard: card.number === undefined && card.blanks === undefined,
       });
-      const picturesChecked = yield* checkEarlierPictures(card);
+      const picturesChecked = yield* checkEarlierPictures(card, shown?.runIdsSinceAnswer);
       return {
         questionCard: {
           ...card,

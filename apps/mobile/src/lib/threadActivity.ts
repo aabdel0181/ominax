@@ -712,18 +712,33 @@ function itemSummary(
       return resolve(msg("Thinking"));
     case "command_execution":
       return resolve(msg({ context: "noun, a shell command the agent ran" })`Command`);
-    case "file_change":
-      return item.changes !== undefined && item.changes.length > 1
-        ? resolve(
-            msg`${plural(
-              { count: item.changes.length },
-              {
-                one: part`Changed ${{ count: item.changes.length }} file`,
-                other: part`Changed ${{ count: item.changes.length }} files`,
-              },
-            )}`,
-          )
+    case "file_change": {
+      const failed = item.status === "failed" || item.toolNonExecutionKind === "declined";
+      if (item.changes !== undefined && item.changes.length > 1) {
+        return failed
+          ? resolve(
+              msg`${plural(
+                { count: item.changes.length },
+                {
+                  one: part`Couldn't change ${{ count: item.changes.length }} file`,
+                  other: part`Couldn't change ${{ count: item.changes.length }} files`,
+                },
+              )}`,
+            )
+          : resolve(
+              msg`${plural(
+                { count: item.changes.length },
+                {
+                  one: part`Changed ${{ count: item.changes.length }} file`,
+                  other: part`Changed ${{ count: item.changes.length }} files`,
+                },
+              )}`,
+            );
+      }
+      return failed
+        ? resolve(msg`Couldn't change ${{ fileName: item.fileName }}`)
         : resolve(msg`Changed ${{ fileName: item.fileName }}`);
+    }
     case "file_search":
       return (
         item.title?.trim() || formatSearchToolLabel(item, resolve) || resolve(msg("Searched files"))

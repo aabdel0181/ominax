@@ -3,6 +3,7 @@ import * as PeerLinks from "../peer/PeerLinks.ts";
 import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as WorkflowAgentThreads from "../workflows/WorkflowAgentThreads.ts";
+import { WorkflowAgents } from "../workflows/WorkflowAgents.ts";
 import { WorkflowForge, unavailable as unavailableForge } from "../workflows/WorkflowForge.ts";
 import { settleTurn } from "../workflows/workflowAgent.ts";
 import * as ThreadIssueService from "./ThreadIssueService.ts";
@@ -45,6 +46,7 @@ import {
   ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
+  RunAttemptId,
   RunId,
   ScheduledTaskId,
   ThreadId,
@@ -91,6 +93,13 @@ import * as EventSink from "./EventSink.ts";
 import * as ProviderRuntimeRecoveryService from "./ProviderRuntimeRecoveryService.ts";
 import * as EventStore from "./EventStore.ts";
 import * as ProjectionReplay from "./testkit/ProjectionReplay.ts";
+import {
+  createLesson,
+  observationAnchor,
+  pendingSideChat,
+  SIDE_CHAT_THREAD_ID,
+  seedSideChatThread,
+} from "./testkit/sideChatFixtures.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as PullRequestWatchReactor from "./PullRequestWatchReactor.ts";
 import { PULL_REQUEST_WATCH_WAKE_LIMIT } from "./pullRequestWatch.ts";
@@ -4694,6 +4703,168 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       yield* worker.drain();
       assert.deepEqual((yield* orchestrator.getThreadShell(threadId))?.issues, []);
       assert.deepEqual((yield* orchestrator.getThreadProjection(threadId)).thread.issues, []);
+    }),
+  );
+
+  it.effect("refuses linking a side chat to a pull request or issue", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const lessonId = yield* createLesson();
+      const sideChatId = SIDE_CHAT_THREAD_ID;
+      const seeded = yield* seedSideChatThread({
+        threadId: sideChatId,
+        anchorThreadId: lessonId,
+        sideChat: pendingSideChat({
+          anchor: observationAnchor(),
+          excerpt: "observation space",
+          requestId: "side-chat-link-open",
+        }),
+      });
+      const pr = { host: "github.com", repository: "pingdotgg/t3code", number: 9 };
+      const prUrl = "https://github.com/pingdotgg/t3code/pull/9";
+      const issue = {
+        tracker: IssueTrackerKind.make("github"),
+        host: "github.com",
+        scope: "pingdotgg/t3code",
+        key: "42",
+      };
+      const issueFields = {
+        ...issue,
+        projectId: seeded.projectId,
+        url: "https://github.com/pingdotgg/t3code/issues/42",
+        displayKey: "#42",
+        title: "An issue",
+      };
+      const issueLink = {
+        type: "thread.issue.link" as const,
+        ...issueFields,
+        source: "agent" as const,
+      };
+      // Links made before the refusal existed.
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make("event:side-chat-old-links"),
+            type: "thread.pull-request-synced",
+            threadId: sideChatId,
+            providerInstanceId: seeded.providerInstanceId,
+            occurredAt: yield* DateTime.now,
+            payload: {
+              ...seeded,
+              pullRequests: [
+                {
+                  ...pr,
+                  url: prUrl,
+                  source: "manual",
+                  linkedAt: "2026-01-01T00:00:00.000Z",
+                  snapshot: null,
+                  stack: null,
+                },
+              ],
+              issues: [{ ...issueFields, source: "manual", linkedAt: "2026-01-01T00:00:00.000Z" }],
+            },
+          },
+        ],
+      });
+      const other = { ...pr, number: 10 };
+      const otherUrl = "https://github.com/pingdotgg/t3code/pull/10";
+
+      for (const source of ["manual", "agent"] as const) {
+        const refused = yield* orchestrator
+          .dispatch({
+            type: "thread.pull-request.link",
+            commandId: CommandId.make(`side-chat-pr-link-${source}`),
+            threadId: sideChatId,
+            ...other,
+            url: otherUrl,
+            source,
+          })
+          .pipe(Effect.flip);
+        assert.include(String(refused.cause), "Side chats can't be linked to pull requests");
+      }
+      const refusedIssue = yield* orchestrator
+        .dispatch({
+          ...issueLink,
+          commandId: CommandId.make("side-chat-issue-link"),
+          threadId: sideChatId,
+          key: "43",
+        })
+        .pipe(Effect.flip);
+      assert.include(String(refusedIssue.cause), "or issues.");
+      const refusedWatch = yield* orchestrator
+        .dispatch({
+          type: "thread.pull-request.watch",
+          commandId: CommandId.make("side-chat-pr-watch"),
+          threadId: sideChatId,
+          ...other,
+          watching: true,
+          link: { url: otherUrl, source: "agent" },
+        })
+        .pipe(Effect.flip);
+      assert.include(String(refusedWatch.cause), "Side chats can't be linked");
+      // A pull request a side chat's command opened is skipped, not failed, and stores nothing.
+      for (const source of ["created", "stack"] as const) {
+        const skipped = yield* orchestrator.dispatch({
+          type: "thread.pull-request.link",
+          commandId: CommandId.make(`side-chat-pr-link-${source}`),
+          threadId: sideChatId,
+          ...other,
+          url: otherUrl,
+          source,
+        });
+        assert.deepEqual(skipped.storedEvents, []);
+      }
+      // Watching a pull request the side chat already has adds no link.
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.watch",
+        commandId: CommandId.make("side-chat-pr-watch-linked"),
+        threadId: sideChatId,
+        ...pr,
+        watching: true,
+        link: { url: prUrl, source: "agent" },
+      });
+
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.link",
+        commandId: CommandId.make("lesson-pr-link"),
+        threadId: lessonId,
+        ...other,
+        url: otherUrl,
+        source: "manual",
+      });
+      yield* orchestrator.dispatch({
+        ...issueLink,
+        commandId: CommandId.make("lesson-issue-link"),
+        threadId: lessonId,
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.unlink",
+        commandId: CommandId.make("side-chat-pr-unlink"),
+        threadId: sideChatId,
+        ...pr,
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.issue.unlink",
+        commandId: CommandId.make("side-chat-issue-unlink"),
+        threadId: sideChatId,
+        ...issue,
+      });
+      yield* worker.drain();
+
+      const lesson = yield* orchestrator.getThreadShell(lessonId);
+      assert.deepEqual(
+        lesson?.pullRequests?.map((link) => link.number),
+        [10],
+      );
+      assert.deepEqual(
+        lesson?.issues?.map((link) => link.key),
+        ["42"],
+      );
+      const sideChat = yield* orchestrator.getThreadShell(sideChatId);
+      assert.deepEqual(sideChat?.pullRequests ?? [], []);
+      assert.deepEqual(sideChat?.issues ?? [], []);
     }),
   );
 
@@ -12866,6 +13037,185 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
   );
 });
 
+const layerWorkflowAgentThreads = WorkflowAgentThreads.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      Layer.mock(ThreadLaunchService.ThreadLaunchService)({}),
+      Layer.mock(ThreadIssueService.ThreadIssueService)({}),
+      Layer.mock(PeerLinks.PeerLinks)({}),
+      Layer.mock(PeerMcpClient.PeerMcpClient)({}),
+      Layer.mock(ProviderRegistry.ProviderRegistry)({}),
+      Layer.mock(ServerEnvironment.ServerEnvironment)({
+        getEnvironmentId: Effect.succeed(EnvironmentId.make("workflow-agents")),
+      }),
+      Layer.succeed(WorkflowForge, unavailableForge),
+      NodeCrypto.layer,
+      ServerSettings.layerTest(),
+    ),
+  ),
+);
+
+it.layer(layerSharedApplicationDataPlaneTest)("workflow agent replies", (it) => {
+  it.effect("collects a step's reply without reading the rest of its thread", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectService.ProjectService;
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const sql = yield* SqlClient.SqlClient;
+      const projectId = ProjectId.make("workflow-reply");
+      const threadId = ThreadId.make("workflow-reply");
+      yield* projects.create({
+        commandId: CommandId.make(`${threadId}:project`),
+        projectId,
+        title: "Workflow reply",
+        workspaceRoot: "/tmp/workflow-reply",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make(`${threadId}:thread`),
+        threadId,
+        projectId,
+        title: "Workflow reply",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
+      const now = yield* DateTime.now;
+      const providerThreadId = ProviderThreadId.make(`${threadId}:provider-thread`);
+      const earlier = RunId.make(`${threadId}:run:1`);
+      const step = RunId.make(`${threadId}:run:2`);
+      const attemptId = RunAttemptId.make(`${step}:attempt`);
+      const nodeId = NodeId.make(`${step}:node`);
+      const messageId = MessageId.make(`${step}:reply`);
+      const run: OrchestrationV2Run = {
+        id: step,
+        threadId,
+        ordinal: 2,
+        providerInstanceId: modelSelection.instanceId,
+        modelSelection,
+        providerThreadId,
+        userMessageId: MessageId.make(`${step}:prompt`),
+        rootNodeId: nodeId,
+        activeAttemptId: attemptId,
+        status: "completed",
+        requestedAt: now,
+        startedAt: now,
+        completedAt: now,
+        checkpointId: null,
+        contextHandoffId: null,
+      };
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make(`${step}:run`),
+            type: "run.updated",
+            threadId,
+            runId: step,
+            occurredAt: now,
+            payload: run,
+          },
+          {
+            id: EventId.make(`${step}:message`),
+            type: "message.updated",
+            threadId,
+            runId: step,
+            occurredAt: now,
+            payload: {
+              id: messageId,
+              threadId,
+              runId: step,
+              nodeId,
+              role: "assistant",
+              text: "This step's reply.",
+              attachments: [],
+              streaming: false,
+              createdBy: "agent",
+              creationSource: "provider",
+              createdAt: now,
+              updatedAt: now,
+            },
+          },
+          {
+            id: EventId.make(`${step}:item`),
+            type: "turn-item.updated",
+            threadId,
+            runId: step,
+            occurredAt: now,
+            payload: {
+              id: TurnItemId.make(`${step}:item`),
+              threadId,
+              runId: step,
+              nodeId,
+              providerThreadId,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: 200,
+              status: "completed",
+              title: null,
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              type: "assistant_message",
+              messageId,
+              text: "This step's reply.",
+              streaming: false,
+            },
+          },
+          {
+            id: EventId.make(`${step}:provider-turn`),
+            type: "provider-turn.updated",
+            threadId,
+            runId: step,
+            occurredAt: now,
+            payload: {
+              id: ProviderTurnId.make(`${step}:provider-turn`),
+              providerThreadId,
+              nodeId,
+              runAttemptId: attemptId,
+              nativeTurnRef: null,
+              ordinal: 2,
+              status: "completed",
+              startedAt: now,
+              completedAt: now,
+              model: "gpt-5.4-mini",
+            },
+          },
+        ],
+      });
+      // Earlier history the reply never needs, unreadable so that reading it fails the step.
+      const at = DateTime.formatIso(now);
+      yield* sql`INSERT INTO orchestration_v2_projection_messages
+        (message_id, thread_id, run_id, node_id, role, streaming, created_at, updated_at, payload_json)
+        VALUES ('obsolete-reply', ${threadId}, ${earlier}, NULL, 'assistant', 0, ${at}, ${at}, '{"obsolete":true}')`;
+      yield* sql`INSERT INTO orchestration_v2_projection_turn_items
+        (turn_item_id, thread_id, run_id, node_id, provider_thread_id, provider_turn_id,
+          type, status, ordinal, updated_at, payload_json)
+        VALUES ('obsolete-item', ${threadId}, ${earlier}, NULL, NULL, NULL,
+          'assistant_message', 'completed', 101, ${at}, '{"obsolete":true}')`;
+      yield* sql`INSERT INTO orchestration_v2_projection_provider_turns
+        (provider_turn_id, thread_id, provider_thread_id, node_id, run_attempt_id, ordinal, status, payload_json)
+        VALUES ('obsolete-turn', ${threadId}, ${providerThreadId}, 'obsolete-node', ${`${earlier}:attempt`}, 3,
+          'completed', '{"obsolete":true}')`;
+
+      const result = yield* Effect.gen(function* () {
+        const agents = yield* WorkflowAgents;
+        return yield* agents.result({ threadId, turnId: step });
+      }).pipe(Effect.provide(layerWorkflowAgentThreads));
+      assert.deepEqual(result, {
+        ending: "completed",
+        detail: "",
+        reply:
+          "Requested model gpt-5.4; the provider reported running gpt-5.4-mini.\n\nThis step's reply.",
+      });
+    }),
+  );
+});
+
 it.layer(
   Layer.fresh(Layer.mergeAll(layerSharedApplicationDataPlaneTest, ThreadCommandExecutor.layer)),
 )("workflow restart deadlines", (it) => {
@@ -12966,28 +13316,7 @@ it.layer(
               owesOutput: false,
               onFailure: "pause",
             },
-          }).pipe(
-            Effect.provide(
-              WorkflowAgentThreads.layer.pipe(
-                Layer.provide(
-                  Layer.mergeAll(
-                    Layer.mock(ThreadLaunchService.ThreadLaunchService)({}),
-                    Layer.mock(ThreadIssueService.ThreadIssueService)({}),
-                    Layer.mock(PeerLinks.PeerLinks)({}),
-                    Layer.mock(PeerMcpClient.PeerMcpClient)({}),
-                    Layer.mock(ProviderRegistry.ProviderRegistry)({}),
-                    Layer.mock(ServerEnvironment.ServerEnvironment)({
-                      getEnvironmentId: Effect.succeed(EnvironmentId.make("workflow-deadline")),
-                    }),
-                    Layer.succeed(WorkflowForge, unavailableForge),
-                    NodeCrypto.layer,
-                    ServerSettings.layerTest(),
-                  ),
-                ),
-              ),
-            ),
-            TestClock.withLive,
-          );
+          }).pipe(Effect.provide(layerWorkflowAgentThreads), TestClock.withLive);
         });
         const outcome =
           restart === "failed before retry" || restart === "retry settled"

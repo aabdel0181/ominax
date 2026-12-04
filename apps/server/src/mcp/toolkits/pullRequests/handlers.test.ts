@@ -1,10 +1,13 @@
 import {
   EnvironmentId,
+  MessageId,
+  type OrchestrationV2ThreadShell,
   ProjectId,
   ProviderInstanceId,
   ThreadId,
   type OrchestrationV2ServerCommand as OrchestrationCommand,
   PullRequestOperationError,
+  PullRequestUnavailableError,
   type OrchestrationProjectShell,
   type PullRequestActionInput,
   type PullRequestDiffResult,
@@ -19,7 +22,7 @@ import {
   SourceControlProviderError,
   SourceControlProviderKind,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
@@ -29,7 +32,9 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import { McpSchema, type Tool } from "effect/ai";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import { PullRequestProviderError } from "@t3tools/source-control-core/server/PullRequestProvider";
 
+import * as CourseService from "../../../course/CourseService.ts";
 import * as GitManager from "../../../git/GitManager.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import {
@@ -44,6 +49,7 @@ import * as ServerSettings from "../../../serverSettings.ts";
 import * as McpClientInput from "../../McpClientInput.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import * as ToolFailures from "../../ToolFailures.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import { listThreadPullRequests } from "./handlers.ts";
 import * as PullRequestsHandlers from "./handlers.ts";
@@ -148,6 +154,8 @@ function makeLink(
 }
 
 interface HarnessOptions {
+  readonly prep?: boolean;
+  readonly callerShell?: Partial<OrchestrationV2ThreadShell>;
   readonly thread?: PullRequestTestThread | null;
   readonly project?: OrchestrationProjectShell | null;
   readonly reject?: (command: OrchestrationCommand) => string | null;
@@ -185,6 +193,9 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
       return { sequence: 1, storedEvents: [] };
     });
   const layerDependencies = Layer.mergeAll(
+    Layer.mock(CourseService.CourseService)({
+      isPrepThread: () => Effect.succeed(options.prep ?? false),
+    }),
     Layer.mock(PullRequestWatchService.PullRequestWatchService)({}),
     Layer.mock(ProjectService.ProjectService)({
       getShell: () => Effect.succeed(Option.fromNullishOr(project)),
@@ -225,7 +236,7 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
     }),
     Layer.succeed(SecureRandom.SecureRandom, testCrypto),
     ServerSettings.layerTest({}, options.managedPolicy),
-    McpToolAccessTestkit.liveThreadsLayer,
+    McpToolAccessTestkit.threadsLayerWithShell(options.callerShell),
   );
   const toolkit = yield* PullRequestsToolkit.pipe(
     Effect.provide(
@@ -252,6 +263,82 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
 });
 
 describe("pull request toolkit handlers", () => {
+  it.effect.each([
+    ["pull_request_create", { title: "Fix typo", body: "Fixes a typo." }, { tags: ["lesson"] }],
+    ["pull_request_update", { number: 42, title: "Fix typo" }, { tags: ["lesson"] }],
+    ["pull_request_respond", { number: 42, body: "Fixed." }, { tags: ["lesson"] }],
+    [
+      "pull_request_review",
+      { number: 42, verdict: "comment", body: "Looks good." },
+      { tags: ["lesson"] },
+    ],
+    ["pull_request_merge", { number: 42, expectedHeadSha: "abc123" }, { tags: ["lesson"] }],
+    ["ci_rerun", { number: 42 }, { tags: ["lesson"] }],
+    [
+      "write_pull_request_guides",
+      { pullRequests: [{ repository: "t3tools/t3code", number: 42 }] },
+      { tags: ["lesson"] },
+    ],
+    [
+      "pull_request_merge",
+      { number: 42, expectedHeadSha: "abc123" },
+      {
+        sideChat: {
+          lessonThreadId: THREAD_ID,
+          anchor: {
+            threadId: THREAD_ID,
+            messageId: MessageId.make("message:lesson"),
+            start: 0,
+            end: 1,
+            prefix: "",
+            suffix: "",
+          },
+          label: "A question",
+          state: "open",
+          noteStatus: null,
+          excerptLength: 1,
+        },
+      },
+    ],
+  ] as const)(
+    "refuses lesson or side-chat forge write %s with %o from %o",
+    ([tool, params, callerShell]) =>
+      Effect.gen(function* () {
+        const write = vi.fn(() => Effect.die("Unexpected forge write"));
+        const harness = yield* makeHarness({
+          callerShell,
+          thread: makeThread([makeLink(42)]),
+          pullRequests: {
+            update: write,
+            comment: write,
+            submitReview: write,
+            runAction: write,
+            rerunChecks: write,
+          },
+          git: { createPullRequest: write },
+        });
+        const error = yield* harness.call(tool, params).pipe(Effect.flip);
+        expect(error).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+        expect(write).not.toHaveBeenCalled();
+        expect(yield* Ref.get(harness.commands)).toEqual([]);
+        expect(yield* Ref.get(harness.guideRequests)).toEqual([]);
+      }),
+  );
+
+  it.effect("refuses a lesson's watch on another thread, which a PR change would wake", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({
+        callerShell: { tags: ["lesson"] },
+        thread: makeThread([makeLink(42)]),
+      });
+      const error = yield* harness
+        .call("watch_pull_request", { threadId: ThreadId.make("thread:normal"), number: 42 })
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+      expect(yield* Ref.get(harness.commands)).toEqual([]);
+    }),
+  );
+
   it.effect("refuses a credential without the pull-requests capability", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();
@@ -1400,6 +1487,80 @@ describe("source control tools", () => {
     }),
   );
 
+  it.effect("reports the forge's reason for a failure as its code and keeps the message", () =>
+    Effect.gen(function* () {
+      const providerError = (reason: PullRequestProviderError["reason"]) =>
+        new PullRequestProviderError({
+          provider: SourceControlProviderKind.make("gitlab"),
+          operation: "getChangeRequest",
+          reason,
+          detail: "glab said no.",
+        });
+      const failed = (error: PullRequestOperationError | PullRequestUnavailableError) =>
+        Effect.gen(function* () {
+          const harness = yield* makeHarness({
+            thread: branchThread,
+            pullRequests: { detail: () => Effect.fail(error) },
+          });
+          return yield* Effect.flip(harness.call("pull_request_read", {}));
+        });
+      const operation = (reason: PullRequestProviderError["reason"]) =>
+        new PullRequestOperationError({
+          operation: "detail",
+          detail: "glab said no.",
+          cause: providerError(reason),
+        });
+
+      const limited = yield* failed(operation("rate-limited"));
+      expect(ToolFailures.declaredFailureCode(limited)).toBe("PullRequestForgeRateLimited");
+      expect(limited.message).toBe("Pull request operation detail failed: glab said no.");
+      expect(
+        ToolFailures.declaredFailureCode(
+          yield* failed(
+            new PullRequestUnavailableError({
+              reason: "cli-unauthenticated",
+              cause: providerError("unauthenticated"),
+            }),
+          ),
+        ),
+      ).toBe("PullRequestForgeUnauthenticated");
+      // A cause the forge layer could not name stays in the general bucket.
+      expect(ToolFailures.declaredFailureCode(yield* failed(operation("failed")))).toBe(
+        "PullRequestForgeError",
+      );
+      expect(
+        ToolFailures.declaredFailureCode(
+          yield* failed(new PullRequestOperationError({ operation: "detail", detail: "No." })),
+        ),
+      ).toBe("PullRequestForgeError");
+
+      const list = yield* makeHarness({
+        thread: branchThread,
+        pullRequests: {
+          list: () =>
+            Effect.succeed({
+              viewers: {},
+              providers: [],
+              entries: [],
+              errors: [
+                {
+                  projectId: PROJECT_ID,
+                  projectTitle: "t3code",
+                  message: "t3tools/t3code could not be read.",
+                  reason: "rate-limited",
+                },
+              ],
+              truncated: false,
+              nextCursors: {},
+            }),
+        },
+      });
+      const unlisted = yield* Effect.flip(list.call("pull_request_list", {}));
+      expect(ToolFailures.declaredFailureCode(unlisted)).toBe("PullRequestForgeRateLimited");
+      expect(unlisted.message).toBe("t3tools/t3code could not be read.");
+    }),
+  );
+
   it.effect("says the branch was pushed and why the PR did not open", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({
@@ -1416,6 +1577,7 @@ describe("source control tools", () => {
                   provider: SourceControlProviderKind.make("github"),
                   operation: "listChangeRequests",
                   cwd: "/repo",
+                  reason: "rate-limited",
                   detail:
                     "GitHub API rate limit exceeded. Requests resume at 2026-11-30 18:05:00 UTC.",
                 }),
@@ -1427,6 +1589,7 @@ describe("source control tools", () => {
         harness.call("pull_request_create", { title: "Add tools", body: "Adds tools." }),
       );
       expect(error).toMatchObject({ _tag: "PullRequestForgeError" });
+      expect(ToolFailures.declaredFailureCode(error)).toBe("PullRequestForgeRateLimited");
       expect(error.message).toContain(
         "Pushed tools to origin/tools, but could not open the pull request.",
       );
@@ -2431,3 +2594,20 @@ describe("source control tools", () => {
     }),
   );
 });
+
+it.effect("refuses a prep-thread forge write without merging", () =>
+  Effect.gen(function* () {
+    const write = vi.fn(() => Effect.die("Unexpected forge write"));
+    const harness = yield* makeHarness({
+      prep: true,
+      thread: makeThread([makeLink(42)]),
+      pullRequests: { runAction: write },
+    });
+    const error = yield* harness
+      .call("pull_request_merge", { number: 42, expectedHeadSha: "abc123" })
+      .pipe(Effect.flip);
+    expect(error).toMatchObject({ code: "capability_denied" });
+    expect(write).not.toHaveBeenCalled();
+    expect(yield* Ref.get(harness.commands)).toEqual([]);
+  }),
+);

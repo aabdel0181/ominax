@@ -1,4 +1,4 @@
-import { WORKSPACE_MISSING_ERROR_CODE } from "@t3tools/contracts";
+import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
 import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { withCardGradeNote } from "@t3tools/shared/quizCard";
@@ -21,6 +21,7 @@ import {
   type OrchestrationV2SideChatOpening,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
+  type ServerProvider,
   type ServerProviderSkill,
   type ServerSettings as ServerSettingsType,
   isDeliveredProviderTurn,
@@ -229,6 +230,8 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
 });
 
 const CUT_TURN_SETTLED = "cut-turn-settled";
+// A side chat whose skills need a workspace scan starts without them rather than wait longer.
+const SIDE_CHAT_SKILL_SCAN_TIMEOUT = "15 seconds";
 
 /**
  * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later
@@ -1025,11 +1028,19 @@ export const layer: Layer.Layer<
       const recreateResult = yield* Effect.result(restoreMissingWorktree(projection.thread));
       if (recreateResult._tag === "Failure") {
         if (input.willRetry === true) return yield* recreateResult.failure;
+        const { worktreePath } = projection.thread;
+        // Git can refuse the checkout, e.g. while the branch is checked out in the project folder.
+        // A folder still missing gets the same recovery as one the provider finds missing.
+        const stillMissing =
+          worktreePath !== null &&
+          !(yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => true)));
         yield* settleStartFailure({
           signal: "worktree-recreate-failure",
           title: "Couldn't recreate thread workspace",
           error: recreateResult.failure,
-          message: recreateResult.failure.message,
+          ...(stillMissing
+            ? { code: WORKSPACE_MISSING_ERROR_CODE, message: missingWorkspaceMessage(worktreePath) }
+            : { message: recreateResult.failure.message }),
         });
         return;
       }
@@ -2419,15 +2430,20 @@ export const layer: Layer.Layer<
           ),
         );
         if (settings.sideChatSkills.length > 0) {
-          const provider = (yield* providerRegistry.getProviders).find(
-            (candidate) => candidate.instanceId === run.providerInstanceId,
-          );
-          providerWorkspaceSkills =
-            provider?.workspaceSnapshots?.find(
-              (snapshot) => snapshot.cwd === resolvedRuntimePolicy.cwd,
-            )?.skills ??
-            provider?.skills ??
-            [];
+          const cwd = resolvedRuntimePolicy.cwd;
+          const providerOf = (providers: ReadonlyArray<ServerProvider>) =>
+            providers.find((candidate) => candidate.instanceId === run.providerInstanceId);
+          const workspaceOf = (provider: ServerProvider | undefined) =>
+            provider?.workspaceSnapshots?.find((snapshot) => snapshot.cwd === cwd);
+          let provider = providerOf(yield* providerRegistry.getProviders);
+          // Claude and Grok Build list skills only per workspace, so scan one no client has yet.
+          if (provider !== undefined && cwd !== null && workspaceOf(provider) === undefined) {
+            const scanned = yield* providerRegistry
+              .refreshWorkspaceSnapshot({ instanceId: run.providerInstanceId, cwd })
+              .pipe(Effect.timeoutOption(SIDE_CHAT_SKILL_SCAN_TIMEOUT));
+            if (Option.isSome(scanned)) provider = providerOf(scanned.value);
+          }
+          providerWorkspaceSkills = workspaceOf(provider)?.skills ?? provider?.skills ?? [];
         }
         return settings;
       });

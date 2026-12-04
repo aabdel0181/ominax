@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import {
   EnvironmentId,
   OrchestratorMcpEnvironmentTarget,
@@ -28,6 +28,7 @@ import { liveThreadShell } from "./McpToolAccess.testkit.ts";
 const supervisedThreadId = ThreadId.make("thread:supervised");
 const planThreadId = ThreadId.make("thread:plan");
 const fullAccessThreadId = ThreadId.make("thread:full-access");
+const lessonThreadId = ThreadId.make("thread:lesson");
 const endedThreadId = ThreadId.make("thread:ended");
 const backgroundThreadId = ThreadId.make("thread:background");
 const oldProviderThreadId = ThreadId.make("thread:old-provider-background");
@@ -48,6 +49,7 @@ const shells = new Map([
     liveThreadShell(planThreadId, { runtimeMode: "approval-required", interactionMode: "plan" }),
   ],
   [fullAccessThreadId, liveThreadShell(fullAccessThreadId)],
+  [lessonThreadId, { ...liveThreadShell(lessonThreadId), tags: ["lesson"] }],
   [endedThreadId, liveThreadShell(endedThreadId, { activeRunId: null })],
   [backgroundThreadId, backgroundShell(backgroundThreadId, ProviderInstanceId.make("codex"))],
   [oldProviderThreadId, backgroundShell(oldProviderThreadId, ProviderInstanceId.make("claude"))],
@@ -395,11 +397,17 @@ const linkedProbe = {
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     threadId: Schema.optional(ThreadId),
+    targetThreadId: Schema.optional(ThreadId),
     runtimeMode: Schema.optional(RuntimeMode),
     interactionMode: Schema.optional(ProviderInteractionMode),
   }),
 };
 const LinkedProbeToolkit = Toolkit.make(
+  Tool.make("t3_queue", linkedProbe),
+  Tool.make("t3_pending_request", linkedProbe),
+  Tool.make("t3_thread_transfer", linkedProbe),
+  Tool.make("run_scheduled_task_now", linkedProbe),
+  Tool.make("t3_thread_send", linkedProbe),
   Tool.make("reads", linkedProbe),
   Tool.make("writes", linkedProbe),
   Tool.make("writes_with_capability", linkedProbe),
@@ -411,9 +419,19 @@ const LinkedProbeToolkit = Toolkit.make(
 const ranHere = <P extends object>(params: P) =>
   Effect.succeed({ ran: "environmentId" in params ? "saw environmentId" : "here" });
 
+const forwardToPeer = vi.fn();
+
 const linkedProbeServer = McpHttpServer.toolkitRegistration(
   LinkedProbeToolkit,
   McpToolAccess.toLayer(LinkedProbeToolkit, {
+    t3_queue: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
+    t3_pending_request: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
+    t3_thread_transfer: McpToolAccess.writesThreads(
+      (input) => [input.threadId, input.targetThreadId],
+      ranHere,
+    ),
+    run_scheduled_task_now: McpToolAccess.writesEnvironment(ranHere),
+    t3_thread_send: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
     reads: McpToolAccess.reads(ranHere),
     writes: McpToolAccess.writes(ranHere),
     writes_with_capability: McpToolAccess.writesWithCapability(ranHere),
@@ -431,8 +449,10 @@ const linkedProbeServer = McpHttpServer.toolkitRegistration(
   // Stands in for the linked environment, answering with where the call went.
   Layer.provide(
     Layer.mock(PeerForwarding.PeerForwarding)({
-      call: (_scope, tool, environmentId) =>
-        Effect.succeed({ ran: `${tool.name} in ${environmentId}` } as never),
+      call: (_scope, tool, environmentId) => {
+        forwardToPeer();
+        return Effect.succeed({ ran: `${tool.name} in ${environmentId}` } as never);
+      },
     }),
   ),
 );
@@ -447,6 +467,12 @@ it.effect.each([
   ["writes", ended, { environmentId: box }, "parent_not_active"],
   ["writes", supervised, { environmentId: box }, "writes in environment-box"],
   ["writes_with_capability", readOnlyClient, { environmentId: box }, "capability_denied"],
+  [
+    "writes_with_capability",
+    fullAccess,
+    { environmentId: box },
+    "writes_with_capability in environment-box",
+  ],
   [
     "starts_threads",
     plan,
@@ -483,6 +509,18 @@ it.effect.each([
   ),
 );
 
+it.effect("refuses a lesson forge write to a linked environment without forwarding", () =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call("writes_with_capability", threadCaller(lessonThreadId), {
+        environmentId: box,
+      }).pipe(Effect.provide(linkedProbeServer)),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
+  }),
+);
+
 it.effect("refuses a linked environment to a tool that acts as its calling thread", () =>
   Effect.gen(function* () {
     const CallerToolkit = Toolkit.make(
@@ -500,6 +538,40 @@ it.effect("refuses a linked environment to a tool that acts as its calling threa
     ).pipe(Effect.scoped, Effect.exit);
     expect(Exit.isFailure(built) && Cause.hasDies(built.cause)).toBe(true);
   }),
+);
+
+it.effect("runs two history reads at a time, so a burst leaves SQLite readers for the UI", () =>
+  Effect.gen(function* () {
+    let running = 0;
+    let mostRunning = 0;
+    const HistoryToolkit = Toolkit.make(Tool.make("reads", probe));
+    const built = yield* HistoryToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(
+          McpToolAccess.toLayer(HistoryToolkit, {
+            reads: McpToolAccess.readsHistory(() =>
+              Effect.gen(function* () {
+                mostRunning = Math.max(mostRunning, ++running);
+                // Every caller that got in is counted before the first one leaves.
+                yield* Effect.yieldNow;
+                running--;
+                return { ran: "ran" };
+              }),
+            ),
+          }),
+        ),
+      ),
+    );
+    yield* Effect.forEach(
+      Array.from({ length: 6 }),
+      () => built.handle("reads", {}).pipe(Stream.unwrap, Stream.runDrain),
+      { concurrency: "unbounded", discard: true },
+    );
+    expect(mostRunning).toBe(2);
+  }).pipe(
+    Effect.provideService(McpInvocationContext.McpInvocationContext, fullAccessClient),
+    Effect.provide(Layer.mock(ThreadManagement.ThreadManagementService)({})),
+  ),
 );
 
 // Discovery hides these tools. The handler must refuse on its own if that ever changes.
@@ -532,5 +604,40 @@ it.effect("refuses to build a thread-bound tool that outside clients would be of
     expect(Exit.isFailure(built) && Cause.pretty(built.cause)).toContain(
       "reads_as_caller acts as its calling thread",
     );
+  }),
+);
+
+it.effect("refuses a lesson send to a linked environment without forwarding", () =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call("t3_thread_send", threadCaller(lessonThreadId), { environmentId: box }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
+  }),
+);
+
+it.effect.each([
+  ["t3_queue", { threadId: fullAccessThreadId }],
+  ["t3_pending_request", { threadId: fullAccessThreadId }],
+  ["t3_thread_transfer", { targetThreadId: fullAccessThreadId }],
+  ["run_scheduled_task_now", {}],
+] as const)("lesson cross-thread %s is refused before forwarding", ([tool, targets]) =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call(tool, threadCaller(lessonThreadId), { environmentId: box, ...targets }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
+    expect(
+      yield* call(tool, fullAccess, { environmentId: box, ...targets }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe(`${tool} in ${box}`);
+    expect(forwardToPeer).toHaveBeenCalledOnce();
   }),
 );
