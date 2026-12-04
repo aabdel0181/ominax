@@ -5,9 +5,13 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
-import { openLessonCardItemId } from "@t3tools/shared/quizCard";
+import { answeredCardAnswers } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { compactDynamicToolOutput, sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
+import {
+  compactDynamicToolOutput,
+  courseProblemSkippedCardId,
+  sentMessageFromToolItem,
+} from "@t3tools/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
@@ -78,6 +82,22 @@ export function shouldNudgeLessonCard(input: {
     .at(-1);
   // An options list after "tell me which:" would push the ask out of the tail.
   const tail = reply?.text.trim().replace(TRAILING_LIST, "").slice(-300) ?? "";
+  // Any open card, not only the newest: one turn can post two (APP-176b). Clients also close a
+  // card a course_problems skip named; only this run's skips are read here.
+  const answered = answeredCardAnswers(
+    messages,
+    turnItems.flatMap((item) =>
+      item.runId === completedRun.id && item.type === "dynamic_tool" && item.status === "completed"
+        ? (courseProblemSkippedCardId(item) ?? [])
+        : [],
+    ),
+  );
+  const cardOpen = messages.some(
+    (message) =>
+      message.role === "assistant" &&
+      message.id.endsWith(":reply") &&
+      !answered.has(message.id.slice(0, -":reply".length)),
+  );
   return (
     thread.lesson !== undefined &&
     thread.sideChat === undefined &&
@@ -100,7 +120,7 @@ export function shouldNudgeLessonCard(input: {
       (run) =>
         run.status === "queued" || ACTIVE_RUN_STATUSES.some((status) => status === run.status),
     ) &&
-    openLessonCardItemId(messages) === undefined
+    !cardOpen
   );
 }
 
