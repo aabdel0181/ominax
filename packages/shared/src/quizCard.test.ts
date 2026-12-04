@@ -787,26 +787,25 @@ The full recipe for a block sliding down a ramp:
   });
   it("checks hidden key points and never lets explain-back purpose bypass the retest", () => {
     const keyPoints = ["A dead fail caps the reward at about 0.499."];
+    const card = { keyPoints, answers: keyPoints, freeTextCard: true, shownBefore: 250 };
+    const shown = "Right. A dead fail caps the reward at about 0.499, so the board drops a band.";
     expect(
       cardReplyProblem({
-        reply: "A dead fail caps the reward at about 0.499.",
-        keyPoints,
-        answers: keyPoints,
-        freeTextCard: true,
-        checksExplainBack: true,
+        ...card,
+        reply: "Explain it back.",
         purpose: "explain-back",
-        shownBefore: 250,
+        shownText: shown,
       }),
-    ).toMatch(/fresh screen|new case/u);
+    ).toMatch(/fresh screen/u);
+    expect(cardReplyProblem({ ...card, reply: "Why does it drop?", shownText: shown })).toMatch(
+      /stated just above/u,
+    );
     expect(
       cardReplyProblem({
+        ...card,
         reply: "Try a different case with a changed input.",
-        keyPoints,
-        answers: keyPoints,
-        freeTextCard: true,
         checksExplainBack: true,
         purpose: "explain-back",
-        shownBefore: 250,
       }),
     ).toMatch(/quiz_card/u);
   });

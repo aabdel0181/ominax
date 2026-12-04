@@ -6,6 +6,7 @@ import {
   lessonCardAnswers,
   openLessonCardItemId,
   statesAnswer,
+  stripHtmlText,
 } from "@t3tools/shared/quizCard";
 import { lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
 
@@ -90,12 +91,7 @@ const refuseOpenCardSpoiler = Effect.fn("HtmlToolkit.refuseOpenCardSpoiler")(fun
     });
     return item?.type === "dynamic_tool" ? lessonCardFromToolItem(item) : undefined;
   }).pipe(Effect.orElseSucceed(() => undefined));
-  const text = html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
-    .replace(/<[^>]*>/gu, " ")
-    .replace(/&nbsp;|&#160;/giu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
+  const text = stripHtmlText(html);
   if (
     card === undefined ||
     !lessonCardAnswers(card).some(

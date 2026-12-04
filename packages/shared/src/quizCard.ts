@@ -61,13 +61,8 @@ export function cardReplyProblem(input: {
   const answers = input.answers ?? [];
   const lead = `${input.verdict ?? ""}\n${input.reply}`;
   const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
-  if (input.checksExplainBack && input.freeTextCard) {
-    const points = input.keyPoints ?? [];
-    const pointsShown = points.some((point) => answerIsRestated(shown, point));
-    return pointsShown
-      ? "Their last answer was an explain-back you didn't save, and this card's answer is already on screen. Ask for the explain-back on a fresh screen (a later turn), or check one new case first; use a quiz_card, or a question_card with number or blanks."
-      : "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it. Make the check one the app can verify isn't copied: a quiz_card, or a question_card with number or blanks, on a new case whose answer isn't in your verdict, reply or text above.";
-  }
+  if (input.checksExplainBack && input.freeTextCard)
+    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it. Make the check one the app can verify isn't copied: a quiz_card, or a question_card with number or blanks, on a new case whose answer isn't in your verdict, reply or text above.";
   // A number may come from the message before the learner's answer; a named idea only from this turn.
   const answerAppears = answers.some((answer) =>
     /\d/u.test(answer)
@@ -76,7 +71,9 @@ export function cardReplyProblem(input: {
         statesAnswer(shown, answer),
   );
   if (answerAppears || answers.some((answer) => answerIsRestated(shown, answer)))
-    return "The answer is stated just above; pose a new case that needs one more step.";
+    return input.purpose === "explain-back"
+      ? "What this explain-back asks for is already on screen above it. Ask for it on a fresh screen (a later turn), or check one new case first."
+      : "The answer is stated just above; pose a new case that needs one more step.";
   if (input.quiz !== undefined && answers[0] !== undefined) {
     const pair = (option: string) => {
       const parts = option.split(/;|, (?=\p{L})/u);
@@ -249,6 +246,15 @@ export function hasUnrenderedPictureMath(html: string): boolean {
 const withoutEmphasis = (text: string) =>
   text.replace(/(?<![\p{L}\p{N}])[*_]+|[*_]+(?![\p{L}\p{N}])/gu, "");
 
+/** The visible text of an HTML page: scripts, styles and tags dropped, spaces collapsed. */
+export const stripHtmlText = (html: string) =>
+  html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
+    .replace(/<[^>]*>/gu, " ")
+    .replace(/&nbsp;|&#160;/giu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+
 /** Whether `text` (HTML markup, scripts and styles ignored) states `answer` as a whole word or number. */
 export function statesAnswer(text: string, answer: string): boolean {
   const wanted = collapse(withoutEmphasis(answer)).replace(/[−–]/gu, "-");
@@ -387,20 +393,17 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   if (question === undefined || reply === undefined) return undefined;
   const hasBlanks = Object.hasOwn(record, "blanks");
   const hasNumber = Object.hasOwn(record, "number");
-  const parsedKeyPoints =
-    record.keyPoints === undefined
-      ? undefined
-      : Array.isArray(record.keyPoints) &&
-          record.keyPoints.length >= 1 &&
-          record.keyPoints.length <= MAX_KEY_POINTS
-        ? record.keyPoints.map((point) => boundedString(point, MAX_KEY_POINT))
-        : undefined;
+  const keyPoints = Array.isArray(record.keyPoints)
+    ? record.keyPoints.map((point) => boundedString(point, MAX_KEY_POINT))
+    : undefined;
   if (
     record.keyPoints !== undefined &&
-    (parsedKeyPoints === undefined || parsedKeyPoints.some((point) => point === undefined))
+    (keyPoints === undefined ||
+      keyPoints.length < 1 ||
+      keyPoints.length > MAX_KEY_POINTS ||
+      keyPoints.includes(undefined))
   )
     return undefined;
-  const keyPoints = parsedKeyPoints as ReadonlyArray<string> | undefined;
   if (hasBlanks && hasNumber) return undefined;
   if (hasBlanks) {
     if (

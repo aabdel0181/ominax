@@ -1011,100 +1011,115 @@ it.effect("refuses picture spoilers and flags a clean teaching picture", () =>
 );
 
 // Walk r17 cw2: a feedback picture drawn after the answer gave the next free-text card away.
-it.effect("checks free-text cards against pictures from every run since the answer", () => {
-  const earlierRun = RunId.make("run:answer");
-  const shell = {
-    ...McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-picture-earlier")),
-    activeRunId: RunId.make("run:nudge"),
-    tags: ["lesson"],
-  };
-  const projection = McpToolAccessTestkit.idleThreadProjection(shell);
-  const messages = [
-    { ...at(26, "user", "It passed.\n\n(card card-1)"), runId: earlierRun },
-    {
-      ...at(40, "user", "Ask a card."),
-      runId: shell.activeRunId,
-      createdBy: "agent",
-      creationSource: "server",
-    },
-  ];
-  const picture = {
-    type: "dynamic_tool",
-    id: TurnItemId.make("picture-earlier"),
-    threadId: shell.id,
-    runId: earlierRun,
-    nodeId: null,
-    providerThreadId: null,
-    providerTurnId: null,
-    nativeItemRef: null,
-    parentItemId: null,
-    ordinal: 1,
-    status: "completed",
-    title: null,
-    startedAt: null,
-    completedAt: null,
-    updatedAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
-    toolName: "html_render",
-    input: {},
-    output: { htmlRender: { attachmentId: "earlier-picture", title: "Feedback", height: 200 } },
-  };
-  const card = {
-    terms: [],
-    verdict: "Right: the check passed.",
-    reply: "x".repeat(250),
-    source: "",
-    question: "Explain the result.",
-    keyPoints: ["Regrade or re-run the failed check now."],
-  };
-  return Effect.gen(function* () {
-    const toolkit = yield* QuizToolkit;
-    const { keyPoints: _, ...withoutKeyPoints } = card;
-    const unkeyed = yield* toolkit
-      .handle("question_card", withoutKeyPoints)
-      .pipe(Stream.unwrap, Stream.runCollect);
-    expect(unkeyed.at(-1)?.result).toMatchObject({ message: expect.stringMatching(/keyPoints/u) });
-    const result = yield* toolkit
-      .handle("question_card", card)
-      .pipe(Stream.unwrap, Stream.runCollect);
-    expect(result.at(-1)?.result).toMatchObject({
-      message: expect.stringMatching(/earlier picture shows its answer/u),
-    });
-  }).pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
-        Layer.succeed(McpInvocationContext.McpInvocationContext, {
-          environmentId: EnvironmentId.make("quiz-picture-earlier-env"),
-          requestNamespace: "quiz-picture-earlier",
-          thread: {
-            threadId: shell.id,
-            providerSessionId: "session",
-            providerInstanceId: ProviderInstanceId.make("codex"),
-          },
-          client: undefined,
-          capabilities: new Set(["orchestration" as const]),
-          issuedAt: 0,
-        }),
-        Layer.mock(ThreadManagement.ThreadManagementService)({
-          getTurnItem: () => Effect.succeed({ item: null as never }),
-          getThreadShell: () => Effect.succeed(shell),
-          getProjectThreadRecords: (_input, _fields, filter) =>
-            Effect.succeed({
-              ...projection,
-              messages,
-              turnItems:
-                filter?.turnItemRunIds === undefined || filter.turnItemRunIds.includes(earlierRun)
-                  ? [picture]
-                  : [],
-            } as never),
-        }),
-        Layer.succeed(HtmlRender.HtmlRender, {
-          readPublished: () => Effect.succeed("<p>Regrade or re-run the failed check now.</p>"),
-        } as never),
+it.effect.each([
+  { status: "completed", input: {}, refused: true },
+  // A render that failed never reached the learner.
+  {
+    status: "failed",
+    input: { html: "<p>Regrade or re-run the failed check now.</p>" },
+    refused: false,
+  },
+] as const)(
+  "checks free-text cards against pictures from every run since the answer ($status)",
+  ({ status, input, refused }) => {
+    const earlierRun = RunId.make("run:answer");
+    const shell = {
+      ...McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-picture-earlier")),
+      activeRunId: RunId.make("run:nudge"),
+      tags: ["lesson"],
+    };
+    const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+    const messages = [
+      { ...at(26, "user", "It passed.\n\n(card card-1)"), runId: earlierRun },
+      {
+        ...at(40, "user", "Ask a card."),
+        runId: shell.activeRunId,
+        createdBy: "agent",
+        creationSource: "server",
+      },
+    ];
+    const picture = {
+      type: "dynamic_tool",
+      id: TurnItemId.make("picture-earlier"),
+      threadId: shell.id,
+      runId: earlierRun,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 1,
+      status,
+      title: null,
+      startedAt: null,
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
+      toolName: "html_render",
+      input,
+      output: { htmlRender: { attachmentId: "earlier-picture", title: "Feedback", height: 200 } },
+    };
+    const card = {
+      terms: [],
+      verdict: "Right: the check passed.",
+      reply: "x".repeat(250),
+      source: "",
+      question: "Explain the result.",
+      keyPoints: ["Regrade or re-run the failed check now."],
+    };
+    return Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      const { keyPoints: _, ...withoutKeyPoints } = card;
+      const unkeyed = yield* toolkit
+        .handle("question_card", withoutKeyPoints)
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(unkeyed.at(-1)?.result).toMatchObject({
+        message: expect.stringMatching(/keyPoints/u),
+      });
+      const result = yield* toolkit
+        .handle("question_card", card)
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(result.at(-1)?.result).toMatchObject(
+        refused
+          ? { message: expect.stringMatching(/earlier picture shows its answer/u) }
+          : { questionCard: { question: card.question } },
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+          Layer.succeed(McpInvocationContext.McpInvocationContext, {
+            environmentId: EnvironmentId.make("quiz-picture-earlier-env"),
+            requestNamespace: "quiz-picture-earlier",
+            thread: {
+              threadId: shell.id,
+              providerSessionId: "session",
+              providerInstanceId: ProviderInstanceId.make("codex"),
+            },
+            client: undefined,
+            capabilities: new Set(["orchestration" as const]),
+            issuedAt: 0,
+          }),
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getTurnItem: () => Effect.succeed({ item: null as never }),
+            getThreadShell: () => Effect.succeed(shell),
+            getProjectThreadRecords: (_input, _fields, filter) =>
+              Effect.succeed({
+                ...projection,
+                messages,
+                turnItems:
+                  filter?.turnItemRunIds === undefined || filter.turnItemRunIds.includes(earlierRun)
+                    ? [picture]
+                    : [],
+              } as never),
+          }),
+          Layer.succeed(HtmlRender.HtmlRender, {
+            readPublished: () => Effect.succeed("<p>Regrade or re-run the failed check now.</p>"),
+          } as never),
+        ),
       ),
-    ),
-  );
-});
+    );
+  },
+);
 it.effect(
   "a picture tagged for the answered card that shows the new card's answer refuses it",
   () => pictureSpoilerTest(true),

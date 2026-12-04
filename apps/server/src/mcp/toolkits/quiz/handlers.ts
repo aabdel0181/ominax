@@ -22,6 +22,7 @@ import {
   MAX_REPLY,
   answerIsRestated,
   statesAnswer,
+  stripHtmlText,
   withTermMeanings,
 } from "@t3tools/shared/quizCard";
 import {
@@ -307,14 +308,6 @@ const statesShortAnswer = (text: string, answer: string) => {
   );
 };
 
-const stripHtmlText = (html: string) =>
-  html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
-    .replace(/<[^>]*>/gu, " ")
-    .replace(/&nbsp;|&#160;/giu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-
 const statesNumber = (text: string, value: string) => {
   if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(value)) return false;
   return new RegExp(
@@ -331,10 +324,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
   const context = yield* loadCaller();
   if (card === undefined || context.caller === undefined) return false;
   const runIds = [
-    ...runIdsSinceAnswer,
-    ...(context.caller.activeRunId === null || context.caller.activeRunId === undefined
-      ? []
-      : [context.caller.activeRunId]),
+    ...new Set([...runIdsSinceAnswer, context.caller.activeRunId].flatMap((id) => id ?? [])),
   ];
   if (runIds.length === 0) return false;
   const htmlRender = yield* Effect.serviceOption(HtmlRender.HtmlRender).pipe(
@@ -345,7 +335,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     .getProjectThreadRecords(
       { projectId: context.caller.projectId, threadId: context.caller.id },
       ["turnItems"],
-      { turnItemRunIds: [...new Set(runIds)] },
+      { turnItemRunIds: runIds },
     )
     .pipe(Effect.orElseSucceed(() => undefined));
   if (records === undefined) return false;
@@ -355,7 +345,9 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     const tool = resolveT3McpToolId(item.toolName);
     if (tool !== "html_render" && tool !== "animation_render") return [];
     const reference = htmlRenderFromToolItem(item);
+    // A picture still being drawn shows moments later; a failed one never does.
     const inputHtml =
+      item.status !== "failed" &&
       typeof (item.input as { readonly html?: unknown } | null)?.html === "string"
         ? (item.input as { readonly html: string }).html
         : undefined;
