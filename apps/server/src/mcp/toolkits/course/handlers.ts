@@ -437,9 +437,16 @@ const handlers = {
       if (input.skip && thread.threadId === course.lessonThreadId) {
         const projection = yield* readThread(undefined, ["messages"]).pipe(Effect.mapError(fail));
         const closedCardItemId = openLessonCardItemId(projection.projection.messages);
-        return closedCardItemId === undefined ? result : { ...result, closedCardItemId };
+        if (closedCardItemId !== undefined) {
+          if (course.prepThreadIds.includes(thread.threadId))
+            return { ...result, closedCardItemId };
+          const { solutionLeads: _solutionLeads, ...lessonResult } = result;
+          return { ...lessonResult, closedCardItemId };
+        }
       }
-      return result;
+      if (course.prepThreadIds.includes(thread.threadId)) return result;
+      const { solutionLeads: _solutionLeads, ...lessonResult } = result;
+      return lessonResult;
     }),
   ),
 } satisfies McpToolAccess.Handlers<typeof CourseToolkit.tools>;
