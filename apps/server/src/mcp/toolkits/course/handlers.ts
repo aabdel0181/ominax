@@ -434,7 +434,7 @@ const handlers = {
         };
         yield* service.update({ courseId: course.id, position }).pipe(Effect.mapError(fail));
       }
-      // Solution leads are for the prep thread; the lesson never gets solution URLs.
+      // Unvetted solution leads are for the prep thread only.
       const { solutionLeads: _solutionLeads, ...withoutLeads } = result;
       const shown = course.prepThreadIds.includes(thread.threadId) ? result : withoutLeads;
       if (input.skip && thread.threadId === course.lessonThreadId) {

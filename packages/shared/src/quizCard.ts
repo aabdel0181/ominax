@@ -1004,16 +1004,19 @@ export function withTermMeanings(input: {
     const builtIn = symbols.some((symbol) => symbol.term === term);
     const text = builtIn ? originalProse : original;
     // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
-    const meaningCoveredNearUse = [...text.matchAll(new RegExp(at, `g${flags}`))].some((match) => {
-      const index = match.index ?? 0;
-      const nearby = text.slice(Math.max(0, index - 100), index + match[0].length + 150);
-      return replyCoverage(plain, nearby.replace(new RegExp(at, `g${flags}`), " ")) >= 0.5;
-    });
+    const meaningCoveredNearUse = () =>
+      [...text.matchAll(new RegExp(at, `g${flags}`))].some((match) => {
+        const nearby = text.slice(
+          Math.max(0, match.index - 100),
+          match.index + match[0].length + 150,
+        );
+        return replyCoverage(plain, nearby.replace(new RegExp(at, `g${flags}`), " ")) >= 0.5;
+      });
     if (
       definedAt(at, flags, text, plain) ||
       (builtIn && (text.includes(`${name}: ${plain}.`) || text.includes(`${name} (${plain})`))) ||
       new RegExp(`\\*{1,2}${at}\\*{1,2}`, flags).test(above) ||
-      (!builtIn && meaningCoveredNearUse)
+      (!builtIn && meaningCoveredNearUse())
     )
       continue;
     const first = new RegExp(`${at}${MARKS}`, flags).exec(builtIn ? replyProse : input.reply);

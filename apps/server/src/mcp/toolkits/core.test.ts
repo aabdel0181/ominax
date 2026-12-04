@@ -2182,9 +2182,9 @@ it.effect("course_prepare starts a standalone prep thread and sends nothing to t
     expect((yield* service.get({ id: course.id })).solutionSearchedAt).toBeDefined();
     const afterSearch = yield* callAs("course_problems", { courseId: course.id });
     expect(JSON.stringify(afterSearch.content)).not.toContain("one web search");
+    expect(JSON.stringify(afterSearch.content)).not.toContain("https://example.com/solutions");
     const prepCaller = ThreadId.make("recorded-prep-thread");
     yield* service.recordPrepThread(course.id, prepCaller);
-    expect(JSON.stringify(afterSearch.content)).not.toContain("https://example.com/solutions");
     const prepProblems = yield* callAsThread(prepCaller, "course_problems", {
       courseId: course.id,
       pset: 2,
