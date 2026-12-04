@@ -22,6 +22,7 @@ import * as Stream from "effect/Stream";
 import type * as TextGeneration from "../../textGeneration/TextGeneration.ts";
 import { CodexProviderCapabilitiesV2 } from "../Adapters/CodexAdapterV2.ts";
 import * as EventSink from "../EventSink.ts";
+import * as EffectWorker from "../EffectWorker.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import { SIDE_CHAT_OUTCOME_EXCERPT_HEADER } from "../sideChat/notes.ts";
@@ -72,7 +73,11 @@ const runNoteScript = (script: SideChatNoteScript) =>
  * with scripted note and opening summary writers and the effect daemon running. Tests await events
  * instead of draining the worker, because a note may still be generating.
  */
-export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (name: string) {
+export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (
+  name: string,
+  options: { readonly unreadSteers?: boolean; readonly runEffectWorker?: boolean } = {},
+) {
+  const runEffectWorker = options.runEffectWorker;
   const cwd = yield* checkpointWorkspace(name);
   const provider = yield* makePromptRecordingAdapter({
     instanceId: LESSON_SELECTION.instanceId,
@@ -80,6 +85,7 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (n
     capabilities: CodexProviderCapabilitiesV2,
     cwd,
     replyText: SIDE_CHAT_HARNESS_REPLY,
+    ...(options.unreadSteers === undefined ? {} : { unreadSteers: options.unreadSteers }),
   });
 
   const noteInputs: Array<string> = [];
@@ -94,6 +100,7 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (n
   };
 
   const openingScripts = new Map<string, Array<SideChatNoteScript>>();
+  const captureGates = new Map<ThreadId, Deferred.Deferred<void>>();
   const openingRequests = new Map<string, Deferred.Deferred<void>>();
   const openingRequest = (marker: string): Deferred.Deferred<void> => {
     const existing = openingRequests.get(marker);
@@ -125,7 +132,19 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (n
   const layer = ProviderReplayHarness.layerWithRegistry(
     { name },
     ProviderAdapterRegistry.layerSingle(provider.adapter),
-    { sideChatTextGeneration },
+    {
+      sideChatTextGeneration,
+      ...(runEffectWorker === undefined ? {} : { runEffectWorker }),
+      wrapProjectionStore: (store) => ({
+        ...store,
+        getCheckpointCaptureContext: (threadId, ...args) => {
+          const gate = captureGates.get(threadId);
+          return (gate === undefined ? Effect.void : Deferred.await(gate)).pipe(
+            Effect.andThen(store.getCheckpointCaptureContext(threadId, ...args)),
+          );
+        },
+      }),
+    },
   );
 
   const mark = EventSink.EventSinkV2.use((eventSink) => eventSink.latestSequence());
@@ -199,7 +218,23 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (n
       creationSource: "web",
     });
     const awaited = options.await ?? (text.includes("[hold]") ? "running" : "completed");
-    if (awaited !== "none") yield* awaitRun(after, messageId, awaited);
+    if (awaited !== "none") {
+      if (runEffectWorker === false) {
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        yield* worker.drain();
+        if (awaited === "completed") {
+          yield* awaitEvent(
+            after,
+            (event) =>
+              event.type === "run.updated" &&
+              event.payload.userMessageId === messageId &&
+              event.payload.status === "completed",
+          );
+          yield* worker.drain();
+        }
+      }
+      yield* awaitRun(after, messageId, awaited);
+    }
     return messageId;
   });
 
@@ -302,6 +337,10 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (n
     /** Resolves once the summary writer has asked for an opening scripted under `marker`. */
     openingRequested: (marker: string) => Deferred.await(openingRequest(marker)),
     finishHeldTurn: provider.finishHeldTurn,
+    dropHeldPrompt: provider.dropHeldPrompt,
+    holdCheckpointCapture: (threadId: ThreadId, gate: Deferred.Deferred<void>): void => {
+      captureGates.set(threadId, gate);
+    },
     mark,
     awaitEvent,
     awaitRun,

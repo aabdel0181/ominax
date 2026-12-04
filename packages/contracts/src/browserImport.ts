@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { BrowserProfileId } from "./browserProfile.ts";
 
 const BROWSER_IMPORT_SOURCE_IDS = [
@@ -42,7 +42,7 @@ export const BrowserImportFailureReason = Schema.Literals([
 export type BrowserImportFailureReason = typeof BrowserImportFailureReason.Type;
 
 export const BrowserImportSourceProfile = Schema.Struct({
-  directory: TrimmedNonEmptyString,
+  directory: NonBlankString,
   name: TrimmedNonEmptyString,
   cookieCount: Schema.optional(Schema.Int),
 });
@@ -58,7 +58,7 @@ export type BrowserImportSource = typeof BrowserImportSource.Type;
 
 export const BrowserImportInput = Schema.Struct({
   sourceId: BrowserImportSourceId,
-  sourceProfileDirectory: TrimmedNonEmptyString,
+  sourceProfileDirectory: NonBlankString,
   targetProfileId: BrowserProfileId,
 });
 export type BrowserImportInput = typeof BrowserImportInput.Type;
@@ -66,7 +66,7 @@ export type BrowserImportInput = typeof BrowserImportInput.Type;
 export const DesktopPreviewImportCookiesInputSchema = Schema.Struct({
   environmentId: TrimmedNonEmptyString,
   sourceId: BrowserImportSourceId,
-  sourceProfileDirectory: TrimmedNonEmptyString,
+  sourceProfileDirectory: NonBlankString,
   targetProfileId: BrowserProfileId,
 });
 
@@ -83,7 +83,7 @@ const BROWSER_IMPORT_UNAVAILABLE_COPY: Readonly<Record<BrowserImportUnavailableR
   keychainItemMissing:
     "No encryption key in your Keychain. Sign in to that browser once, then retry.",
   needsFullDiskAccess:
-    "Give T3 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
+    "Give OminaX Full Disk Access in System Settings → Privacy & Security, then retry.",
   browserRunning: "Quit the browser first so its cookie database can be read.",
   unsupportedPlatform: "Importing from this browser isn't possible on this platform.",
 };

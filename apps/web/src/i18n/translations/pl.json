@@ -63,7 +63,11 @@
   "173fdc5b4643db9d": "Nie zainstalowano na tym komputerze.",
   "844111bf06abda7b": "Potrzebuje dostępu do Pęku kluczy, aby odczytać swoje pliki cookie.",
   "5200d1e06ba2b6af": "Brak klucza szyfrowania w Twoim Pęku kluczy. Zaloguj się raz w tej przeglądarce, a następnie spróbuj ponownie.",
-  "5ca851d41763ed6e": "Nadaj T3 Code pełny dostęp do dysku w Ustawienia systemowe → Prywatność i ochrona, a następnie spróbuj ponownie.",
+  "ab03b40b8e176792": [
+    "Nadaj ",
+    ["app"],
+    " pełny dostęp do dysku w Ustawienia systemowe → Prywatność i ochrona, a następnie spróbuj ponownie."
+  ],
   "0014fd338f658c7e": "Najpierw zamknij przeglądarkę, aby można było odczytać jej bazę plików cookie.",
   "a9c9b92f663fa340": "Import z tej przeglądarki nie jest możliwy na tej platformie.",
   "d8429a8868b599d8": "Nie udało się uzyskać dostępu do systemowego pęku kluczy. Upewnij się, że pęk kluczy pulpitu działa i jest odblokowany, a następnie spróbuj ponownie.",
@@ -3378,15 +3382,15 @@
   "061db4286660c980": "To urządzenie jest offline",
   "7ada273df5553bca": "To urządzenie nadal ładuje logowanie T3 Connect",
   "bc1e9f13486ec3a5": [["host"], " czeka na zatwierdzenie tego urządzenia"],
-  "48914c27b7c236c1": [["host"], " ma starszą wersję T3 Code"],
+  "0bf6a7e424127a66": [["host"], " ma starszą wersję ", ["app"]],
   "1264a8595d7f54c0": "Zegar tego urządzenia jest źle ustawiony",
   "7f1fbbeca06af652": [["host"], " nie jest powiązany z Twoim kontem T3 Connect"],
   "a74cb03733de05dd": "T3 Connect zwróciło błąd",
   "9cb566bb725d2984": ["Tunel hosta ", ["host"], " jest jeszcze konfigurowany"],
   "57dea97fc7fb406f": ["T3 Connect nie jest włączone na ", ["host"]],
   "ec84381209552a7a": ["Tunel hosta ", ["host"], " jest offline"],
-  "ff7dd3aab2eb7853": ["Tunel działa, ale T3 Code na ", ["host"], " nie odpowiedział"],
-  "d5e292bd317ce0f5": ["T3 Code na ", ["host"], " wysłał nieoczekiwaną odpowiedź"],
+  "3f8dfc109b792561": ["Tunel działa, ale ", ["app"], " na ", ["host"], " nie odpowiedział"],
+  "5971ad36a4d35b4f": [["app"], " na ", ["host"], " wysłał nieoczekiwaną odpowiedź"],
   "1eaee247ae41504e": ["Adres tunelu hosta ", ["host"], " nie mógł zostać rozpoznany"],
   "e10f24b8aaffb6cc": ["Bezpieczne połączenie z tunelem hosta ", ["host"], " nie powiodło się"],
   "89afd6fd3f7e1da0": ["Tunel hosta ", ["host"], " odmówił połączenia"],
@@ -3396,8 +3400,8 @@
   "c987a6d0235cc6c4": "To urządzenie nie może połączyć się z T3 Connect",
   "8f820ec6dbabefd2": ["To urządzenie nie może połączyć się z tunelem hosta ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect nie mogło połączyć się z tunelem hosta ", ["host"]],
-  "51ae508ed80acee6": ["T3 Code na ", ["host"], " nie zaakceptował tego urządzenia"],
-  "0bdc021cb93821d7": ["T3 Code na ", ["host"], " nie odpowiedział"],
+  "4a3c2ec644845c17": [["app"], " na ", ["host"], " nie zaakceptował tego urządzenia"],
+  "58262c8394ba918f": [["app"], " na ", ["host"], " nie odpowiedział"],
   "18c6a6c442e04db8": [
     "Na ",
     ["host"],
@@ -3405,9 +3409,17 @@
     ["command"],
     " connect status`."
   ],
-  "b3fb340aca1c3cf1": "Połącz to urządzenie z internetem. T3 Code połączy się ponownie samodzielnie.",
-  "6c121f1343c70355": "Odczekaj chwilę. T3 Code spróbuje ponownie samodzielnie.",
-  "50aa3d832d08ed63": "Jeśli nadal czeka, odśwież lub uruchom ponownie T3 Code na tym urządzeniu.",
+  "ab527b93259febca": [
+    "Połącz to urządzenie z internetem. ",
+    ["app"],
+    " połączy się ponownie samodzielnie."
+  ],
+  "a20066d94988a9be": ["Odczekaj chwilę. ", ["app"], " spróbuje ponownie samodzielnie."],
+  "6eb8383a003ce7a3": [
+    "Jeśli nadal czeka, odśwież lub uruchom ponownie ",
+    ["app"],
+    " na tym urządzeniu."
+  ],
   "d8acbd125d2486c5": [
     "Na urządzeniu już połączonym z ",
     ["host"],
@@ -3420,14 +3432,16 @@
     ["host"],
     " otwórz Ustawienia > Udostępnianie i dostęp i zatwierdź to urządzenie."
   ],
-  "f3e316ff9ac84c8f": [
-    "Albo uruchom `t3 auth connect-device approve ",
+  "946ddfda6c5aeca5": [
+    "Albo uruchom `",
+    ["command"],
+    " auth connect-device approve ",
     ["code"],
     "` na ",
     ["host"],
     "."
   ],
-  "2cdb53a074eaf3e2": ["Zaktualizuj T3 Code na ", ["host"], "."],
+  "3c06a54cc89ad2b6": ["Zaktualizuj ", ["app"], " na ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Włącz automatyczną datę i godzinę na tym urządzeniu oraz na ",
     ["host"],
@@ -3439,18 +3453,18 @@
     ["host"],
     " otwórz Ustawienia > Udostępnianie i dostęp i włącz T3 Connect."
   ],
-  "5aa542d96a0586e4": "Odczekaj minutę. T3 Code spróbuje ponownie samodzielnie.",
-  "da20a85d67fc4a71": "Odczekaj kilka minut. T3 Code spróbuje ponownie samodzielnie.",
+  "a1ff207920ca349b": ["Odczekaj minutę. ", ["app"], " spróbuje ponownie samodzielnie."],
+  "785a966354b950a6": ["Odczekaj kilka minut. ", ["app"], " spróbuje ponownie samodzielnie."],
   "e3f82d69d5f4af68": "Jeśli nadal się nie udaje, skopiuj diagnostykę i zgłoś to.",
-  "22c061bbf746d551": ["Upewnij się, że ", ["host"], " nie śpi i że działa na nim T3 Code."],
+  "e85043b28f9b4b18": ["Upewnij się, że ", ["host"], " nie śpi i że działa na nim ", ["app"], "."],
   "39eb7a38b5f05efa": [
     "VPN lub węzeł wyjściowy Tailscale na ",
     ["host"],
     " może blokować tunel (port 7844). Wyłącz go lub zezwól na tunel."
   ],
-  "3819e28f9f4791d8": ["Otwórz lub uruchom ponownie T3 Code na ", ["host"], "."],
+  "f3cd6cee635e6b82": ["Otwórz lub uruchom ponownie ", ["app"], " na ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Upewnij się, że ", ["host"], " nie śpi i jest online."],
-  "66be29976146fa46": "Uruchom ponownie T3 Code na tym urządzeniu.",
+  "8bf1bf0badcf601f": ["Uruchom ponownie ", ["app"], " na tym urządzeniu."],
   "a06bdd94d9a766d7": [
     "Jeśli nadal się nie udaje, usuń ",
     ["host"],
@@ -3468,11 +3482,11 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Upewnij się, że na ", ["host"], " działa T3 Code."],
+  "4a4b3f7c4e2ca3a1": ["Upewnij się, że na ", ["host"], " działa ", ["app"], "."],
   "908211dc25baaa25": "Spróbuj ponownie. Jeśli nadal się nie udaje, skopiuj diagnostykę.",
   "d794ec1b0592d85a": "To urządzenie",
   "febd60fc49e52e52": ["Tunel ", ["host"]],
-  "77cf0dd437e97fc8": ["T3 Code na ", ["host"]],
+  "e8c6257557302a87": [["app"], " na ", ["host"]],
   "19525502f7f9d83d": "Przyczyna",
   "142615b813f083e3": "Status HTTP",
   "5097e97ca9105f0b": "Próby",
@@ -3774,8 +3788,8 @@
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
   "2682ac8c9cb59733": "Nie udało się przesłać. Dotknij, aby spróbować ponownie.",
   "e8e07f50232cd188": "0 bajtów",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -4593,6 +4607,18 @@
         "many": ["Odczytano ", ["count"], " plików"],
         "one": ["Odczytano ", ["count"], " plik"],
         "other": ["Odczytano ", ["count"], " plików"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić ", ["count"], " pliki"],
+        "many": ["Próbowano zmienić ", ["count"], " plików"],
+        "one": ["Próbowano zmienić ", ["count"], " plik"],
+        "other": ["Próbowano zmienić ", ["count"], " plików"]
       }
     ]
   ],
@@ -6739,6 +6765,19 @@
   "47f95f4de9ad6ad4": "Utworzono wątek",
   "087a8b438583ce99": "Myślenie",
   "506b8c7398c3eba8": "Polecenie",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Nie udało się zmienić ", ["count"], " plików"],
+        "many": ["Nie udało się zmienić ", ["count"], " plików"],
+        "one": ["Nie udało się zmienić ", ["count"], " pliku"],
+        "other": ["Nie udało się zmienić ", ["count"], " plików"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Nie udało się zmienić ", ["fileName"]],
   "2f7cc468e7ae06d8": ["Zmieniono ", ["fileName"]],
   "3e46100a6e6ab6cf": "Zmiana pliku",
   "6e56a289346003a5": "Wyszukiwanie plików",
@@ -7523,6 +7562,11 @@
   "08ee131f304c3cfa": "Commit",
   "7a5d1c9379d91c1d": "Ostatnia tura",
   "44ef16f15cee8fc2": "Folder projektu",
+  "e1672565cc9545a3": "Wczytywanie diff wywołania narzędzia...",
+  "fe4b289ff5686116": "Wczytywanie diff punktu kontrolnego...",
+  "8fa199f02cb1cd36": "Wczytywanie niezcommitowanych zmian...",
+  "77db329b7ed9ed27": "Wczytywanie commita...",
+  "3f0383fb3807f7e0": "Wczytywanie zmian...",
   "6a04fa75dce373d6": "Zawartość pliku diff jest niedostępna dla tego zaznaczenia.",
   "9f481f15058d36fd": ["Zakres diff: ", ["scope"]],
   "796b2a85a59aadcf": ["Otwórz commit ", ["sha"]],
@@ -7586,11 +7630,6 @@
     " z nich."
   ],
   "89a9b0978998f956": "Pusta zawartość.",
-  "e1672565cc9545a3": "Wczytywanie diff wywołania narzędzia...",
-  "fe4b289ff5686116": "Wczytywanie diff punktu kontrolnego...",
-  "8fa199f02cb1cd36": "Wczytywanie niezcommitowanych zmian...",
-  "77db329b7ed9ed27": "Wczytywanie commita...",
-  "3f0383fb3807f7e0": "Wczytywanie zmian...",
   "86baff2955934c9e": "Brak zmian netto w tym zaznaczeniu.",
   "0c034466ee848dbd": "Brak dostępnej łatki dla tego zaznaczenia.",
   "3305c46717f8dac4": [
@@ -8352,7 +8391,11 @@
   "d71dae2d1974f886": ["Naciśnij ", ["shortcut"], " ponownie, aby wyjść"],
   "95edd468c7119d8f": "Nie udało się ponownie otworzyć widoku",
   "158a785cabe10dda": "Panel obszaru roboczego",
-  "bd64f274f3a7c225": "Przeglądarka podglądu jest dostępna tylko w aplikacji desktopowej T3 Code.",
+  "3e14513227a303ea": [
+    "Przeglądarka podglądu jest dostępna tylko w aplikacji desktopowej ",
+    ["app"],
+    "."
+  ],
   "0391227db64b87f9": "Terminale są dostępne tylko z wątku projektu.",
   "102c7f0fb471514a": "Pliki są dostępne tylko wtedy, gdy projekt jest otwarty.",
   "f50dec606ae09c8d": "Diff jest dostępny tylko dla wątków serwera w repozytoriach Git.",
@@ -8471,8 +8514,10 @@
   "a44c52a5872e5f6a": "Nie udało się skopiować polecenia aktualizacji do schowka.",
   "d301890d58e8e79d": "Clipboard API jest niedostępne podczas kopiowania polecenia ponownego uruchomienia.",
   "2bf4d5fc40e2f0fa": "Nie udało się skopiować polecenia ponownego uruchomienia do schowka.",
-  "5212684812814585": [
-    "Zaktualizować aplikacje desktopowe T3 Code na ",
+  "e947e112994aeb00": [
+    "Zaktualizować aplikacje desktopowe ",
+    ["app"],
+    " na ",
     ["servers"],
     "? Zostaną zamknięte i ponownie uruchomione na tych komputerach."
   ],
@@ -8494,8 +8539,10 @@
     "` używając tego samego podpolecenia i opcji. To nie aktualizuje zainstalowanego polecenia t3."
   ],
   "bb3c0629dd10fa7b": "Nie udało się skopiować polecenia aktualizacji",
-  "1b9a7ec8537ef018": [
-    "Zaktualizować aplikację desktopową T3 Code, która uruchamia ",
+  "bb582db84b96f503": [
+    "Zaktualizować aplikację desktopową ",
+    ["app"],
+    ", która uruchamia ",
     ["serverLabel"],
     "? Zostanie zamknięta i ponownie uruchomiona na tym komputerze."
   ],
@@ -8665,8 +8712,27 @@
   "4f55be1fe16f685e": "Na innym komputerze, więc agent tego komputera nie może tego odczytać. Usuń to albo przełącz z powrotem na wysyłanie.",
   "5bbac0e5afeec779": "Bieżący wątek",
   "1f5e04895bb5ed00": ["Wątek, ", ["title"]],
+  "91dd9851247de1ac": "to środowisko",
+  "02158996aa76f7f1": "Szukanie…",
+  "4fb8f22ba6bb3b31": "Wyszukiwanie nie powiodło się",
   "06bdcfa05cbfd906": "Wybierz wątek",
   "113f80410a1d881b": "Szukaj wątków lub projektów...",
+  "06a8cac168bb5f7d": [
+    "Brak aktywnych wątków na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Wątków z innych środowisk nie można tu powiązać."
+  ],
+  "250b26e22ab65d29": [
+    "Brak pasujących aktywnych wątków na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Wątków z innych środowisk nie można tu powiązać."
+  ],
   "2f664754d005d9a7": "Nie znaleziono aktywnych wątków.",
   "6095e59daf8ac2d6": "Powiązane",
   "957f597e50409e51": "Wątek ukończony",
@@ -9308,6 +9374,8 @@
     ". Sprawdź tor aktualizacji w Ustawieniach, aby zakończyć przełączanie."
   ],
   "da7dbb06eb0521bc": "Aktualne",
+  "1d45e88138b4a837": "Aktualizacja gotowa do pobrania",
+  "f44a122983fb1952": "Aktualizacja gotowa do instalacji",
   "71468dd6073e5fc0": [
     "Zainstalować aktualizację ",
     ["version"],
@@ -9939,7 +10007,11 @@
     " aby zmienić jego ustawienia."
   ],
   "886648d451e3a22e": "Podgląd tylko na desktopie",
-  "5941315e5a7107f4": "Otwórz T3 Code w aplikacji desktopowej, aby korzystać z podglądu w aplikacji.",
+  "c7aa79a33379646e": [
+    "Otwórz ",
+    ["app"],
+    " w aplikacji desktopowej, aby korzystać z podglądu w aplikacji."
+  ],
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -10829,7 +10901,6 @@
   "02a9a9ff42e37247": "powiązane środowisko",
   "4004d4b5a854dac4": ["Na ", ["label"], " przez ", ["via"], " · Działa"],
   "bff148052d4f9ff3": ["Na ", ["label"], " przez ", ["via"]],
-  "91dd9851247de1ac": "to środowisko",
   "6e7b13e85e075f50": ["Połączono z ", ["label"]],
   "1c2c38af6c109fe0": "To urządzenie jest z nim sparowane i może korzystać z jego wątków.",
   "e92cc2a7387f69a1": ["Łączenie z ", ["label"], "…"],
@@ -11621,8 +11692,6 @@
   "eb14f029220a1981": "Zamknij błąd",
   "e2dd1df33d37f171": "Osiągnięto limit użycia ChatGPT",
   "847d9f569fae7112": "Skopiuj żądanie dla administratora",
-  "02158996aa76f7f1": "Szukanie…",
-  "4fb8f22ba6bb3b31": "Wyszukiwanie nie powiodło się",
   "de15a761c845d969": "Poprzednie dopasowanie",
   "0a64b8e3c2f85eed": "Następne dopasowanie",
   "a5c773ea160bd33a": "Zamknij wyszukiwanie",
@@ -12090,7 +12159,7 @@
   "a3edb5a4f8bb2dce": "Zamknij błąd wprowadzania głosowego",
   "991e292dfcee7568": ["Zamknij (", ["shortcut"], ")"],
   "670c758e070f7814": "Nie udało się wyświetlić listy mikrofonów. Domyślny systemowy nadal działa.",
-  "f6d97f9b7f3d8ace": "Wybrany mikrofon (niedostępny)",
+  "fa38abe377bfcea4": "Zapisany mikrofon",
   "2d305326dda2e5da": "Domyślny systemowy",
   "0dc5834118cf4447": "Skonfiguruj wprowadzanie głosowe",
   "578735bb1c0efe74": "Wprowadzanie głosowe jest gotowe",
@@ -12123,8 +12192,6 @@
   "98ed8f506364a87f": "Wczytywanie modeli transkrypcji…",
   "a4e595301b3341ed": "Mikrofon",
   "81c5624fe6591187": "Domyślny systemowy",
-  "c0324e108c6974ad": "Wybrany mikrofon (niedostępny)",
-  "0b52e7b44f85c726": "Ten mikrofon jest odłączony. Wybierz inny.",
   "afe1cc07ca4f38b9": "Ponów wczytywanie modeli",
   "877cb42d60a049ac": "Anuluj pobieranie",
   "664e063ad59d3538": "Ustawienia głosu",
@@ -12339,6 +12406,7 @@
   "0a58171324dc365f": "Nie udało się otworzyć podglądu",
   "d20f79d41609a48e": "Blok kodu w czacie",
   "31b60d3150b19482": "To pytanie nie może przyjmować załączników.",
+  "ae7c801438d57a3c": ["Nie udało się odczytać '", ["name"], "' jako obrazu."],
   "422734bb99eac85f": ["Możesz załączyć do ", ["max"], " plików na wiadomość."],
   "e6fe89c225496515": [
     "'",
@@ -12353,7 +12421,6 @@
     ["shortcut"],
     ", aby zostawić duże wklejenie w treści."
   ],
-  "ae7c801438d57a3c": ["Nie udało się odczytać '", ["name"], "' jako obrazu."],
   "019717b4c58809c6": ["'", ["name"], "' jest za duży do załączenia, nawet po kompresji."],
   "0fcedfe017ea763a": [
     "Nie udało się przywrócić ",
@@ -13174,8 +13241,8 @@
   "f3722f25e8b86480": "Usuń komentarz",
   "af7899e312a4e8a6": "Dodaj komentarz…",
   "2460963f1dc69e20": ["Skomentuj wiersze ", ["rangeLabel"]],
+  "be7ff035ead03fdb": [["shortcut"], ", aby wysłać"],
   "e0148ba13fb4142d": "Komentarz",
-  "40ef11933aa35e8e": "⌘/Ctrl Enter, aby wysłać",
   "fb7f161a96a63695": "Wczytywanie różnic…",
   "b69b7d542a6b90d3": "Ponów wczytywanie różnic",
   "77b6eadd6d957a32": "Częściowy podgląd różnic",
@@ -13505,6 +13572,7 @@
   "15c077af28a80771": "Tylko wartości komórek. Wykresy, obrazy i formatowanie nie są wyświetlane. Podgląd ograniczony do 250 000 wierszy, 1024 kolumn i ograniczonego tekstu komórek.",
   "05222a2449fdb67e": "Tylko wartości komórek. Wykresy, obrazy i formatowanie nie są wyświetlane.",
   "9fd5e1a67eef8abb": "Tekst i obrazy. Układ i osadzone obiekty mogą różnić się od oryginału.",
+  "a50be788ea7f39dd": "Ten arkusz ma wartości poza kolumnami pokazanymi w podglądzie.",
   "4e847c438e6e8535": "Ten arkusz jest pusty.",
   "1b663256ff527feb": "Nie udało się wyrenderować tego dokumentu Office.",
   "5cf1904d8d2547e8": "Nie udało się wczytać przeglądarki Office.",
@@ -13569,6 +13637,14 @@
   "46cff07dcff340b3": "To archiwum nie ma czytelnych wpisów.",
   "2880df3937daae2b": "Ten wpis archiwum jest niedostępny.",
   "a94654682a3c939c": "Podglądy wpisów są ograniczone do 10 MB.",
+  "ce02217e83bceb77": "Ten obraz dysku jest uszkodzony.",
+  "e18015e452847023": "Podgląd obsługuje obrazy dysków z woluminem HFS+.",
+  "9e9790c111ff47b6": "Ten obraz dysku używa systemu APFS, którego nie można jeszcze wyświetlić w podglądzie.",
+  "77d412cf9a4857cc": "Ten obraz dysku jest zaszyfrowany.",
+  "08ec49219b8af68b": "Wyświetlenie zawartości tego obrazu dysku wymaga ponad 128 MB danych.",
+  "4759a926847895e6": "Ten obraz dysku zawiera ponad 100 000 pozycji.",
+  "329513aa4f6f5551": "Ten obraz dysku używa formatu kompresji, którego nie można wyświetlić w podglądzie. Obsługiwane są obrazy zlib i ADC.",
+  "9f09c8b236bb151d": "Ten plik jest zapisany w postaci skompresowanej i nie można go wyświetlić w podglądzie.",
   "64c08ade8fee2cbe": "Ta tabela jest niedostępna.",
   "c721b2d1d3a71b6e": "Podglądy baz danych są ograniczone do 100 tabel.",
   "1dee3d6aebe912dd": "Podglądy tekstu obsługują pliki do 256 MB.",
@@ -14108,6 +14184,7 @@
   ],
   "7f07dbeb56cf7789": ["Nie udało się ponownie sprawdzić projektów. ", ["error"]],
   "37594e7aadec2c39": "Telefon",
+  "7ad3fe876af57efe": ["Korzystaj z ", ["app"], " na telefonie"],
   "a561dea696a57dbd": "Aplikacja T3 Code na iPhone'a i Androida",
   "d555ef79e7e50037": "Sprawdź T3 Connect",
   "13cf23e550bff7c3": "T3 Connect jest włączone, ale aplikacja nie może uzyskać dostępu do tego komputera.",
@@ -14272,7 +14349,6 @@
     },
     " "
   ],
-  "0070a15f6b693068": "Korzystaj z T3 Code na telefonie",
   "37c66042ce1906da": "Zeskanuj telefonem, aby pobrać aplikację.",
   "1b4364ef89b07f35": "Nie udało się sprawdzić T3 Connect.",
   "7b10d40dd15938e5": "Twój telefon ma dostęp do tego komputera. Zaloguj się do aplikacji tym samym kontem.",
@@ -14383,7 +14459,7 @@
   ],
   "ea8745cfdf25286d": "Wyczyść pliki cookie",
   "2f7b5572591cd41e": "Wyczyść pamięć podręczną",
-  "08f60905277199d4": "Podgląd jest dostępny tylko w aplikacji komputerowej T3 Code.",
+  "69851af6d5b5eb3f": ["Podgląd jest dostępny tylko w aplikacji komputerowej ", ["app"], "."],
   "4c3c081c81a78125": "Sparuj tego klienta ponownie z dostępem do podglądu, aby sterować podglądami przeglądarki.",
   "62b5ae473fdf126c": ["Usuń ", ["url"], " z historii"],
   "88520f583bd9918c": "Ukryj szczegóły",
@@ -14452,7 +14528,7 @@
   "b0a1af4e89b4e8f3": "Nie udało się przechwycić wybranego elementu",
   "41ac21fdaa637d6d": "Adnotacja została zachowana bez zrzutu ekranu.",
   "9549a160004549ab": "Strona się nie wczytała. Wybieranie jest niedostępne do czasu wyrenderowania strony",
-  "770d6036de8dbcb7": "Ta karta jest otwarta w aplikacji komputerowej T3 Code.",
+  "0a30647d3949d4a3": ["Ta karta jest otwarta w aplikacji komputerowej ", ["app"], "."],
   "f106196e1bc1a00a": "Nie udało się odpiąć podglądu",
   "0e3e43dd1a4b9723": "Pływający podgląd przeglądarki",
   "8e68e7854bab1b9f": "Zamknij odpięty podgląd",
@@ -16727,8 +16803,50 @@
   "461ee89588d5a7df": "Dopasuj całe słowo",
   "d4e4b2126eba7df0": "Użyj wyrażenia regularnego",
   "fdf7427f8ae3ab9f": ["Szukaj w ", ["project"]],
-  "a2a27acd6d1908e1": [["results"], "+ wyników w ", ["files"], " plikach"],
-  "bf85cd584645f3df": [["results"], " wyników w ", ["files"], " plikach"],
+  "b22081731a91c44d": [
+    ["results"],
+    "+ wyników",
+    " w ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "pliku",
+        "few": "plikach",
+        "many": "plikach",
+        "other": "pliku"
+      }
+    ]
+  ],
+  "3a11ba8042e776cd": [
+    ["results"],
+    " ",
+    [
+      "resultCount",
+      "plural",
+      {
+        "one": "wynik",
+        "few": "wyniki",
+        "many": "wyników",
+        "other": "wyniku"
+      }
+    ],
+    " w ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "pliku",
+        "few": "plikach",
+        "many": "plikach",
+        "other": "pliku"
+      }
+    ]
+  ],
   "3f7cc599f76d9a2b": "Sprawdzanie dostępu do plików…",
   "1dba319be363366f": "Brak wyników.",
   "c1e21a2592faaa88": "Pisz, aby przeszukać cały projekt.",
@@ -18974,7 +19092,6 @@
   "ad4c0dc7cb149010": "Uruchom ponownie i wyłącz",
   "6cf55bab5d92fa90": "Uruchom ponownie i włącz",
   "cf6dd5eb5d624b4b": "Mikrofony, preferowane najpierw",
-  "fa38abe377bfcea4": "Zapisany mikrofon",
   "77ed3a8ee4c895f3": ["Przenieś ", ["name"], " wyżej"],
   "efea9381e4240de0": ["Przenieś ", ["name"], " niżej"],
   "83cae9e2273bb008": ["Zapomnij ", ["name"]],
@@ -19603,6 +19720,8 @@
   "5316e9d9a5da0eb9": [["value"], "s"],
   "0c53d0b57b217d4b": [["value"], "m"],
   "23fe7d8dce85d3f8": [["value"], "h"],
+  "2c50aed59a4f08c7": [["value"], " min"],
+  "7fd6e543b3d475d1": [["value"], " godz."],
   "f0d5a188e60dd51a": "Próbkowanie na żądanie",
   "b0e5817c14c6f615": ["Próbkowanie co ", ["ms"], " ms"],
   "bc3ae76f5d649085": [
@@ -20226,6 +20345,7 @@
   "75824e151ce4baeb": "Czcionka promptu",
   "116978c1acb7c03c": "Czcionka kodu",
   "4cd47a014ad813a1": "Czcionka terminala",
+  "00a02d9f361fedee": "Wygładzanie czcionek",
   "0379c50b189c248a": "Viewport przeglądarki",
   "16e9aabb21d65288": "Zoom przeglądarki",
   "f8117eec5bb99dd1": "Wygląd przeglądarki",
@@ -20293,6 +20413,7 @@
   "d5110e041bd41b25": "Opcje uśpienia",
   "ce4c1599719b5fd0": "Zawijanie wierszy",
   "50ae4184e50fc9f0": "Kontekst composera",
+  "5b0e2687bc15a535": "Wiersze wątków na pasku bocznym",
   "7ab7e47220db2448": "Domyślny stan pliku w diffach",
   "705185649eb930eb": "Zmiany białych znaków w diffach",
   "462923364881e9ec": "Proaktywnie otwieraj panele pull requestów i zmian",
@@ -21936,7 +22057,6 @@
   "5d3d77350b09e739": "Rozmiar czcionki terminala",
   "c5523964c6410c74": "Użyj cieńszego wygładzania tekstu w skali szarości zamiast domyślnego z macOS.",
   "72459557623bb3a4": "Zresetuj wygładzanie czcionek do domyślnego",
-  "00a02d9f361fedee": "Wygładzanie czcionek",
   "59fc7da969abeb76": "Domyślnie zawijaj długie wiersze w blokach kodu, diffach i podglądach plików.",
   "2f235e2cee4e0fa0": "Zresetuj zawijanie wierszy do domyślnego",
   "dd67785d7253cec3": "Domyślnie zawijaj kod, diffy i podglądy plików",
@@ -22036,6 +22156,12 @@
   "d3b8e536205dde84": "Model do czyszczenia transkrypcji, na przykład tańszy lub szybszy. Gdy wyłączone, używany jest model generowania tekstu skonfigurowany dla tego środowiska.",
   "cb68cc443bde7c35": "Użyj osobnego modelu czyszczenia",
   "75449ad90d0c0de2": "Nie udało się wczytać modeli transkrypcji",
+  "64b7380f4187297c": "Silnik rozpoznawania mowy jest zajęty.",
+  "0f9626425493a0bf": "Żaden model rozpoznawania mowy nie jest załadowany.",
+  "2dcf064bdd98aea1": "Stan modelu w pamięci jest niedostępny.",
+  "7a04546cd84a02fd": "Model załaduje się ponownie przy następnej transkrypcji.",
+  "dc6f407ba5e69d41": "Model w pamięci",
+  "eeb001ea5e6cefc8": "Nie udało się zwolnić modelu z pamięci",
   "ab732b0fa2fbcd09": "Transkrypcja na bieżąco",
   "ee06631d954671d1": "Transkrybuje w trakcie nagrywania. Wyłącz, aby transkrybować po zatrzymaniu, co może pomóc, gdy transkrypcja na żywo nie nadąża.",
   "8fa4062d32019264": "Ten model nie obsługuje natywnego streamowania.",
@@ -22132,6 +22258,7 @@
   "f4c5cba0cd5dbb68": "Użyj modelu",
   "38b344bfa7d50343": "Alias",
   "c893707203cb6aee": "Najpierw połącz środowisko.",
+  "adbdddea9a7ee3ec": "Zwolnij teraz",
   "a4f43ec3d6dbdef6": "Auto",
   "dc4980666a27677e": "Wszystkie języki",
   "111dbc8f88feacff": "Brak pasujących języków.",
@@ -22349,7 +22476,6 @@
   "a85e5014889a9732": "szeroki pełna szerokość kolumnowy układ wiadomości composer monitor",
   "43641551d79f7e37": "szeroko pełna szerokość w linii strona renderowanie wykres kokpit artefakt wyśrodkowany",
   "817c75fd131771b6": "dostosuj pokaż ukryj panel karta środowisko edytor skrypty gałąź pull request zmiany gita serwery automatyzacje pochodzenie limity użycia 5 godzin tygodniowy limit tokeny okno kontekstowe",
-  "5b0e2687bc15a535": "Wiersze wątków na pasku bocznym",
   "b5c67211f1634ede": "dostosuj układ pasek boczny wątek wiersz karta linia gałąź worktree środowisko maszyna projekt pull request zgłoszenia terminale agenci ukryj przenieś",
   "a9c3ac6e1ee4a822": "wnioskowanie wysiłek myślenie słupki wykres słowo etykieta poziom composer",
   "d588ba32a73e7116": "latex tex katex równania wzory markdown",
@@ -22938,7 +23064,6 @@
       "v": "v"
     }
   ],
-  "05c953d942199bee": "Aktualizacja gotowa do pobrania",
   "bd552766bcbbe3b3": "Aplikacja desktopowa",
   "d34613bf880c6c24": "Nic do zaktualizowania",
   "9f1635a2f4fa4dad": [
@@ -23027,6 +23152,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Aktualizuj",
+  "c8bac68c57d8335f": [
+    "Serwery do",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Dostawcy",
   "f4baf8deafbb227d": "Pominięte",
   "f938bb483eb3d189": "uruchamia się ponownie jako ostatni",
@@ -23701,12 +23838,186 @@
   "8e97cf734b4463e7": "Utwórz",
   "2ec0d5108fd6cebe": "Nie ma jeszcze workflowów. Utwórz tu pierwszy plik albo poproś agenta, żeby napisał jeden w tym folderze.",
   "5601350626e8cfe9": "Nie wczytuje się",
-  "eea8f9ab48458d90": "Otwórz obok uruchomienia",
-  "fde4e843d123ffe2": "Zamknij kartę",
-  "4d5b104acfa26dae": "Otwórz jako pełny wątek",
-  "e9fa2a9e07bc739a": "Otwórz na osobnej stronie",
-  "8d190462c2dd9550": "Zamknij panel",
+  "4ac409f8bf70ce6e": "Inne",
+  "7d6347e616f3d1dd": "Nie udało się wczytać uruchomień workflowów",
+  "e9afc8b777d5ad22": "Tego uruchomienia tu nie ma",
+  "cfb5a6c51e948b3f": "Ten link nie wskazuje, z którego uruchomienia to pochodzi.",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
+  "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
+  "7f9ba1635ae9dda1": "Uruchomienia workflowów",
+  "7782481f5c90d8ae": "Pytania czekające na ciebie",
+  "929542200fbf35bf": "Filtruj",
+  "6ab17ee6d574224b": "Filtruj uruchomienia",
+  "d3f471b112c784d1": "Filtruj pytania",
+  "7a14fd27fb7d2023": "Workflow",
+  "1f234f546c8cb9d5": "Wszystkie workflowy",
+  "1678039af0cea7ea": "Rodzaj pytania",
+  "543a3951db444a35": "Wszystkie rodzaje",
+  "a38e1ea592180dcf": "Kolejność",
+  "ac0aa5d12ede894b": "Wczytywanie uruchomień workflowów",
+  "cbffef669b8d6c8f": "Jeszcze się nie uruchomiło.",
+  "3c5913885f50099a": "Żadne uruchomienie nie pasuje do filtra.",
+  "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
+  "42db5ac20ca78625": "Żadne pytanie nie pasuje do filtra.",
+  "9df234c85ea4dd13": "Uruchomienia",
+  "cf89c8609f7d9be1": "Pytania",
+  "ddb4eff81475fcdd": "Zamknięte gdzie indziej",
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " uruchomienie"],
+        "few": [["count"], " uruchomienia"],
+        "many": [["count"], " uruchomień"],
+        "other": [["count"], " uruchomienia"]
+      }
+    ]
+  ],
+  "6e273cbecdaed47a": [["count"], " czeka na ciebie"],
+  "eea200a1bede92b3": [["count"], " oczekuje"],
+  "417e75621733422e": [["count"], " z odpowiedzią"],
+  "63b544ca065ab8d5": "Ukryj pominięte",
+  "8ee0c7ef7b01eb58": ["Pokaż ", ["count"], " pominiętych"],
+  "db71c0643c33a4eb": "Wybrane uruchomienie",
+  "1a0156884c000be7": "Wybrane pytanie",
+  "e9a2106deb26d981": "Wróć do listy",
+  "60fbd9ca94b40a70": ["Powód dla ", ["title"]],
+  "f12c220132c148da": "Powód (r). Dołączany do wybranej odpowiedzi.",
+  "df319c2f329d9589": "Uruchomienie",
+  "e9fa2a9e07bc739a": "Otwórz na osobnej stronie",
+  "43940245d18474c4": "Otwórz w przeglądarce",
+  "5b2d286c615193ef": "Powiązany element",
+  "3b1102df77761fb7": "Nic tu na ciebie nie czeka.",
+  "6abe01667275d0ab": "Kolejka pusta.",
+  "98c3e3f0f7430d74": [["count"], " z odpowiedzią w tej sesji. "],
+  "032890dd9de2a6a3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " kolejne czeka poza tym filtrem."],
+        "few": [["count"], " kolejne czekają poza tym filtrem."],
+        "many": [["count"], " kolejnych czeka poza tym filtrem."],
+        "other": [["count"], " kolejnych czeka poza tym filtrem."]
+      }
+    ]
+  ],
+  "ca238566fb4e2e4a": "Skróty klawiszowe",
+  "cae5c3205c01d062": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "Plik workflowu ma problem."
+    },
+    " ",
+    "Ostatnia wersja, która działała, nadal działa."
+  ],
+  "ed8ce6ebc73dc12d": "Otwórz plik",
+  "145e1f7503ba3b2c": [
+    "To środowisko nie ma uruchomienia z tym linkiem.",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Powrót do uruchomień"
+    }
+  ],
+  "783e616cb0476c17": [
+    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definicjach"
+    },
+    ", albo poproś agenta.",
+    " ",
+    {
+      "t": "a",
+      "i": 2,
+      "c": "Przeczytaj przewodnik"
+    }
+  ],
+  "4af0894e3bf41cce": "Wczytywanie uruchomienia…",
+  "5d8d278ff828102d": "Wszystkie workflowy",
+  "3b0f1659172107e4": "Wszystkie rodzaje",
+  "33f61ceb98a7f91d": "Od najstarszych",
+  "fafb84c35e1cd95d": "Od najnowszych",
+  "7934a79b6cf5cf3e": "Wróć do listy",
+  "5609160185fd6322": [
+    "zadane",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "c98009be9a273b31": "Otwórz uruchomienie",
+  "92b3fd4692be3196": "To pytanie zostało zamknięte gdzie indziej, więc nie można na nie tu odpowiedzieć. Naciśnij J, aby przejść do następnego.",
+  "4533c2667c3e567d": [
+    "Odpowiedziano: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Uruchomienie trwa dalej bez ciebie."
+  ],
+  "77073122a060f708": [
+    "Wysyłanie: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "…"
+  ],
+  "04d149d37bd64a45": [
+    "Bez odpowiedzi: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Nic się nie zmieniło; spróbuj ponownie."
+  ],
+  "0dba2de5d251a13e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wymaga powodu. Wpisz go, a potem naciśnij"
+  ],
+  "6e6338dff630da85": [
+    "Wysłać odpowiedź ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "? Naciśnij"
+  ],
+  "5dcc608130058a91": "Możesz przeczytać to pytanie, ale nie możesz tu na nie odpowiedzieć.",
+  "5a67b54b4d3b5e88": "Wybierz numerem i zatwierdź Enterem albo kliknij opcję.",
+  "2c88228dcf68136f": "Kliknij opcję albo naciśnij Esc i wybierz numerem.",
+  "a0853e7a9b995cd3": "Wróć do decyzji",
+  "1513a15edb785f58": "Wróć do uruchomienia",
+  "a9daa49a2cea608e": "Wróć do pytania",
+  "b46c8cabe10d10dc": "Co zrobiło uruchomienie",
+  "6bc7d41e095831d3": "Pokaż wszystkie",
+  "fab2b840662befd1": "wróć do decyzji",
+  "10adc9b6e0f77f91": "wróć do uruchomienia",
+  "63b70a451c08e1aa": "wróć do listy",
+  "0bfd940ca0057c26": "przewiń",
+  "4150fabf1c2ab1e0": "jego kontrolki",
+  "80c048a9aa342fd6": "przesuń",
+  "ad54b42fb39e5444": "przechodź między kontrolkami",
+  "88e1a60a5763ae49": "naciśnij",
+  "6ae2c21c8ce9a9be": "wybierz opcję",
+  "ed21071d64e5b294": "zatwierdź",
+  "de36e8073b449873": "anuluj",
+  "de83551dc1d3e27f": "otwórz powiązany element",
+  "0f2d3267c005ee86": "powód",
+  "e5f0a740f34abf81": "otwórz uruchomienie",
+  "b64bad46b0393fcc": "czytaj uruchomienie",
+  "8779da9f65deb1b4": "filtruj",
   "115c69de3202f664": "Otwórz",
   "a7cada74ffde72c4": [
     [
@@ -23782,7 +24093,6 @@
   "00bca85ab38e38e2": "Dlaczego się wstrzymało",
   "8c4411e98c9b2ba2": ["Wstrzymano na ", ["step"]],
   "cd3a5d96dda4cc72": "Nie udało się odpowiedzieć na pytanie",
-  "60fbd9ca94b40a70": ["Powód dla ", ["title"]],
   "b309ef79a47395cb": "Dlaczego, w jednym zdaniu. Pójdzie z każdą odpowiedzią, którą wybierzesz.",
   "004c41aff9c97873": "Uruchomienia",
   "2996e0b92cb5a68f": [
@@ -23879,7 +24189,6 @@
       "v": "v"
     }
   ],
-  "c98009be9a273b31": "Otwórz uruchomienie",
   "1c8fbdd3d75ac3ae": [
     "Wątek na ",
     {
@@ -23890,6 +24199,7 @@
   "3d9761e81798fcd8": "Wznów",
   "8cebd63fc4c967d5": "Uruchamia się ponownie tylko nieudany krok; to, co zostało zakończone przed nim, jest zachowywane.",
   "bc1e0a2a0f1e9552": "Potrzebuje Ciebie",
+  "baafd874834e2074": "Przejdź do decyzji",
   "5ff658b6115e1070": [
     "zapytał",
     " ",
@@ -23909,79 +24219,22 @@
     },
     " wymaga podania powodu."
   ],
-  "7f9ba1635ae9dda1": "Uruchomienia workflowów",
-  "695341c69ea20097": "Potrzebuje Ciebie",
-  "e26f7c696cf86423": "Działa",
-  "f50d5677e8133490": "Wszystkie",
-  "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
-  "d7f98b25055ea418": "Nic nie działa.",
-  "bda714d03cbf0785": "Nie ma jeszcze uruchomień.",
-  "e9afc8b777d5ad22": "Tego uruchomienia tu nie ma",
-  "4ac409f8bf70ce6e": "Inne",
-  "f299f44b785e5853": "Uruchomienie przepływu pracy",
-  "7d6347e616f3d1dd": "Nie udało się wczytać uruchomień workflowów",
-  "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
-  "dad7e61158a4075a": "Które uruchomienia",
-  "7a14fd27fb7d2023": "Workflow",
-  "a6db5719ad269d1a": ["Wszystkie workflowy (", ["count"], ")"],
-  "6502b0bb43939849": "Rodzaj pytania",
-  "543a3951db444a35": "Wszystkie rodzaje",
-  "cbffef669b8d6c8f": "Jeszcze się nie uruchomiło.",
-  "343254bd9478dcea": "Żadne pytania tego rodzaju nie czekają na Ciebie.",
-  "63b544ca065ab8d5": "Ukryj pominięte",
-  "8ee0c7ef7b01eb58": ["Pokaż ", ["count"], " pominiętych"],
-  "cae5c3205c01d062": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Plik workflowu ma problem."
-    },
-    " ",
-    "Ostatnia wersja, która działała, nadal działa."
-  ],
-  "ed8ce6ebc73dc12d": "Otwórz plik",
-  "145e1f7503ba3b2c": [
-    "To środowisko nie ma uruchomienia z tym linkiem.",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Powrót do uruchomień"
-    }
-  ],
-  "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
-  "783e616cb0476c17": [
-    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Definicjach"
-    },
-    ", albo poproś agenta.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Przeczytaj przewodnik"
-    }
-  ],
-  "5d8d278ff828102d": "Wszystkie workflowy",
-  "3b0f1659172107e4": "Wszystkie rodzaje",
-  "9dfd96ff959515b2": "Agent",
-  "994e0d1af89fc587": [["step"], " · transkrypt"],
+  "5b89593fcd070edf": "możliwe zawieszenie",
   "16f1a3f1b6ae2035": "Ten wątek już tam nie ma.",
   "4963c6955bddfb92": "Wczytywanie wątku…",
   "11dd359b78813cb2": "Okruszek workflowów",
   "6dee991a67aeabcf": "Środowisko",
-  "aef880ea5764d8c4": "Najpierw wybierz uruchomienie",
+  "1cc2901cea59419c": "Sposób wyświetlania workflowów",
+  "5a91caa9e89d9378": "Definicje",
   "97c2f81dfd3f97c7": "Workflowy są wyłączone",
   "6b3d4937bd201f1a": "Brak połączonego środowiska",
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",
-  "f88774b9dfd9adb3": "Obok uruchomienia",
   "2d6107cb78382d08": "Workflowy",
   "16f7df687349b399": "Definicje",
+  "bf25ea7a59cfa33d": "Potrzebuje Ciebie",
+  "ff20ebd6cbe36638": "Wszystkie uruchomienia",
   "f0a212aadfe1257b": "Wczytywanie edytora…",
+  "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
   "20f194e003885e95": [
     "Włącz je dla tego serwera w",
     " ",
@@ -24012,6 +24265,7 @@
   "0e8e6c1fcc13f183": "Nie udało się narysować tego slajdu.",
   "b8699141a765d996": "Ukryty slajd",
   "cc8f5047ecbc7757": "Ten skoroszyt nie ma widocznych arkuszy.",
+  "e89641b1ab544173": "Nie udało się otworzyć tego arkusza.",
   "8884cc0b9558c120": [
     [
       "count",
@@ -24024,7 +24278,6 @@
       }
     ]
   ],
-  "e89641b1ab544173": "Nie udało się otworzyć tego arkusza.",
   "b59e148b58063f63": "Nie udało się narysować tych komórek. Spróbuj przewinąć do innego obszaru.",
   "47c6aaf52712cbf0": "Nie udało się narysować tych komórek.",
   "949398bd7daa657e": "Zmiana rozmiaru podglądu...",

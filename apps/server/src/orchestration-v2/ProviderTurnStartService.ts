@@ -1,6 +1,7 @@
-import { WORKSPACE_MISSING_ERROR_CODE } from "@t3tools/contracts";
+import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
 import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
+import { withCardGradeNote } from "@t3tools/shared/quizCard";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
@@ -20,6 +21,7 @@ import {
   type OrchestrationV2SideChatOpening,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
+  type ServerProvider,
   type ServerProviderSkill,
   type ServerSettings as ServerSettingsType,
   isDeliveredProviderTurn,
@@ -228,6 +230,8 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
 });
 
 const CUT_TURN_SETTLED = "cut-turn-settled";
+// A side chat whose skills need a workspace scan starts without them rather than wait longer.
+const SIDE_CHAT_SKILL_SCAN_TIMEOUT = "15 seconds";
 
 /**
  * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later
@@ -1024,44 +1028,59 @@ export const layer: Layer.Layer<
       const recreateResult = yield* Effect.result(restoreMissingWorktree(projection.thread));
       if (recreateResult._tag === "Failure") {
         if (input.willRetry === true) return yield* recreateResult.failure;
+        const { worktreePath } = projection.thread;
+        // Git can refuse the checkout, e.g. while the branch is checked out in the project folder.
+        // A folder still missing gets the same recovery as one the provider finds missing.
+        const stillMissing =
+          worktreePath !== null &&
+          !(yield* fileSystem.exists(worktreePath).pipe(Effect.orElseSucceed(() => true)));
         yield* settleStartFailure({
           signal: "worktree-recreate-failure",
           title: "Couldn't recreate thread workspace",
           error: recreateResult.failure,
-          message: recreateResult.failure.message,
+          ...(stillMissing
+            ? { code: WORKSPACE_MISSING_ERROR_CODE, message: missingWorkspaceMessage(worktreePath) }
+            : { message: recreateResult.failure.message }),
         });
         return;
       }
-      const recreatedBeforeDispatch = yield* worktreeRestore.takeRecreated(projection.thread.id);
+      if (recreateResult.success !== undefined)
+        yield* worktreeRestore.markSetupPending(recreateResult.success.worktreePath);
       const recreated =
-        recreateResult.success ??
-        (recreatedBeforeDispatch?.worktreePath === projection.thread.worktreePath
-          ? recreatedBeforeDispatch
-          : undefined);
+        recreateResult.success ?? (yield* worktreeRestore.pendingSetup(projection.thread));
       if (recreated !== undefined) {
         const { project, worktreePath } = recreated;
         // Opening the setup terminal takes its own workspace lease.
         return {
           worktreeSetup: Effect.gen(function* () {
             const setupResult = yield* Effect.result(
-              Effect.gen(function* () {
-                const setup = yield* setupScripts.runForThread({
-                  threadId: projection.thread.id,
-                  projectId: project.id,
-                  projectCwd: project.workspaceRoot,
-                  worktreePath,
-                  project,
-                  observeCompletion: {},
-                });
-                if (setup.status !== "started" || !setup.completion) return;
-                if (setup.async) {
-                  yield* setup.completion.pipe(Effect.forkDetach);
-                } else {
-                  const { exitCode } = yield* setup.completion;
-                  if (exitCode !== 0)
-                    return yield* new WorktreeSetupScriptFailedError({ worktreePath, exitCode });
-                }
-              }),
+              worktreeRestore.runSetupOnce(
+                worktreePath,
+                Effect.gen(function* () {
+                  const setup = yield* setupScripts.runForThread({
+                    threadId: projection.thread.id,
+                    projectId: project.id,
+                    projectCwd: project.workspaceRoot,
+                    worktreePath,
+                    project,
+                    observeCompletion: {},
+                  });
+                  if (setup.status === "started" && setup.completion) {
+                    if (setup.async) {
+                      yield* setup.completion.pipe(Effect.forkDetach);
+                    } else {
+                      const { exitCode } = yield* setup.completion;
+                      if (exitCode !== 0)
+                        return yield* new WorktreeSetupScriptFailedError({
+                          worktreePath,
+                          exitCode,
+                        });
+                    }
+                  }
+                  yield* worktreeRestore.setupDone(worktreePath);
+                }),
+                { recreated: recreateResult.success !== undefined },
+              ),
             );
             if (setupResult._tag === "Failure") {
               yield* settleStartFailure({
@@ -1411,7 +1430,7 @@ export const layer: Layer.Layer<
       const messageText = withMessageSenderNote(
         providerMessage,
         projectComposerContextForProvider({
-          text: providerMessage.text,
+          text: withCardGradeNote(providerMessage.text),
           records: providerMessage.context?.records ?? [],
         }),
       );
@@ -2411,15 +2430,20 @@ export const layer: Layer.Layer<
           ),
         );
         if (settings.sideChatSkills.length > 0) {
-          const provider = (yield* providerRegistry.getProviders).find(
-            (candidate) => candidate.instanceId === run.providerInstanceId,
-          );
-          providerWorkspaceSkills =
-            provider?.workspaceSnapshots?.find(
-              (snapshot) => snapshot.cwd === resolvedRuntimePolicy.cwd,
-            )?.skills ??
-            provider?.skills ??
-            [];
+          const cwd = resolvedRuntimePolicy.cwd;
+          const providerOf = (providers: ReadonlyArray<ServerProvider>) =>
+            providers.find((candidate) => candidate.instanceId === run.providerInstanceId);
+          const workspaceOf = (provider: ServerProvider | undefined) =>
+            provider?.workspaceSnapshots?.find((snapshot) => snapshot.cwd === cwd);
+          let provider = providerOf(yield* providerRegistry.getProviders);
+          // Claude and Grok Build list skills only per workspace, so scan one no client has yet.
+          if (provider !== undefined && cwd !== null && workspaceOf(provider) === undefined) {
+            const scanned = yield* providerRegistry
+              .refreshWorkspaceSnapshot({ instanceId: run.providerInstanceId, cwd })
+              .pipe(Effect.timeoutOption(SIDE_CHAT_SKILL_SCAN_TIMEOUT));
+            if (Option.isSome(scanned)) provider = providerOf(scanned.value);
+          }
+          providerWorkspaceSkills = workspaceOf(provider)?.skills ?? provider?.skills ?? [];
         }
         return settings;
       });
@@ -2496,20 +2520,63 @@ export const layer: Layer.Layer<
       });
       // A late summary carried from a stopped run would repeat the summary that a fresh native
       // thread's opening already carries.
-      const dropRepeatedLateSummary = () => {
-        if (
-          lessonSideChat !== undefined &&
-          sideChatOpeningCarriesSummary(
-            lessonSideChat.opening,
-            [...projection.contextHandoffs, ...effectiveHandoffs],
-            providerThread.id,
-          )
-        ) {
-          effectiveHandoffs = effectiveHandoffs.filter(
-            (handoff) => !isSideChatLateSummaryHandoff(handoff),
-          );
-        }
-      };
+      const dropRepeatedLateSummary = Effect.fn("ProviderTurnStartService.dropRepeatedLateSummary")(
+        function* () {
+          if (
+            lessonSideChat !== undefined &&
+            sideChatOpeningCarriesSummary(
+              lessonSideChat.opening,
+              [...projection.contextHandoffs, ...effectiveHandoffs],
+              providerThread.id,
+            )
+          ) {
+            const dropped = effectiveHandoffs.filter(isSideChatLateSummaryHandoff);
+            if (dropped.length === 0) return;
+            const { contextHandoffs, turnItems } = yield* projectionStore.getThreadRecords(
+              projection.thread.id,
+              ["contextHandoffs", "turnItems"],
+              { turnItemRunIds: dropped.map((handoff) => handoff.targetRunId) },
+            );
+            const undelivered = new Set(
+              contextHandoffs
+                .filter(
+                  (handoff) =>
+                    dropped.some((candidate) => candidate.id === handoff.id) &&
+                    handoff.delivery?.status !== "inline" &&
+                    handoff.delivery?.status !== "injected",
+                )
+                .map((handoff) => handoff.id),
+            );
+            const updatedAt = yield* DateTime.now;
+            const events = yield* Effect.forEach(
+              turnItems.filter(
+                (item) =>
+                  item.type === "handoff" &&
+                  undelivered.has(item.contextHandoffId) &&
+                  item.status !== "cancelled",
+              ),
+              (item) =>
+                Effect.map(
+                  idAllocator.allocate.event({ threadId: projection.thread.id }),
+                  (id): OrchestrationV2DomainEvent => ({
+                    id,
+                    type: "turn-item.updated",
+                    threadId: projection.thread.id,
+                    runId: item.runId ?? undefined,
+                    nodeId: item.nodeId ?? undefined,
+                    providerInstanceId: run.providerInstanceId,
+                    occurredAt: updatedAt,
+                    payload: { ...item, status: "cancelled", updatedAt },
+                  }),
+                ),
+            );
+            if (events.length > 0) yield* eventSink.write({ events });
+            effectiveHandoffs = effectiveHandoffs.filter(
+              (handoff) => !isSideChatLateSummaryHandoff(handoff),
+            );
+          }
+        },
+      );
       if (
         lessonSideChat !== undefined &&
         (providerThread.nativeThreadRef === null || !sameNativeThread) &&
@@ -2538,7 +2605,7 @@ export const layer: Layer.Layer<
       if (lessonSideChatContext !== undefined) {
         yield* addLessonSideChatContext(lessonSideChatContext);
       }
-      dropRepeatedLateSummary();
+      yield* dropRepeatedLateSummary();
       const runningProviderThread: OrchestrationV2ProviderThread = {
         ...loadedProviderThread,
         contextUsage: handoffUsage,
@@ -3024,7 +3091,7 @@ export const layer: Layer.Layer<
             !effectiveHandoffs.some(isSideChatOpeningHandoff)
           ) {
             yield* addLessonSideChatContext(yield* buildLessonSideChatOpening(lessonSideChat));
-            dropRepeatedLateSummary();
+            yield* dropRepeatedLateSummary();
           }
           // An opening carried from an earlier run is pending again for the fresh thread too.
           yield* mentionSideChatSkills(replacement.nativeThreadRef.nativeId);
@@ -3092,8 +3159,51 @@ export const layer: Layer.Layer<
         hasWorkspaceMoved: runControls.hasWorkspaceMoved,
         loadDroppedInlineHandoffs: () =>
           inlineDeliveryLock.withPermits(1)(
-            Effect.sync(() => {
+            Effect.gen(function* () {
               promptDroppedOnTerminal = true;
+              const deliveries = inlineDeliveredHandoffs.flatMap((handoff) =>
+                Object.entries(handoff.sideChatNoteDeliveries ?? {}),
+              );
+              if (deliveries.length > 0) {
+                const restore = Effect.gen(function* () {
+                  const thread = yield* projectionStore.getThread(projection.thread.id);
+                  const sideChatNoteDeliveries = { ...thread.sideChatNoteDeliveries };
+                  let changed = false;
+                  for (const [threadId, requestId] of deliveries) {
+                    if (sideChatNoteDeliveries[threadId as ThreadId] !== requestId) continue;
+                    delete sideChatNoteDeliveries[threadId as ThreadId];
+                    changed = true;
+                  }
+                  if (!changed) return;
+                  const occurredAt = yield* DateTime.now;
+                  yield* eventSink.write({
+                    events: [
+                      {
+                        id: yield* idAllocator.allocate.event({ threadId: thread.id }),
+                        type: "thread.metadata-updated",
+                        threadId: thread.id,
+                        providerInstanceId: thread.providerInstanceId,
+                        occurredAt,
+                        payload: { ...thread, sideChatNoteDeliveries },
+                      },
+                    ],
+                  });
+                });
+                const locked = threadDispatch.withLock(projection.thread.id, restore);
+                // Best effort: a failed rollback only loses the note resend, never the run's terminal.
+                yield* (
+                  lessonSideChat === undefined
+                    ? locked
+                    : threadDispatch.withLock(lessonSideChat.lessonThreadId, locked)
+                ).pipe(
+                  Effect.catchCause((cause) =>
+                    Effect.logWarning("Could not restore side-chat note deliveries", {
+                      runId: run.id,
+                      cause,
+                    }),
+                  ),
+                );
+              }
               return inlineDeliveredHandoffs;
             }),
           ),

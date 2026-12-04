@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as DateTime from "effect/DateTime";
+import { parseMarkdownWithMath } from "./markdownMath.ts";
 import {
+  type CardTerm,
   answeredCardAnswers,
+  cardAnswerDisplayText,
+  cardAnswerGraded,
+  withCardGradeNote,
   lessonCardAnswers,
   openLessonCardItemId,
   statesAnswer,
@@ -17,6 +22,7 @@ import {
   blanksAnswerMessage,
   cardAnswerMessage,
   numberAnswerMessage,
+  numberAnswerExpected,
   numberAnswerRight,
   quizAnswerGrade,
   quizAnswerMessage,
@@ -203,6 +209,100 @@ describe("quiz cards", () => {
     expect(replies.has("new")).toBe(false);
   });
 
+  it("statesAnswer reads through Markdown emphasis", () => {
+    expect(statesAnswer("friction pulls it back *down* the slope", "Down the slope")).toBe(true);
+    expect(statesAnswer("friction pulls it back down the slope", "**Down** the _slope_")).toBe(
+      true,
+    );
+    expect(statesAnswer("the start speed v_0 = 5", "v_0")).toBe(true);
+    expect(statesAnswer("so 2*15 = 30", "215")).toBe(false);
+  });
+
+  it("refuses a number card when the text above restates an earlier formula", () => {
+    const shownText = String.raw`Correct, and your working is the full method: find $F_N = W\cos\theta$ first, then $f=\mu F_N$.
+
+The full recipe for a block sliding down a ramp:
+1. Split the weight into $W\sin\theta$ and $W\cos\theta$.
+2. Perpendicular to the slope the forces balance, so $F_N = W\cos\theta$, and then $f=\mu F_N$.
+3. Along the slope, $F_{net} = W\sin\theta - f$, and then $a = F_{net}/m$.`;
+    const input = {
+      reply:
+        "A crate weighing 50 N slides down a 37° ramp with coefficient of friction 0.5. Use g = 10 m/s², sin 37° = 0.6 and cos 37° = 0.8.",
+      shownBefore: shownText.length,
+      shownText,
+      numberCard: true,
+      answers: ["2"],
+    };
+    expect(cardReplyProblem(input)).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: String.raw`Sliding friction is $f = \mu F_N$. With no motion into the ramp, $F_N = W\cos\theta$.`,
+      }),
+    ).toMatch(/formula restated right above/u);
+    const earlierText = String.raw`Sliding friction is $f = \mu F_N$.`;
+    expect(
+      cardReplyProblem({
+        ...input,
+        shownText: "",
+        earlierText,
+        verdict: String.raw`Right: $f = \mu F_N$.`,
+      }),
+    ).toMatch(/formula restated right above/u);
+    // The answered quiz card's own explanation is checked for copies, not as a restatement.
+    expect(
+      cardReplyProblem({
+        ...input,
+        shownText: "",
+        earlierText,
+        answeredFeedback: String.raw`$f = \mu F_N$`,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("a Source line that states the answer refuses the card", () => {
+    const input = { reply: "Try a new case.", shownBefore: 250, answers: ["Down the slope"] };
+    expect(cardReplyProblem(input)).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...input, source: "Diagram: friction points down the slope" }),
+    ).toMatch(/answer is stated/u);
+  });
+
+  it("refuses a two-case pair quiz whose outcomes the text above states", () => {
+    const input = {
+      reply:
+        "Same task, two runs: A saves a readable board with no tracks; B saves a file cut off mid-write.",
+      shownBefore: 250,
+      answers: ["A is 0.01 or more; B is exactly 0"],
+      quiz: {
+        question: "Which pair of rewards do runs A and B record?",
+        wrongOptions: [
+          "Both are exactly 0",
+          "Both are 0.01 or more",
+          "A is exactly 0; B is 0.01 or more",
+        ],
+      },
+    };
+    expect(cardReplyProblem(input)).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        shownText:
+          "The gate asks whether KiCad can read the board file. If yes, even if every check fails, the dead band's formula still gives at least 0.01. If no, nothing is graded and the reward is exactly 0.",
+      }),
+    ).toMatch(/which case gets which outcome/u);
+    expect(
+      cardReplyProblem({ ...input, shownText: "There are 0 tracks and 0.01 mm gaps." }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        previousText: "The floor is 0.01.",
+        shownText: "An unreadable board's reward equals 0.",
+      }),
+    ).toMatch(/which case gets which outcome/u);
+  });
+
   it("requires teaching in the visible reply unless a purpose permits framing", () => {
     expect(MIN_CARD_REPLY_CHARS).toBe(250);
     expect(cardReplyProblem({ reply: "Short.", shownBefore: 0 })).toBeDefined();
@@ -298,6 +398,82 @@ describe("quiz cards", () => {
       }),
     ).toBeUndefined();
   });
+  it.each([
+    ['Quiz answer: "High", right.', 'Quiz answer: "High".'],
+    ['Quiz answer: "Low", wrong.', 'Quiz answer: "Low".'],
+    [
+      'Quiz answer: "High", right. Confidence: 70%. Options as shown: 1. "Low"; 2. "High". My thinking: it rises',
+      'Quiz answer: "High". Confidence: 70%. My thinking: it rises',
+    ],
+    [
+      'Quiz answer: I don\'t know. Options as shown: 1. "Low". My thinking: unsure',
+      "Quiz answer: I don't know. My thinking: unsure",
+    ],
+    [
+      'Number answer: "9.8 m/s²", right. My thinking: gravity',
+      'Number answer: "9.8 m/s²". My thinking: gravity',
+    ],
+    [
+      'Blanks answer: 1. "m", right; 2. "x", wrong. My thinking: units',
+      'Blanks answer: 1. "m"; 2. "x". My thinking: units',
+    ],
+    [
+      'Blanks answer: 1. "m", right. My thinking: 1. "x", wrong.',
+      'Blanks answer: 1. "m". My thinking: 1. "x", wrong.',
+    ],
+    [
+      "A normal message, right. My thinking: unchanged",
+      "A normal message, right. My thinking: unchanged",
+    ],
+  ])("shows a card answer without its grade: %s", (text, expected) => {
+    expect(cardAnswerDisplayText(cardAnswerMessage(text, "c-1"))).toBe(expected);
+  });
+
+  it("leaves a typed look-alike of a card answer as written", () => {
+    expect(cardAnswerDisplayText('Number answer: "5", wrong. Why?')).toBe(
+      'Number answer: "5", wrong. Why?',
+    );
+    expect(withCardGradeNote('Number answer: "5", wrong. Why?')).toBe(
+      'Number answer: "5", wrong. Why?',
+    );
+  });
+
+  it.each([
+    [
+      'Number answer: "6 V", wrong. My thinking: bigger share',
+      `Number answer: "6 V", wrong. The card already shows the learner this grade; don't restate it. My thinking: bigger share`,
+    ],
+    [
+      'Quiz answer: "Turn right.", right. Confidence: 80%.',
+      `Quiz answer: "Turn right.", right. The card already shows the learner this grade; don't restate it. Confidence: 80%.`,
+    ],
+    [
+      'Blanks answer: 1. "Ohm", right; 2. "volt", wrong.',
+      `Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don't restate it.`,
+    ],
+    [
+      'Quiz answer: I don\'t know. Options as shown: 1. "A".',
+      'Quiz answer: I don\'t know. Options as shown: 1. "A".',
+    ],
+    ["Why is it right?", "Why is it right?"],
+  ])("notes a card-graded answer for the tutor: %s", (text, expected) => {
+    expect(withCardGradeNote(cardAnswerMessage(text, "c-1"))).toBe(
+      cardAnswerMessage(expected, "c-1"),
+    );
+  });
+
+  it.each([
+    ['Quiz answer: "A", wrong.', true],
+    ['Number answer: "2 V", right.', true],
+    ['Blanks answer: 1. "m", right; 2. "x", wrong.', true],
+    ['Quiz answer: I don\'t know. Options as shown: 1. "A".', false],
+    ["I don't know.", false],
+    ["Skipped.", false],
+    ["Why is it right?", false],
+  ])("knows when the card shows the grade: %s", (text, graded) => {
+    expect(cardAnswerGraded(text)).toBe(graded);
+  });
+
   it("requires a visible verdict after an answered card", () => {
     expect(
       cardReplyProblem({
@@ -323,6 +499,24 @@ describe("quiz cards", () => {
         reply: "Short.",
         shownBefore: 0,
         answeredCard: true,
+        visibleSinceAnswer: true,
+      }),
+    ).toMatch(/already gave your verdict on their answer, don't repeat it/u);
+    expect(
+      cardReplyProblem({
+        reply: "Short.",
+        purpose: "opening-check",
+        shownBefore: 0,
+        answeredCard: true,
+        cardGraded: true,
+      }),
+    ).toMatch(/already shows right or wrong.*explain why.*without repeating/iu);
+    expect(
+      cardReplyProblem({
+        reply: "Short.",
+        shownBefore: 0,
+        answeredCard: true,
+        cardGraded: true,
         visibleSinceAnswer: true,
       }),
     ).toMatch(/already gave your verdict on their answer, don't repeat it/u);
@@ -591,6 +785,30 @@ describe("quiz cards", () => {
       }),
     ).toBeUndefined();
   });
+  it("checks hidden key points and never lets explain-back purpose bypass the retest", () => {
+    const keyPoints = ["A dead fail caps the reward at about 0.499."];
+    const card = { keyPoints, answers: keyPoints, freeTextCard: true, shownBefore: 250 };
+    const shown = "Right. A dead fail caps the reward at about 0.499, so the board drops a band.";
+    expect(
+      cardReplyProblem({
+        ...card,
+        reply: "Explain it back.",
+        purpose: "explain-back",
+        shownText: shown,
+      }),
+    ).toMatch(/fresh screen/u);
+    expect(cardReplyProblem({ ...card, reply: "Why does it drop?", shownText: shown })).toMatch(
+      /stated just above/u,
+    );
+    expect(
+      cardReplyProblem({
+        ...card,
+        reply: "Try a different case with a changed input.",
+        checksExplainBack: true,
+        purpose: "explain-back",
+      }),
+    ).toMatch(/quiz_card/u);
+  });
   it("requires and accepts a worked number answer after I don't know", () => {
     const unknownNumber = { answer: 20.09, tolerance: 0 };
     for (const visibleSinceAnswer of [false, true]) {
@@ -699,6 +917,36 @@ describe("quiz cards", () => {
     );
   });
 
+  it("a blank card's TeX before a blank stays math", () => {
+    const question = String.raw`Using $\hat{i}$ (east) and $\hat{j}$ (north), the ball's change in velocity is $\Delta\vec{v}=\vec{v}_{\text{final}}-\vec{v}_{\text{initial}} = $ ___ $\hat{i}$ + ___ $\hat{j}$ (in m/s). Give the signed number for each blank.`;
+    const card = readQuestionCard({
+      question,
+      blanks: [{ answers: ["-3"] }, { answers: ["4"] }],
+    });
+    expect(card).toBeDefined();
+    const parts = card!.question.split(/_{3,}/u);
+    expect(parts).toHaveLength(3);
+    const tree = parseMarkdownWithMath(parts[0]!);
+    const paragraph = tree.children[0];
+    expect(paragraph?.type).toBe("paragraph");
+    if (paragraph?.type !== "paragraph") throw new Error("Expected question paragraph");
+    expect(paragraph.children).toContainEqual(
+      expect.objectContaining({
+        type: "inlineMath",
+        value: String.raw`\Delta\vec{v}=\vec{v}_{\text{final}}-\vec{v}_{\text{initial}} =`,
+      }),
+    );
+    expect(paragraph.children.some((node) => node.type === "emphasis")).toBe(false);
+    expect(
+      readQuestionCard({ question: "$5 and $10: ___", blanks: [{ answers: ["15"] }] })?.question,
+    ).toBe("$5 and $10: ___");
+    for (const question of [
+      "It costs $5, so v_{0} = ___ for $x$",
+      String.raw`Pay \$5 = ___ then $x$`,
+    ])
+      expect(readQuestionCard({ question, blanks: [{ answers: ["1"] }] })?.question).toBe(question);
+  });
+
   it("reads bounded question cards", () => {
     expect(readQuestionCard({ question: "  Explain this. " })).toEqual({
       question: "Explain this.",
@@ -745,6 +993,13 @@ describe("quiz cards", () => {
         blanks: [{ answers: ["漢", "字", "語", "文"].map((char) => char.repeat(100)) }],
       }),
     ).toBeUndefined();
+    expect(
+      readQuestionCard({
+        question: "Why does the loop stop?",
+        keyPoints: ["It stops when the condition becomes false."],
+      }),
+    ).toMatchObject({ keyPoints: ["It stops when the condition becomes false."] });
+    expect(readQuestionCard({ question: "Q", keyPoints: ["x".repeat(201)] })).toBeUndefined();
   });
   it.each([
     ["grader/bank/compose.py; docs/grading.md is out of date", "The teaching."],
@@ -811,6 +1066,32 @@ describe("quiz cards", () => {
       "It reads netlist.net and checks that each net (a group of pins wired together) has copper.",
     );
   });
+  it("recognizes a meaning taught after an earlier use, but still glosses an undefined term", () => {
+    const meaning = "for a right triangle, the side opposite the angle divided by the longest side";
+    const reply = "Which part is sin and which is cos?";
+    const earlier =
+      "I vaguely remember splitting gravity into two parts with sin and cos but not which is which.\n" +
+      "A term can be used before its explanation, so keep following the lesson's thread.\n" +
+      "- $\\sin\\theta$ is (side opposite $\\theta$) ÷ (longest side).";
+    expect(
+      withTermMeanings({
+        reply,
+        terms: [{ term: "sin", meaning }],
+        around: "",
+        answers: [],
+        earlier,
+      }),
+    ).toBe(reply);
+    expect(
+      withTermMeanings({
+        reply: "Which part is sin?",
+        terms: [{ term: "sin", meaning }],
+        around: "",
+        answers: [],
+        earlier: "I remember using sin in triangles, but no definition was given.",
+      }),
+    ).toContain(`sin (${meaning})`);
+  });
   // Walk r15 cases: glossing inside TeX, repeating the tutor's own introduction, dropping a gloss.
   it("never edits TeX, repeats a definition above, or loses the tutor's own gloss", () => {
     const fold = (reply: string, term: string, meaning: string, around = "", earlier?: string) =>
@@ -869,12 +1150,230 @@ describe("quiz cards", () => {
       "It is faster.\n\nrollout: one run of a model.\n\nlog-probability: the log of a probability.",
     );
   });
+  it("a label in brackets or after a colon is not a definition", () => {
+    for (const [reply, term, meaning] of [
+      ["shorts (dead)", "shorts", "unwanted copper connections between separate nets"],
+      ["shorts: 1, passed", "shorts", "unwanted copper connections between separate nets"],
+      [
+        '"decoupling distance" (degraded class)',
+        "decoupling distance",
+        "the gap between a power pin and its nearby capacitor",
+      ],
+    ] as const) {
+      expect(
+        withTermMeanings({ reply, terms: [{ term, meaning }], around: "", answers: [] }),
+      ).toContain(meaning);
+    }
+    const expReply = String.raw`$\exp(x)$: $e \approx 2.718$ raised to the power $x$`;
+    expect(
+      withTermMeanings({
+        reply: expReply,
+        terms: [{ term: "exp", meaning: "e, about 2.718, raised to the power x" }],
+        around: "",
+        answers: [],
+      }),
+    ).toBe(`${expReply}\n\n≈: about equal to.`);
+    for (const reply of ["logits (raw scores)", "logits: raw scores"]) {
+      expect(
+        withTermMeanings({
+          reply,
+          terms: [{ term: "logits", meaning: "the raw scores a model gives each token" }],
+          around: "",
+          answers: [],
+        }),
+      ).toBe(reply);
+    }
+  });
+  it("built-in meanings skip look-alikes and never stack", () => {
+    const gloss = (reply: string, terms: ReadonlyArray<CardTerm> = [], earlier = "") =>
+      withTermMeanings({ reply, terms, around: "", answers: [], earlier });
+    for (const reply of [
+      "The chip runs at 85°C.",
+      "See <https://example.com> or <bob@example.com>.",
+      "A Map<K, V> holds pairs.",
+      "In Exp. 2 we doubled the rate.",
+      "Come at this from the right angle.",
+      "Check the power distribution network; the probability of a short is low.",
+      "Short to ground. Check the power distribution network; the probability of a short is low.",
+    ])
+      expect(gloss(reply)).toBe(reply);
+    expect(gloss("Compute exp(2).")).toBe(
+      "Compute exp(2).\n\nexp: a calculator button: e (about 2.718) raised to the power of the number in brackets; each +1 in that number multiplies the result by about 2.72.",
+    );
+    expect(gloss("Here a > b holds.", [], "> Note: read this first.\ninput -> output")).toContain(
+      "(greater than)",
+    );
+    expect(gloss("    - check that p < q holds")).toContain("(less than)");
+    expect(
+      gloss("`shorts` — 1, passed", [{ term: "shorts", meaning: "unwanted copper links" }]),
+    ).toContain("unwanted copper links");
+    expect(
+      gloss("Draw a right angle at the corner.", [
+        { term: "angle", meaning: "the opening between two lines" },
+      ]).match(/\(/gu)?.length,
+    ).toBe(1);
+    expect(
+      gloss("Read the logits.", [
+        { term: "logit", meaning: "a raw score" },
+        { term: "logits", meaning: "raw scores" },
+      ]).match(/\(/gu)?.length,
+    ).toBe(1);
+  });
+
+  // The old tag pattern took 212 s on 10,000 spaces; a linear one takes about 5 ms.
+  it("reads < and > inside TeX as comparisons without spaces", () => {
+    expect(
+      withTermMeanings({
+        reply: String.raw`At $T<1$ the leader gains.`,
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toBe(String.raw`At $T<1$ the leader gains.` + "\n\n<: less than.");
+  });
+
+  it("explains distribution with its sense in the sentence before", () => {
+    expect(
+      withTermMeanings({
+        reply:
+          "The model turns logits into probabilities. That shape is the distribution you control.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toContain("(the full list of chances");
+  });
+
+  it("strips tags from a long lesson in linear time", () => {
+    expect(
+      withTermMeanings({
+        reply: "a < b",
+        terms: [],
+        around: "",
+        answers: [],
+        earlier: `<a${" ".repeat(10_000)}`,
+      }),
+    ).toContain("(less than)");
+  });
+
+  it("the app's own gloss doesn't count as the card defining the next term", () => {
+    const ideal = {
+      term: "ideal",
+      meaning: "the target before the fail limit, the cutoff for failure",
+    };
+    const fail = { term: "fail limit", meaning: "the cutoff for failure" };
+    const reply = "Compare ideal and fail limit.";
+    expect(withTermMeanings({ reply, terms: [ideal, fail], around: "", answers: [] })).toBe(
+      `Compare ideal (${ideal.meaning}) and fail limit (${fail.meaning}).`,
+    );
+    expect(
+      withTermMeanings({
+        reply,
+        terms: [
+          { ...ideal, meaning: "the fail limit (a boundary that makes a check fail)" },
+          { ...fail, meaning: "a boundary that makes a check fail" },
+        ],
+        around: "",
+        answers: [],
+      }),
+    ).toContain("and fail limit (a boundary that makes a check fail)");
+  });
+  it("explains <, >, °, logarithm, right angle and exp once per lesson", () => {
+    const fold = (
+      reply: string,
+      earlier = "",
+      terms: Array<{ term: string; meaning: string }> = [],
+    ) => withTermMeanings({ reply, terms, around: "", answers: [], earlier });
+    const meanings = [
+      ["<", "$T < 1$", "less than"],
+      [">", "x > 0", "greater than"],
+      ["°", "Turn 30°.", "degrees, the unit for angles (a full turn is 360°)"],
+      [
+        "logarithm",
+        "Use a logarithm.",
+        "the power you raise a base to, to get a number: log₁₀ 1000 = 3 because 10³ = 1000",
+      ],
+      [
+        "right angle",
+        "The walls meet at a right angle, like a corner.",
+        "a square corner, exactly 90°",
+      ],
+      [
+        "exp",
+        String.raw`$\exp(z)$ is $e$ (about 2.718) raised to the power $z$`,
+        "a calculator button: e (about 2.718) raised to the power of the number in brackets; each +1 in that number multiplies the result by about 2.72",
+      ],
+    ] as const;
+    for (const [term, reply, meaning] of meanings) {
+      const first = fold(reply);
+      expect(first, term).toContain(meaning);
+      expect(fold(reply, first), term).toBe(reply);
+      const listed = { term, meaning: `the tutor's meaning for ${term}` };
+      expect(fold(reply, "", [listed]), term).not.toContain(meaning);
+    }
+    for (const reply of [String.raw`Turn $30^\circ$.`, String.raw`Turn $30^{\circ}$.`]) {
+      const first = fold(reply);
+      expect(first).toBe(`${reply}\n\n°: ${meanings[2][2]}.`);
+      expect(fold("Turn 45°.", first)).toBe("Turn 45°.");
+    }
+    expect(fold("Use exp(z).")).toContain(meanings[5][2]);
+    expect(fold("x < 1", fold("x < 1"))).toBe("x < 1");
+    expect(fold("Compare x > 0. The > symbol means greater than.")).toBe(
+      "Compare x > 0. The > symbol means greater than.",
+    );
+    expect(fold('Use <i title="x > 0">values</i>; x > 0.')).toBe(
+      'Use <i title="x > 0">values</i>; x > (greater than) 0.',
+    );
+    for (const reply of [
+      "> quote",
+      "x -> y",
+      "x => y",
+      "x <- y",
+      "x<-y",
+      "x → y",
+      "Use <b>bold</b>.",
+      "`x < 1; x > 0; exp(z)`",
+      "```js\nx < 1; x > 0; exp(z)\n```",
+      "~~~js\nx < 1; x > 0; exp(z)\n~~~",
+      "<code>x > 0</code>",
+      "<pre>x < 1</pre>",
+      '<i title="x > 0">hello</i>',
+      "Use exponential growth.",
+      "At ω = 100 rad/s.",
+    ]) {
+      expect(fold(reply)).toBe(reply);
+    }
+  });
+  it("explains distribution and the update only in their sense", () => {
+    const fold = (reply: string, earlier = "") =>
+      withTermMeanings({ reply, terms: [], around: "", answers: [], earlier });
+    const reply = "Training uses a probability distribution before the update.";
+    const first = fold(reply);
+    expect(first).toContain(
+      "distribution (the full list of chances, one for each possible outcome, adding up to 1)",
+    );
+    expect(first).toContain("the update (the training step that changes the model's weights)");
+    expect(fold(reply, first)).toBe(reply);
+    for (const context of ["training", "rollouts", "rewards", "gradients", "weights"]) {
+      expect(fold(`Consider ${context} after the update.`)).toContain(
+        "the update (the training step",
+      );
+    }
+    for (const reply of ["Check the power distribution network.", "Install the update."]) {
+      expect(fold(reply)).toBe(reply);
+    }
+  });
+  it("the expected number reads within, not ±", () => {
+    expect(numberAnswerExpected({ answer: 7.39, tolerance: 0.15, unit: "times" })).toBe(
+      "7.39 times (within 0.15)",
+    );
+    expect(numberAnswerExpected({ answer: 7.39, tolerance: 0.15 })).toBe("7.39 (within 0.15)");
+    expect(numberAnswerExpected({ answer: 7.39, tolerance: 0, unit: "times" })).toBe("7.39 times");
+  });
   it("explains ≈, ± and Ω once per lesson", () => {
     const fold = (reply: string, earlier = "") =>
       withTermMeanings({ reply, terms: [], around: "", answers: [], earlier });
-    expect(fold("Use $\\exp(1) \\approx 2.718$.")).toBe(
-      "Use $\\exp(1) \\approx 2.718$.\n\n≈: about equal to.",
-    );
+    expect(fold("Use $e \\approx 2.718$.")).toBe("Use $e \\approx 2.718$.\n\n≈: about equal to.");
     expect(fold("Each part is 10 kΩ ± 5%.")).toBe(
       "Each part is 10 kΩ (ohms, the unit of electrical resistance; kΩ is a thousand ohms) ± (plus or minus) 5%.",
     );
