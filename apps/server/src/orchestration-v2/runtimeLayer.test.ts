@@ -91,6 +91,13 @@ import * as EventSink from "./EventSink.ts";
 import * as ProviderRuntimeRecoveryService from "./ProviderRuntimeRecoveryService.ts";
 import * as EventStore from "./EventStore.ts";
 import * as ProjectionReplay from "./testkit/ProjectionReplay.ts";
+import {
+  createLesson,
+  observationAnchor,
+  pendingSideChat,
+  SIDE_CHAT_THREAD_ID,
+  seedSideChatThread,
+} from "./testkit/sideChatFixtures.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as PullRequestWatchReactor from "./PullRequestWatchReactor.ts";
 import { PULL_REQUEST_WATCH_WAKE_LIMIT } from "./pullRequestWatch.ts";
@@ -4694,6 +4701,156 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       yield* worker.drain();
       assert.deepEqual((yield* orchestrator.getThreadShell(threadId))?.issues, []);
       assert.deepEqual((yield* orchestrator.getThreadProjection(threadId)).thread.issues, []);
+    }),
+  );
+
+  it.effect("refuses linking a side chat to a pull request or issue", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const lessonId = yield* createLesson();
+      const sideChatId = SIDE_CHAT_THREAD_ID;
+      const seeded = yield* seedSideChatThread({
+        threadId: sideChatId,
+        anchorThreadId: lessonId,
+        sideChat: pendingSideChat({
+          anchor: observationAnchor(),
+          excerpt: "observation space",
+          requestId: "side-chat-link-open",
+        }),
+      });
+      const pr = { host: "github.com", repository: "pingdotgg/t3code", number: 9 };
+      const prUrl = "https://github.com/pingdotgg/t3code/pull/9";
+      const issue = {
+        tracker: IssueTrackerKind.make("github"),
+        host: "github.com",
+        scope: "pingdotgg/t3code",
+        key: "42",
+      };
+      const issueFields = {
+        ...issue,
+        projectId: seeded.projectId,
+        url: "https://github.com/pingdotgg/t3code/issues/42",
+        displayKey: "#42",
+        title: "An issue",
+      };
+      const issueLink = {
+        type: "thread.issue.link" as const,
+        ...issueFields,
+        source: "agent" as const,
+      };
+      // Links made before the refusal existed.
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make("event:side-chat-old-links"),
+            type: "thread.pull-request-synced",
+            threadId: sideChatId,
+            providerInstanceId: seeded.providerInstanceId,
+            occurredAt: yield* DateTime.now,
+            payload: {
+              ...seeded,
+              pullRequests: [
+                {
+                  ...pr,
+                  url: prUrl,
+                  source: "manual",
+                  linkedAt: "2026-01-01T00:00:00.000Z",
+                  snapshot: null,
+                  stack: null,
+                },
+              ],
+              issues: [{ ...issueFields, source: "manual", linkedAt: "2026-01-01T00:00:00.000Z" }],
+            },
+          },
+        ],
+      });
+      const other = { ...pr, number: 10 };
+      const otherUrl = "https://github.com/pingdotgg/t3code/pull/10";
+
+      for (const source of ["manual", "agent"] as const) {
+        const refused = yield* orchestrator
+          .dispatch({
+            type: "thread.pull-request.link",
+            commandId: CommandId.make(`side-chat-pr-link-${source}`),
+            threadId: sideChatId,
+            ...other,
+            url: otherUrl,
+            source,
+          })
+          .pipe(Effect.flip);
+        assert.include(String(refused.cause), "Side chats can't be linked to pull requests");
+      }
+      const refusedIssue = yield* orchestrator
+        .dispatch({
+          ...issueLink,
+          commandId: CommandId.make("side-chat-issue-link"),
+          threadId: sideChatId,
+          key: "43",
+        })
+        .pipe(Effect.flip);
+      assert.include(String(refusedIssue.cause), "or issues.");
+      const refusedWatch = yield* orchestrator
+        .dispatch({
+          type: "thread.pull-request.watch",
+          commandId: CommandId.make("side-chat-pr-watch"),
+          threadId: sideChatId,
+          ...other,
+          watching: true,
+          link: { url: otherUrl, source: "agent" },
+        })
+        .pipe(Effect.flip);
+      assert.include(String(refusedWatch.cause), "Side chats can't be linked");
+      // A pull request a side chat's command opened is skipped, not failed.
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.link",
+        commandId: CommandId.make("side-chat-pr-link-created"),
+        threadId: sideChatId,
+        ...other,
+        url: otherUrl,
+        source: "created",
+      });
+
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.link",
+        commandId: CommandId.make("lesson-pr-link"),
+        threadId: lessonId,
+        ...other,
+        url: otherUrl,
+        source: "manual",
+      });
+      yield* orchestrator.dispatch({
+        ...issueLink,
+        commandId: CommandId.make("lesson-issue-link"),
+        threadId: lessonId,
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.pull-request.unlink",
+        commandId: CommandId.make("side-chat-pr-unlink"),
+        threadId: sideChatId,
+        ...pr,
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.issue.unlink",
+        commandId: CommandId.make("side-chat-issue-unlink"),
+        threadId: sideChatId,
+        ...issue,
+      });
+      yield* worker.drain();
+
+      const lesson = yield* orchestrator.getThreadShell(lessonId);
+      assert.deepEqual(
+        lesson?.pullRequests?.map((link) => link.number),
+        [10],
+      );
+      assert.deepEqual(
+        lesson?.issues?.map((link) => link.key),
+        ["42"],
+      );
+      const sideChat = yield* orchestrator.getThreadShell(sideChatId);
+      assert.deepEqual(sideChat?.pullRequests ?? [], []);
+      assert.deepEqual(sideChat?.issues ?? [], []);
     }),
   );
 
