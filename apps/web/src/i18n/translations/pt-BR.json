@@ -22619,5 +22619,26 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentativa de alterar ", ["count"], " arquivo"],
+        "other": ["Tentativa de alterar ", ["count"], " arquivos"]
+      }
+    ]
+  ],
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Não foi possível alterar ", ["count"], " arquivo"],
+        "other": ["Não foi possível alterar ", ["count"], " arquivos"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Não foi possível alterar ", ["fileName"]]
 }

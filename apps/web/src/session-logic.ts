@@ -462,21 +462,36 @@ function projectedWorkEntry(
         toolData: item,
       };
     case "file_change": {
-      return {
-        ...common,
-        label:
-          title ??
-          (item.changes !== undefined && item.changes.length > 1
+      const failed = item.status === "failed" || item.toolNonExecutionKind === "declined";
+      const count = item.changes?.length ?? 0;
+      // ACP providers title every edit "Changed files", so a failed one ignores the title.
+      const label = failed
+        ? count > 1
+          ? resolve(
+              msg`${plural(
+                { count },
+                {
+                  one: part`Couldn't change ${{ count }} file`,
+                  other: part`Couldn't change ${{ count }} files`,
+                },
+              )}`,
+            )
+          : resolve(msg`Couldn't change ${{ fileName: item.fileName }}`)
+        : (title ??
+          (count > 1
             ? resolve(
                 msg`${plural(
-                  { count: item.changes.length },
+                  { count },
                   {
-                    one: part`Changed ${{ count: item.changes.length }} file`,
-                    other: part`Changed ${{ count: item.changes.length }} files`,
+                    one: part`Changed ${{ count }} file`,
+                    other: part`Changed ${{ count }} files`,
                   },
                 )}`,
               )
-            : resolve(msg`Changed ${{ fileName: item.fileName }}`)),
+            : resolve(msg`Changed ${{ fileName: item.fileName }}`)));
+      return {
+        ...common,
+        label,
         changedFiles: item.changes?.length
           ? item.changes.map((change) => change.path)
           : [item.fileName],
