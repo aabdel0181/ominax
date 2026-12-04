@@ -194,7 +194,7 @@ describe("side-chat notes", () => {
                 occurredAt: yield* DateTime.now,
                 payload: {
                   ...providerThread,
-                  contextUsage: { usedTokens: 155_000, maxTokens: 200_000 },
+                  contextUsage: { usedTokens: 190_000, maxTokens: 200_000 },
                 },
               },
             ],
