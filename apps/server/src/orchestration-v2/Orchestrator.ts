@@ -4778,6 +4778,34 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         cause: `Thread ${command.threadId} is deleted.`,
       });
     }
+    // Linked-thread lists hide side chats, so a link here would vanish. Unlink and sync still work.
+    if (isAnySideChatThread(thread)) {
+      const automaticLink =
+        command.type === "thread.pull-request.link" &&
+        (command.source === "created" || command.source === "stack");
+      // Stack and branch syncs resend a missing link on every pass; skip it without an event.
+      if (automaticLink) return;
+      const addsWatchLink =
+        command.type === "thread.pull-request.watch" &&
+        command.watching &&
+        command.link !== undefined &&
+        !threadPullRequestsOf(thread).some(
+          (link) =>
+            link.source !== "stack-dismissed" &&
+            threadPullRequestKeysEqual(link, normalizeThreadPullRequestKey(command)),
+        );
+      if (
+        command.type === "thread.pull-request.link" ||
+        command.type === "thread.issue.link" ||
+        addsWatchLink
+      ) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "Side chats can't be linked to pull requests or issues.",
+        });
+      }
+    }
     if (
       command.type === "thread.pull-request.watch" &&
       command.watching &&
@@ -18537,6 +18565,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           command.type === "subagent.stop" ||
           // Closing a share again, or after it ended, is not an error.
           command.type === "thread.guest-share.close" ||
+          // An automatic link on a side chat is skipped.
+          (command.type === "thread.pull-request.link" &&
+            (command.source === "created" || command.source === "stack")) ||
           (command.type === "thread.delete" && command.onlyIfUnused === true),
         (_planned) =>
           new OrchestratorDispatchError({
