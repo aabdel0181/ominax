@@ -397,11 +397,17 @@ const linkedProbe = {
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     threadId: Schema.optional(ThreadId),
+    targetThreadId: Schema.optional(ThreadId),
     runtimeMode: Schema.optional(RuntimeMode),
     interactionMode: Schema.optional(ProviderInteractionMode),
   }),
 };
 const LinkedProbeToolkit = Toolkit.make(
+  Tool.make("t3_queue", linkedProbe),
+  Tool.make("t3_pending_request", linkedProbe),
+  Tool.make("t3_thread_transfer", linkedProbe),
+  Tool.make("run_scheduled_task_now", linkedProbe),
+  Tool.make("t3_thread_send", linkedProbe),
   Tool.make("reads", linkedProbe),
   Tool.make("writes", linkedProbe),
   Tool.make("writes_with_capability", linkedProbe),
@@ -418,6 +424,14 @@ const forwardToPeer = vi.fn();
 const linkedProbeServer = McpHttpServer.toolkitRegistration(
   LinkedProbeToolkit,
   McpToolAccess.toLayer(LinkedProbeToolkit, {
+    t3_queue: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
+    t3_pending_request: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
+    t3_thread_transfer: McpToolAccess.writesThreads(
+      (input) => [input.threadId, input.targetThreadId],
+      ranHere,
+    ),
+    run_scheduled_task_now: McpToolAccess.writesEnvironment(ranHere),
+    t3_thread_send: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
     reads: McpToolAccess.reads(ranHere),
     writes: McpToolAccess.writes(ranHere),
     writes_with_capability: McpToolAccess.writesWithCapability(ranHere),
@@ -590,5 +604,40 @@ it.effect("refuses to build a thread-bound tool that outside clients would be of
     expect(Exit.isFailure(built) && Cause.pretty(built.cause)).toContain(
       "reads_as_caller acts as its calling thread",
     );
+  }),
+);
+
+it.effect("refuses a lesson send to a linked environment without forwarding", () =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call("t3_thread_send", threadCaller(lessonThreadId), { environmentId: box }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
+  }),
+);
+
+it.effect.each([
+  ["t3_queue", { threadId: fullAccessThreadId }],
+  ["t3_pending_request", { threadId: fullAccessThreadId }],
+  ["t3_thread_transfer", { targetThreadId: fullAccessThreadId }],
+  ["run_scheduled_task_now", {}],
+] as const)("lesson cross-thread %s is refused before forwarding", ([tool, targets]) =>
+  Effect.gen(function* () {
+    forwardToPeer.mockClear();
+    expect(
+      yield* call(tool, threadCaller(lessonThreadId), { environmentId: box, ...targets }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe("capability_denied");
+    expect(forwardToPeer).not.toHaveBeenCalled();
+    expect(
+      yield* call(tool, fullAccess, { environmentId: box, ...targets }).pipe(
+        Effect.provide(linkedProbeServer),
+      ),
+    ).toBe(`${tool} in ${box}`);
+    expect(forwardToPeer).toHaveBeenCalledOnce();
   }),
 );

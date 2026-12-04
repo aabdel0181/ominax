@@ -34,6 +34,7 @@ import { McpSchema, type Tool } from "effect/ai";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { PullRequestProviderError } from "@t3tools/source-control-core/server/PullRequestProvider";
 
+import * as CourseService from "../../../course/CourseService.ts";
 import * as GitManager from "../../../git/GitManager.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import {
@@ -153,6 +154,7 @@ function makeLink(
 }
 
 interface HarnessOptions {
+  readonly prep?: boolean;
   readonly callerShell?: Partial<OrchestrationV2ThreadShell>;
   readonly thread?: PullRequestTestThread | null;
   readonly project?: OrchestrationProjectShell | null;
@@ -191,6 +193,9 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
       return { sequence: 1, storedEvents: [] };
     });
   const layerDependencies = Layer.mergeAll(
+    Layer.mock(CourseService.CourseService)({
+      isPrepThread: () => Effect.succeed(options.prep ?? false),
+    }),
     Layer.mock(PullRequestWatchService.PullRequestWatchService)({}),
     Layer.mock(ProjectService.ProjectService)({
       getShell: () => Effect.succeed(Option.fromNullishOr(project)),
@@ -318,6 +323,20 @@ describe("pull request toolkit handlers", () => {
         expect(yield* Ref.get(harness.commands)).toEqual([]);
         expect(yield* Ref.get(harness.guideRequests)).toEqual([]);
       }),
+  );
+
+  it.effect("refuses a lesson's watch on another thread, which a PR change would wake", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({
+        callerShell: { tags: ["lesson"] },
+        thread: makeThread([makeLink(42)]),
+      });
+      const error = yield* harness
+        .call("watch_pull_request", { threadId: ThreadId.make("thread:normal"), number: 42 })
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+      expect(yield* Ref.get(harness.commands)).toEqual([]);
+    }),
   );
 
   it.effect("refuses a credential without the pull-requests capability", () =>
@@ -2575,3 +2594,20 @@ describe("source control tools", () => {
     }),
   );
 });
+
+it.effect("refuses a prep-thread forge write without merging", () =>
+  Effect.gen(function* () {
+    const write = vi.fn(() => Effect.die("Unexpected forge write"));
+    const harness = yield* makeHarness({
+      prep: true,
+      thread: makeThread([makeLink(42)]),
+      pullRequests: { runAction: write },
+    });
+    const error = yield* harness
+      .call("pull_request_merge", { number: 42, expectedHeadSha: "abc123" })
+      .pipe(Effect.flip);
+    expect(error).toMatchObject({ code: "capability_denied" });
+    expect(write).not.toHaveBeenCalled();
+    expect(yield* Ref.get(harness.commands)).toEqual([]);
+  }),
+);

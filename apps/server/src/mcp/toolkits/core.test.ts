@@ -2,7 +2,7 @@ import * as AssetSigner from "../../assets/AssetSigner.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import {
   DEFAULT_SERVER_SETTINGS,
   ChatImageAttachment,
@@ -2325,6 +2325,131 @@ it.effect("course_prepare starts a standalone prep thread and sends nothing to t
                   },
                 ],
               } as unknown as OrchestrationV2ThreadProjection),
+          }),
+        ),
+      ),
+    ),
+  );
+});
+
+it.effect.each([
+  { tool: "t3_thread_send_attachments", input: { message: "See the file." }, target: "threadId" },
+  { tool: "t3_queue", input: { action: "cancel", queuedRunId: "queued" }, target: "threadId" },
+  {
+    tool: "t3_pending_request",
+    input: { action: "respond", requestId: "question", answers: { size: "large" } },
+    target: "threadId",
+  },
+  { tool: "t3_thread_transfer", input: { action: "fork" }, target: "threadId" },
+  { tool: "t3_thread_transfer", input: { action: "merge_back" }, target: "targetThreadId" },
+])(
+  "lesson cross-thread $tool via $target is refused while its own thread stays allowed",
+  ({ tool, input, target }) => {
+    const shell = { ...McpToolAccessTestkit.liveThreadShell(threadId), tags: ["lesson"] };
+    const stored = ChatImageAttachment.make({
+      type: "image",
+      id: "owned-image",
+      name: "original.png",
+      mimeType: "image/png",
+      sizeBytes: 12,
+    });
+    const dispatch = vi.fn(() => Effect.succeed({ sequence: 1, storedEvents: [] }));
+    const send = vi.fn(() =>
+      Effect.succeed({
+        message: { attachments: [stored] },
+        run: { id: RunId.make("sent"), status: "queued" },
+      } as never),
+    );
+    const records = vi.fn(() =>
+      Effect.succeed({
+        ...McpToolAccessTestkit.idleThreadProjection(shell),
+        messages: [{ attachments: [stored] }],
+        runtimeRequests: [{ id: "question", kind: "user_input", status: "pending" }],
+        turnItems: [{ type: "user_input_request", requestId: "question", questions: [] }],
+      } as never),
+    );
+    return Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const invoke = (targets: Record<string, string>) =>
+        server
+          .callTool({
+            name: tool,
+            arguments: {
+              ...input,
+              ...(tool === "t3_thread_send_attachments" ? { attachments: [stored] } : {}),
+              ...targets,
+            },
+          })
+          .pipe(
+            Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+            Effect.provideService(McpSchema.McpServerClient, client),
+          );
+      const refused = yield* invoke({ [target]: "another-thread" });
+      expect(declaredFailure(refused)).toMatchObject({ code: "capability_denied" });
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+      expect(records).not.toHaveBeenCalled();
+      for (const targets of [{}, { threadId }]) {
+        const own = yield* invoke(
+          target === "targetThreadId" ? { ...targets, targetThreadId: threadId } : targets,
+        );
+        expect(own.isError).toBe(false);
+      }
+      expect(tool === "t3_thread_send_attachments" ? send : dispatch).toHaveBeenCalledTimes(2);
+    }).pipe(
+      Effect.provide(
+        Layer.merge(layerThreadToolkit, McpHttpServer.layerAttachmentToolkit).pipe(
+          Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+          Layer.provide(
+            Layer.mock(ThreadManagement.ThreadManagementService)({
+              getThreadShell: (id) => Effect.succeed({ ...shell, id }),
+              getProjectThreadRecords: records,
+              dispatch,
+              sendToThread: send,
+            }),
+          ),
+          Layer.provide(AssetSigner.layer.pipe(Layer.provideMerge(ServerSecretStore.layer))),
+          Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-lesson-target-" })),
+          Layer.provide(
+            DocumentText.layer.pipe(
+              Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+            ),
+          ),
+          Layer.provide(NodeCrypto.layer),
+        ),
+      ),
+    );
+  },
+);
+
+it.effect("lesson run_scheduled_task_now is refused before a task runs", () => {
+  const runNow = vi.fn(() => Effect.fail(new ScheduledTaskError({ message: "reached scheduler" })));
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const result = yield* server
+      .callTool({ name: "run_scheduled_task_now", arguments: { taskId: "task-full-access" } })
+      .pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+        Effect.provideService(McpSchema.McpServerClient, client),
+      );
+    expect(declaredFailure(result)).toMatchObject({ code: "capability_denied" });
+    expect(runNow).not.toHaveBeenCalled();
+  }).pipe(
+    Effect.provide(
+      McpHttpServer.layerThreadToolkit.pipe(
+        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+        Layer.provide(NodeCrypto.layer),
+        Layer.provide(McpToolAccessTestkit.threadsLayerWithShell({ tags: ["lesson"] })),
+        Layer.provide(Layer.mock(LessonService.LessonService)({})),
+        Layer.provide(Layer.mock(ThreadSearch.ThreadSearch)({})),
+        Layer.provide(
+          Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
+        ),
+        Layer.provide(
+          Layer.mock(ScheduledTaskService.ScheduledTaskService)({
+            list: () =>
+              Effect.succeed({ tasks: [scheduledTask("task-full-access", "full-access")] }),
+            runNow,
           }),
         ),
       ),
