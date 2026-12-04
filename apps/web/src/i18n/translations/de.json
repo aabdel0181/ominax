@@ -22676,8 +22676,8 @@
       "count",
       "plural",
       {
-        "one": ["Versucht, ", ["count"], " Datei zu ändern"],
-        "other": ["Versucht, ", ["count"], " Dateien zu ändern"]
+        "one": ["Änderung von ", ["count"], " Datei versucht"],
+        "other": ["Änderung von ", ["count"], " Dateien versucht"]
       }
     ]
   ],
@@ -22686,10 +22686,10 @@
       "count",
       "plural",
       {
-        "one": ["Nicht möglich, ", ["count"], " Datei zu ändern"],
-        "other": ["Nicht möglich, ", ["count"], " Dateien zu ändern"]
+        "one": ["Konnte ", ["count"], " Datei nicht ändern"],
+        "other": ["Konnte ", ["count"], " Dateien nicht ändern"]
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Nicht möglich, ", ["fileName"]]
+  "634f59e0db44d6fa": ["Konnte ", ["fileName"], " nicht ändern"]
 }

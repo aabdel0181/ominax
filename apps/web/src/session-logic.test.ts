@@ -1086,7 +1086,8 @@ describe("V2 session presentation", () => {
       parentItemId: null,
       ordinal: 0,
       status: "failed" as const,
-      title: null,
+      // ACP adapters title every edit this way.
+      title: "Changed files",
       startedAt: now,
       completedAt: now,
       updatedAt: now,

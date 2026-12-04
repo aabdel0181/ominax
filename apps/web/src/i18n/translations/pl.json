@@ -24208,8 +24208,10 @@
       "count",
       "plural",
       {
+        "few": ["Próbowano zmienić ", ["count"], " pliki"],
+        "many": ["Próbowano zmienić ", ["count"], " plików"],
         "one": ["Próbowano zmienić ", ["count"], " plik"],
-        "other": ["Próbowano zmienić ", ["count"], " pliki"]
+        "other": ["Próbowano zmienić ", ["count"], " plików"]
       }
     ]
   ],
@@ -24218,6 +24220,8 @@
       "count",
       "plural",
       {
+        "few": ["Nie udało się zmienić ", ["count"], " plików"],
+        "many": ["Nie udało się zmienić ", ["count"], " plików"],
         "one": ["Nie udało się zmienić ", ["count"], " pliku"],
         "other": ["Nie udało się zmienić ", ["count"], " plików"]
       }
