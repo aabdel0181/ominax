@@ -4804,14 +4804,26 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         })
         .pipe(Effect.flip);
       assert.include(String(refusedWatch.cause), "Side chats can't be linked");
-      // A pull request a side chat's command opened is skipped, not failed.
+      // A pull request a side chat's command opened is skipped, not failed, and stores nothing.
+      for (const source of ["created", "stack"] as const) {
+        const skipped = yield* orchestrator.dispatch({
+          type: "thread.pull-request.link",
+          commandId: CommandId.make(`side-chat-pr-link-${source}`),
+          threadId: sideChatId,
+          ...other,
+          url: otherUrl,
+          source,
+        });
+        assert.deepEqual(skipped.storedEvents, []);
+      }
+      // Watching a pull request the side chat already has adds no link.
       yield* orchestrator.dispatch({
-        type: "thread.pull-request.link",
-        commandId: CommandId.make("side-chat-pr-link-created"),
+        type: "thread.pull-request.watch",
+        commandId: CommandId.make("side-chat-pr-watch-linked"),
         threadId: sideChatId,
-        ...other,
-        url: otherUrl,
-        source: "created",
+        ...pr,
+        watching: true,
+        link: { url: prUrl, source: "agent" },
       });
 
       yield* orchestrator.dispatch({
