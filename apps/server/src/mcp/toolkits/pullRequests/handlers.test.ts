@@ -1,5 +1,7 @@
 import {
   EnvironmentId,
+  MessageId,
+  type OrchestrationV2ThreadShell,
   ProjectId,
   ProviderInstanceId,
   ThreadId,
@@ -20,7 +22,7 @@ import {
   SourceControlProviderError,
   SourceControlProviderKind,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
@@ -151,6 +153,7 @@ function makeLink(
 }
 
 interface HarnessOptions {
+  readonly callerShell?: Partial<OrchestrationV2ThreadShell>;
   readonly thread?: PullRequestTestThread | null;
   readonly project?: OrchestrationProjectShell | null;
   readonly reject?: (command: OrchestrationCommand) => string | null;
@@ -228,7 +231,7 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
     }),
     Layer.succeed(SecureRandom.SecureRandom, testCrypto),
     ServerSettings.layerTest({}, options.managedPolicy),
-    McpToolAccessTestkit.liveThreadsLayer,
+    McpToolAccessTestkit.threadsLayerWithShell(options.callerShell),
   );
   const toolkit = yield* PullRequestsToolkit.pipe(
     Effect.provide(
@@ -255,6 +258,68 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
 });
 
 describe("pull request toolkit handlers", () => {
+  it.effect.each([
+    ["pull_request_create", { title: "Fix typo", body: "Fixes a typo." }, { tags: ["lesson"] }],
+    ["pull_request_update", { number: 42, title: "Fix typo" }, { tags: ["lesson"] }],
+    ["pull_request_respond", { number: 42, body: "Fixed." }, { tags: ["lesson"] }],
+    [
+      "pull_request_review",
+      { number: 42, verdict: "comment", body: "Looks good." },
+      { tags: ["lesson"] },
+    ],
+    ["pull_request_merge", { number: 42, expectedHeadSha: "abc123" }, { tags: ["lesson"] }],
+    ["ci_rerun", { number: 42 }, { tags: ["lesson"] }],
+    [
+      "write_pull_request_guides",
+      { pullRequests: [{ repository: "t3tools/t3code", number: 42 }] },
+      { tags: ["lesson"] },
+    ],
+    [
+      "pull_request_merge",
+      { number: 42, expectedHeadSha: "abc123" },
+      {
+        sideChat: {
+          lessonThreadId: THREAD_ID,
+          anchor: {
+            threadId: THREAD_ID,
+            messageId: MessageId.make("message:lesson"),
+            start: 0,
+            end: 1,
+            prefix: "",
+            suffix: "",
+          },
+          label: "A question",
+          state: "open",
+          noteStatus: null,
+          excerptLength: 1,
+        },
+      },
+    ],
+  ] as const)(
+    "refuses lesson or side-chat forge write %s with %o from %o",
+    ([tool, params, callerShell]) =>
+      Effect.gen(function* () {
+        const write = vi.fn(() => Effect.die("Unexpected forge write"));
+        const harness = yield* makeHarness({
+          callerShell,
+          thread: makeThread([makeLink(42)]),
+          pullRequests: {
+            update: write,
+            comment: write,
+            submitReview: write,
+            runAction: write,
+            rerunChecks: write,
+          },
+          git: { createPullRequest: write },
+        });
+        const error = yield* harness.call(tool, params).pipe(Effect.flip);
+        expect(error).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+        expect(write).not.toHaveBeenCalled();
+        expect(yield* Ref.get(harness.commands)).toEqual([]);
+        expect(yield* Ref.get(harness.guideRequests)).toEqual([]);
+      }),
+  );
+
   it.effect("refuses a credential without the pull-requests capability", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();
