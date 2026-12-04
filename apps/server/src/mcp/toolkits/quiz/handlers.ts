@@ -22,6 +22,7 @@ import {
   MAX_REPLY,
   statesAnswer,
   withTermMeanings,
+  withBareMathSymbols,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
@@ -256,7 +257,7 @@ const shownReply = (
 ) => {
   const fold = (reply: string) =>
     foldCardReply(reply, input.source, shown?.visibleSinceAnswer ? undefined : input.verdict);
-  const reply = withoutShownParagraphs(input.reply, shown?.text ?? "");
+  const reply = withBareMathSymbols(withoutShownParagraphs(input.reply, shown?.text ?? ""));
   const withMeanings = fold(
     withTermMeanings({
       reply,

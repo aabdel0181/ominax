@@ -73,6 +73,7 @@ import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thr
 import {
   answeredCardAnswers as readAnsweredCardAnswers,
   parseCardAnswer,
+  withBareMathSymbols,
 } from "@t3tools/shared/quizCard";
 import type { QuestionCard } from "@t3tools/shared/quizCard";
 import { numberAnswerExpected } from "@t3tools/shared/quizCard";
@@ -2034,8 +2035,9 @@ function AnsweredQuestionCard(props: {
   const successColor = String(useResolveClassNames("text-success").color ?? "");
   const dangerColor = String(useResolveClassNames("text-danger").color ?? "");
   const mutedColor = String(useResolveClassNames("text-foreground-muted").color ?? "");
-  const renderCardText = (text: string, className: string, color?: string) =>
-    text.includes("$") ? (
+  const renderCardText = (rawText: string, className: string, color?: string) => {
+    const text = withBareMathSymbols(rawText);
+    return text.includes("$") ? (
       <SelectableMarkdownText
         markdown={text}
         textStyle={{
@@ -2052,6 +2054,7 @@ function AnsweredQuestionCard(props: {
     ) : (
       <Text className={className}>{text}</Text>
     );
+  };
   const parsed = props.answer === undefined ? undefined : parseCardAnswer(props.answer);
   const answer =
     parsed?.kind === "blanks" && props.card.blanks?.length !== parsed.answers.length
