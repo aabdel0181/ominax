@@ -351,6 +351,25 @@ describe("HtmlRender", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.live("stores rendered text for script pages", (ctx) =>
+    Effect.gen(function* () {
+      const executable = (yield* HostProcess.Environment)[TEST_BROWSER_ENV];
+      if (!executable)
+        return yield* Effect.sync(() => ctx.skip(`Set ${TEST_BROWSER_ENV} to run this test.`));
+      const htmlRender = yield* HtmlRender.HtmlRender;
+      const reference = yield* htmlRender.publish({
+        threadId: ThreadId.make("thread-script-text"),
+        html: "<!doctype html><body><script>document.body.innerHTML = '<p>Rendered answer</p><svg><text>SVG label</text></svg>';</script></body>",
+        title: "Script",
+        height: 240,
+      });
+      expect(yield* htmlRender.readPublishedText(reference.attachmentId)).toContain(
+        "Rendered answer",
+      );
+      expect(yield* htmlRender.readPublishedText(reference.attachmentId)).toContain("SVG label");
+    }).pipe(Effect.provide(layerHtmlRender(process.env[TEST_BROWSER_ENV] ?? undefined))),
+  );
+
   it.effect("publishes a page from an .html file as a snapshot that path calls recover", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

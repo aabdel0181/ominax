@@ -205,6 +205,9 @@ export class HtmlRender extends Context.Service<
       | HtmlRenderStoreError
     >;
     readonly readPublished: (attachmentId: string) => Effect.Effect<string, HtmlRenderStoreError>;
+    readonly readPublishedText: (
+      attachmentId: string,
+    ) => Effect.Effect<string, HtmlRenderStoreError>;
     readonly preview: (
       input: HtmlRenderSource & {
         readonly threadId?: ThreadId | undefined;
@@ -518,7 +521,7 @@ const make = Effect.gen(function* () {
             ),
         }),
       );
-      return heights.toSorted(([left], [right]) => left - right);
+      return heights;
     },
     Effect.catch((cause) =>
       Effect.logWarning("Could not measure an HTML render; publishing it without heights.", {
@@ -526,6 +529,14 @@ const make = Effect.gen(function* () {
       }).pipe(Effect.as(undefined)),
     ),
   );
+
+  const hasRenderableScript = (html: string) =>
+    /<script\b[^>]*>[\s\S]*?<\/script>/iu.test(
+      html.replace(
+        /<script>\(function\(\)\{var s=document\.getElementById\("t3-theme"\)[\s\S]*?<\/script>/iu,
+        "",
+      ),
+    );
 
   const readPageFile = Effect.fn("HtmlRender.readPageFile")(function* (filePath: string) {
     const unreadable = new HtmlRenderFileError({ path: filePath });
@@ -613,33 +624,50 @@ const make = Effect.gen(function* () {
       title: input.title.trim().slice(0, HTML_RENDER_MAX_TITLE_LENGTH) || "HTML",
       height: clampHtmlRenderHeight(input.height),
     };
+    const textPath = resolveAttachmentRelativePath({
+      attachmentsDir: config.attachmentsDir,
+      relativePath: `${attachmentId}.text`,
+    });
+    if (textPath === null) {
+      return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });
+    }
     return yield* fileSystem.writeFileString(filePath, html).pipe(
       Effect.mapError((cause) => new HtmlRenderStoreError({ cause })),
       Effect.uninterruptible,
       Effect.andThen(measure(html)),
-      Effect.andThen((heights) => {
-        const reference: HtmlRenderReference = {
-          ...baseReference,
-          ...(heights === undefined ? {} : { heights }),
-        };
-        return mcpSessions
-          .recordHtmlRender(
-            input.threadId,
-            {
-              html: source,
-              path: "path" in input ? input.path : undefined,
-              title: input.title,
-              height: input.height,
-            },
-            reference,
-          )
-          .pipe(Effect.as(reference));
+      Effect.andThen((measured) => {
+        const writeText =
+          hasRenderableScript(source) && measured?.renderedText !== undefined
+            ? fileSystem.writeFileString(textPath, measured.renderedText)
+            : Effect.void;
+        return writeText.pipe(
+          Effect.mapError((cause) => new HtmlRenderStoreError({ cause })),
+          Effect.andThen(() => {
+            const reference: HtmlRenderReference = {
+              ...baseReference,
+              ...(measured === undefined ? {} : { heights: measured.heights }),
+            };
+            return mcpSessions
+              .recordHtmlRender(
+                input.threadId,
+                {
+                  html: source,
+                  path: "path" in input ? input.path : undefined,
+                  title: input.title,
+                  height: input.height,
+                },
+                reference,
+              )
+              .pipe(Effect.as(reference));
+          }),
+        );
       }),
       // An interrupted publish must leave neither an attachment nor a recoverable reference.
       Effect.onError(() =>
         Effect.all(
           [
             fileSystem.remove(filePath, { force: true }).pipe(Effect.ignore),
+            fileSystem.remove(textPath, { force: true }).pipe(Effect.ignore),
             mcpSessions.takeHtmlRender(input.threadId, input, baseReference).pipe(Effect.ignore),
           ],
           { discard: true },
@@ -652,6 +680,21 @@ const make = Effect.gen(function* () {
     const filePath = resolveAttachmentRelativePath({
       attachmentsDir: config.attachmentsDir,
       relativePath: `${attachmentId}.html`,
+    });
+    if (filePath === null) {
+      return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });
+    }
+    return yield* fileSystem
+      .readFileString(filePath)
+      .pipe(Effect.mapError((cause) => new HtmlRenderStoreError({ cause })));
+  });
+
+  const readPublishedText = Effect.fn("HtmlRender.readPublishedText")(function* (
+    attachmentId: string,
+  ) {
+    const filePath = resolveAttachmentRelativePath({
+      attachmentsDir: config.attachmentsDir,
+      relativePath: `${attachmentId}.text`,
     });
     if (filePath === null) {
       return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });
@@ -715,7 +758,7 @@ const make = Effect.gen(function* () {
     } satisfies HtmlPreview;
   });
 
-  return HtmlRender.of({ prepare, publish, readPublished, preview });
+  return HtmlRender.of({ prepare, publish, readPublished, readPublishedText, preview });
 });
 
 export const layer = Layer.effect(HtmlRender, make);

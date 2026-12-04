@@ -1122,6 +1122,7 @@ type Sample = {
   readonly heldLessonText: Array<string>;
   lessonCardSeen: boolean;
   htmlPreviewSeen: boolean;
+  htmlPreviewCount: number;
   readonly lessonCardReplies: Array<string>;
 };
 
@@ -1198,6 +1199,7 @@ export const makeSample = (testCase: McpToolUseCase, base: Base): Sample => {
     heldLessonText: [],
     lessonCardSeen: false,
     htmlPreviewSeen: false,
+    htmlPreviewCount: 0,
     lessonCardReplies: [],
   };
 };
@@ -2528,6 +2530,19 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (isPageTool(name) && typeof input.path === "string" && !input.path.startsWith("/")) {
     return failed(`${input.path} is not a readable HTML document. Pass an absolute path.`);
   }
+  const lesson =
+    testCase.id.startsWith("learn-") ||
+    testCase.setup.sideChat !== undefined ||
+    testCase.setup.sideChatOpening !== undefined;
+  if (lesson && isPageTool(name)) {
+    if (sample.shownSinceLastUser === 0) {
+      return failed("Post visible teaching text before using this picture tool.");
+    }
+    if (name === "html_preview" && sample.htmlPreviewCount >= 2) {
+      return failed("You have used two previews; render with html_render now.");
+    }
+  }
+  if (lesson && name === "html_preview") sample.htmlPreviewCount += 1;
   if (
     name === "request_secret" &&
     input.fields !== undefined &&
