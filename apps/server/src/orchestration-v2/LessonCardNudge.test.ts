@@ -61,6 +61,74 @@ describe("shouldNudgeLessonCard", () => {
     expect(shouldNudgeLessonCard(input({ runs: [run, { status: "queued" }] }))).toBe(false);
   });
 
+  // APP-176b: an opening turn posted two cards; answering the newer one left the older one open.
+  it("does not nudge while an older card from the same turn is still open", () => {
+    const at = (seconds: number) => DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, seconds));
+    const card = (id: string, seconds: number) =>
+      ({
+        ...learnerMessage,
+        id: MessageId.make(`${id}:reply`),
+        role: "assistant",
+        createdAt: at(seconds),
+      }) as const;
+    const answer = (id: string, seconds: number) =>
+      ({
+        ...learnerMessage,
+        id: MessageId.make(`answer-${id}`),
+        text: `Quiz answer: "a", right.\n\n(card ${id})`,
+        createdAt: at(seconds),
+      }) as const;
+    const secondAnswered = [
+      learnerMessage,
+      card("card-1", 1),
+      card("card-2", 2),
+      answer("card-2", 3),
+    ];
+    const completedRun = { ...run, userMessageId: MessageId.make("answer-card-2") };
+    expect(shouldNudgeLessonCard(input({ completedRun, messages: secondAnswered }))).toBe(false);
+    expect(
+      shouldNudgeLessonCard(
+        input({
+          completedRun: { ...run, userMessageId: MessageId.make("answer-card-1") },
+          messages: [...secondAnswered, answer("card-1", 4)],
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("treats a card closed by this run's course_problems skip as closed, as clients do", () => {
+    const cardReply = {
+      ...learnerMessage,
+      id: MessageId.make("card:reply"),
+      role: "assistant",
+    } as const;
+    const skip = {
+      id: TurnItemId.make("skip"),
+      threadId: ThreadId.make("lesson"),
+      runId: run.id,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 0,
+      status: "completed",
+      title: null,
+      startedAt: null,
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-12-03T00:00:00Z"),
+      type: "dynamic_tool",
+      toolName: "mcp__t3_code__course_problems",
+      input: { skip: true },
+      output: { closedCardItemId: "card" },
+    } as const;
+    const messages = [learnerMessage, cardReply];
+    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(true);
+    expect(
+      shouldNudgeLessonCard(input({ messages, turnItems: [{ ...skip, status: "failed" }] })),
+    ).toBe(false);
+  });
+
   // Walk r15: every nudge followed a reply that already asked something or closed the lesson.
   it.each([
     ["ends with a teaching statement", "Friction always opposes the sliding.", true],
