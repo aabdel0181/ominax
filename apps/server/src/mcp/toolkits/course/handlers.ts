@@ -434,12 +434,15 @@ const handlers = {
         };
         yield* service.update({ courseId: course.id, position }).pipe(Effect.mapError(fail));
       }
+      // Unvetted solution leads are for the prep thread only.
+      const { solutionLeads: _solutionLeads, ...withoutLeads } = result;
+      const shown = course.prepThreadIds.includes(thread.threadId) ? result : withoutLeads;
       if (input.skip && thread.threadId === course.lessonThreadId) {
         const projection = yield* readThread(undefined, ["messages"]).pipe(Effect.mapError(fail));
         const closedCardItemId = openLessonCardItemId(projection.projection.messages);
-        return closedCardItemId === undefined ? result : { ...result, closedCardItemId };
+        return closedCardItemId === undefined ? shown : { ...shown, closedCardItemId };
       }
-      return result;
+      return shown;
     }),
   ),
 } satisfies McpToolAccess.Handlers<typeof CourseToolkit.tools>;

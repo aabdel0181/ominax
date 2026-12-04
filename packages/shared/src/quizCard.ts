@@ -1003,16 +1003,20 @@ export function withTermMeanings(input: {
     const flags = names.some(wordLike) ? "iu" : "u";
     const builtIn = symbols.some((symbol) => symbol.term === term);
     const text = builtIn ? originalProse : original;
-    const use = new RegExp(at, flags).exec(text);
-    // Most of the meaning's words right by the first use: the card already says it another way.
-    const nearby =
-      use === null ? "" : text.slice(Math.max(0, use.index - 100), use.index + use[0].length + 150);
-    const nearbyWithoutTerm = nearby.replace(new RegExp(at, `g${flags}`), " ");
+    // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
+    const meaningCoveredNearUse = () =>
+      [...text.matchAll(new RegExp(at, `g${flags}`))].some((match) => {
+        const nearby = text.slice(
+          Math.max(0, match.index - 100),
+          match.index + match[0].length + 150,
+        );
+        return replyCoverage(plain, nearby.replace(new RegExp(at, `g${flags}`), " ")) >= 0.5;
+      });
     if (
       definedAt(at, flags, text, plain) ||
       (builtIn && (text.includes(`${name}: ${plain}.`) || text.includes(`${name} (${plain})`))) ||
       new RegExp(`\\*{1,2}${at}\\*{1,2}`, flags).test(above) ||
-      (!builtIn && replyCoverage(plain, nearbyWithoutTerm) >= 0.5)
+      (!builtIn && meaningCoveredNearUse())
     )
       continue;
     const first = new RegExp(`${at}${MARKS}`, flags).exec(builtIn ? replyProse : input.reply);

@@ -1035,6 +1035,32 @@ The full recipe for a block sliding down a ramp:
       "It reads netlist.net and checks that each net (a group of pins wired together) has copper.",
     );
   });
+  it("recognizes a meaning taught after an earlier use, but still glosses an undefined term", () => {
+    const meaning = "for a right triangle, the side opposite the angle divided by the longest side";
+    const reply = "Which part is sin and which is cos?";
+    const earlier =
+      "I vaguely remember splitting gravity into two parts with sin and cos but not which is which.\n" +
+      "A term can be used before its explanation, so keep following the lesson's thread.\n" +
+      "- $\\sin\\theta$ is (side opposite $\\theta$) ÷ (longest side).";
+    expect(
+      withTermMeanings({
+        reply,
+        terms: [{ term: "sin", meaning }],
+        around: "",
+        answers: [],
+        earlier,
+      }),
+    ).toBe(reply);
+    expect(
+      withTermMeanings({
+        reply: "Which part is sin?",
+        terms: [{ term: "sin", meaning }],
+        around: "",
+        answers: [],
+        earlier: "I remember using sin in triangles, but no definition was given.",
+      }),
+    ).toContain(`sin (${meaning})`);
+  });
   // Walk r15 cases: glossing inside TeX, repeating the tutor's own introduction, dropping a gloss.
   it("never edits TeX, repeats a definition above, or loses the tutor's own gloss", () => {
     const fold = (reply: string, term: string, meaning: string, around = "", earlier?: string) =>
