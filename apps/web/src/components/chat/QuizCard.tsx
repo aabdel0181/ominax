@@ -11,6 +11,7 @@ import {
   quizAnswerMessage,
   quizRevealWrongIdeas,
   shuffledQuizOptions,
+  withBareMathSymbols,
   type LessonCard,
   type QuizCard as QuizCardData,
   type QuestionCard,
@@ -39,14 +40,14 @@ function CardText(props: {
   readonly className?: string;
   readonly option?: boolean;
 }) {
-  if (!props.text.includes("$")) {
+  const text = withBareMathSymbols(props.option ? stripCardLinks(props.text) : props.text);
+  if (!text.includes("$")) {
     return props.inline ? (
-      <span className={props.className}>{props.text}</span>
+      <span className={props.className}>{text}</span>
     ) : (
-      <p className={props.className}>{props.text}</p>
+      <p className={props.className}>{text}</p>
     );
   }
-  const text = props.option ? stripCardLinks(props.text) : props.text;
   return (
     <ChatMarkdown
       text={text}
