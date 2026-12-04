@@ -96,6 +96,39 @@ describe("shouldNudgeLessonCard", () => {
     ).toBe(true);
   });
 
+  it("treats a card closed by this run's course_problems skip as closed, as clients do", () => {
+    const cardReply = {
+      ...learnerMessage,
+      id: MessageId.make("card:reply"),
+      role: "assistant",
+    } as const;
+    const skip = {
+      id: TurnItemId.make("skip"),
+      threadId: ThreadId.make("lesson"),
+      runId: run.id,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 0,
+      status: "completed",
+      title: null,
+      startedAt: null,
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-12-03T00:00:00Z"),
+      type: "dynamic_tool",
+      toolName: "mcp__t3_code__course_problems",
+      input: { skip: true },
+      output: { closedCardItemId: "card" },
+    } as const;
+    const messages = [learnerMessage, cardReply];
+    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(true);
+    expect(
+      shouldNudgeLessonCard(input({ messages, turnItems: [{ ...skip, status: "failed" }] })),
+    ).toBe(false);
+  });
+
   // Walk r15: every nudge followed a reply that already asked something or closed the lesson.
   it.each([
     ["ends with a teaching statement", "Friction always opposes the sliding.", true],
