@@ -298,6 +298,7 @@ it.effect("folds source into both returned card replies", () =>
           issuedAt: 0,
         }),
         Layer.mock(ThreadManagement.ThreadManagementService)({
+          getTurnItem: () => Effect.succeed({ item: null as never }),
           getThreadShell: () => {
             const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-handler-test"));
             return Effect.succeed(shell);
@@ -448,6 +449,7 @@ it.effect("refuses thin teaching after a verdict and picture without repeating i
           issuedAt: 0,
         }),
         Layer.mock(ThreadManagement.ThreadManagementService)({
+          getTurnItem: () => Effect.succeed({ item: null as never }),
           getThreadShell: () => Effect.succeed(shell),
           getProjectThreadRecords: () =>
             Effect.succeed({
@@ -460,6 +462,86 @@ it.effect("refuses thin teaching after a verdict and picture without repeating i
                   status: "completed",
                   startedAt: DateTime.makeUnsafe("2026-01-01T00:02:01Z"),
                   output: { htmlRender: { forCard: "item-q1" } },
+                },
+              ],
+            } as unknown as OrchestrationV2ThreadProjection),
+        }),
+      ),
+    ),
+  );
+});
+
+// Walk r17 (Opus 5.5 xhigh): the verdict and teaching arrive through send_to_user, with no
+// assistant message, and the card follows without `verdict`.
+it.effect("counts send_to_user text as the tutor's visible text", () => {
+  const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-handler-test"));
+  const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+  const sent =
+    "**Partly right.** Dividing by the total is the last step, but with scores 2 and −2 the total is 0. Softmax first makes every score positive with exp, then divides by the total. With cat = 2, dog = 1 and car = −1: after exp, 7.39, 2.72 and 0.37; after dividing by 10.47, cat 0.705, dog 0.259 and car 0.035.";
+  return Effect.gen(function* () {
+    const toolkit = yield* QuizToolkit;
+    const card = {
+      terms: [],
+      reply: "Now the model scores four tokens instead of three. " + "x".repeat(200),
+      source: "",
+      question: "Why does a negative score still give a positive probability?",
+    };
+    const accepted = yield* toolkit
+      .handle("question_card", card)
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    expect((yield* Fiber.join(accepted)).at(-1)?.result).toMatchObject({
+      questionCard: { reply: card.reply },
+    });
+
+    const copied = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "What probability does cat get?",
+        number: { answer: 0.705, tolerance: 0.001 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    expect((yield* Fiber.join(copied)).at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/stated just above/u),
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-handler-environment"),
+          requestNamespace: "quiz-handler-provider-session",
+          thread: {
+            threadId: ThreadId.make("quiz-handler-test"),
+            providerSessionId: "quiz-handler-provider-session",
+            providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getTurnItem: () => Effect.succeed({ item: null as never }),
+          getThreadShell: () => Effect.succeed(shell),
+          getProjectThreadRecords: () =>
+            Effect.succeed({
+              ...projection,
+              messages: [
+                at(26, "user", "I divide each score by the total of all scores.\n\n(card card-1)"),
+              ],
+              turnItems: [
+                {
+                  id: "turn-item:toolu_sent",
+                  type: "dynamic_tool",
+                  toolName: "mcp__t3-code__send_to_user",
+                  status: "completed",
+                  runId: null,
+                  startedAt: DateTime.makeUnsafe(Date.UTC(2026, 10, 8, 16, 52, 30)),
+                  updatedAt: DateTime.makeUnsafe(Date.UTC(2026, 10, 8, 16, 52, 30)),
+                  input: { message: sent },
+                  output: { structuredContent: { sentMessage: sent } },
                 },
               ],
             } as unknown as OrchestrationV2ThreadProjection),
@@ -707,7 +789,7 @@ it.effect(
   },
 );
 
-it.effect("refuses picture spoilers and flags a clean teaching picture", () => {
+const pictureSpoilerTest = (tagged = false) => {
   const shell = {
     ...McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-picture-test")),
     tags: ["lesson"],
@@ -777,7 +859,7 @@ it.effect("refuses picture spoilers and flags a clean teaching picture", () => {
                   : attachmentId.startsWith("canvas-")
                     ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
                     : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
-                      "<p>The split is 20 N along the slope.</p>",
+                      "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
           ),
         preview: () => Effect.die("unused"),
       } as never),
@@ -820,6 +902,44 @@ it.effect("refuses picture spoilers and flags a clean teaching picture", () => {
   };
   return Effect.gen(function* () {
     const toolkit = yield* QuizToolkit;
+    if (tagged) {
+      turnItems = [answeredPicture];
+      const spoiled = yield* toolkit
+        .handle("question_card", {
+          terms: card.terms,
+          reply: card.reply,
+          source: card.source,
+          question: "Which way does friction point? ___",
+          blanks: [{ answers: ["Down the slope"] }],
+        })
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(spoiled.at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("earlier picture shows"),
+      });
+      for (const unread of [
+        { ...answeredPicture, status: "running", input: { forCard: "card-before" }, output: null },
+        {
+          ...answeredPicture,
+          output: {
+            htmlRender: { ...answeredPicture.output.htmlRender, attachmentId: "canvas-0-html" },
+          },
+        },
+      ]) {
+        for (const others of [[], [{ ...picture, status: "running", output: null }]]) {
+          turnItems = others;
+          const before = yield* toolkit
+            .handle("question_card", card)
+            .pipe(Stream.unwrap, Stream.runCollect);
+          turnItems = [...others, unread];
+          const after = yield* toolkit
+            .handle("question_card", card)
+            .pipe(Stream.unwrap, Stream.runCollect);
+          expect(after.at(-1)?.result).toEqual(before.at(-1)?.result);
+        }
+      }
+      return;
+    }
     const refused = yield* toolkit
       .handle("question_card", card)
       .pipe(Stream.unwrap, Stream.runCollect);
@@ -864,7 +984,10 @@ it.effect("refuses picture spoilers and flags a clean teaching picture", () => {
     const owedResult = yield* toolkit
       .handle("question_card", card)
       .pipe(Stream.unwrap, Stream.runCollect);
-    expect(owedResult.at(-1)?.result).toMatchObject({ questionCard: { picturesChecked: true } });
+    expect(owedResult.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("earlier picture shows"),
+    });
     // Pictures this check can't read leave the card unflagged, so clients keep them hidden.
     for (const unread of [
       { ...picture, status: "running", output: null },
@@ -881,4 +1004,216 @@ it.effect("refuses picture spoilers and flags a clean teaching picture", () => {
       expect(result.at(-1)?.result).toHaveProperty("questionCard");
     }
   }).pipe(Effect.provide(provide()));
+};
+
+it.effect("refuses picture spoilers and flags a clean teaching picture", () =>
+  pictureSpoilerTest(),
+);
+
+// Walk r17 cw2: a feedback picture drawn after the answer gave the next free-text card away.
+it.effect.each([
+  { status: "completed", input: {}, refused: true },
+  // A render that failed never reached the learner.
+  {
+    status: "failed",
+    input: { html: "<p>Regrade or re-run the failed check now.</p>" },
+    refused: false,
+  },
+] as const)(
+  "checks free-text cards against pictures from every run since the answer ($status)",
+  ({ status, input, refused }) => {
+    const earlierRun = RunId.make("run:answer");
+    const shell = {
+      ...McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-picture-earlier")),
+      activeRunId: RunId.make("run:nudge"),
+      tags: ["lesson"],
+    };
+    const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+    const messages = [
+      { ...at(26, "user", "It passed.\n\n(card card-1)"), runId: earlierRun },
+      {
+        ...at(40, "user", "Ask a card."),
+        runId: shell.activeRunId,
+        createdBy: "agent",
+        creationSource: "server",
+      },
+    ];
+    const picture = {
+      type: "dynamic_tool",
+      id: TurnItemId.make("picture-earlier"),
+      threadId: shell.id,
+      runId: earlierRun,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 1,
+      status,
+      title: null,
+      startedAt: null,
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
+      toolName: "html_render",
+      input,
+      output: { htmlRender: { attachmentId: "earlier-picture", title: "Feedback", height: 200 } },
+    };
+    const card = {
+      terms: [],
+      verdict: "Right: the check passed.",
+      reply: "x".repeat(250),
+      source: "",
+      question: "Explain the result.",
+      keyPoints: ["Regrade or re-run the failed check now."],
+    };
+    return Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      const { keyPoints: _, ...withoutKeyPoints } = card;
+      const unkeyed = yield* toolkit
+        .handle("question_card", withoutKeyPoints)
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(unkeyed.at(-1)?.result).toMatchObject({
+        message: expect.stringMatching(/keyPoints/u),
+      });
+      const result = yield* toolkit
+        .handle("question_card", card)
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(result.at(-1)?.result).toMatchObject(
+        refused
+          ? { message: expect.stringMatching(/earlier picture shows its answer/u) }
+          : { questionCard: { question: card.question } },
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+          Layer.succeed(McpInvocationContext.McpInvocationContext, {
+            environmentId: EnvironmentId.make("quiz-picture-earlier-env"),
+            requestNamespace: "quiz-picture-earlier",
+            thread: {
+              threadId: shell.id,
+              providerSessionId: "session",
+              providerInstanceId: ProviderInstanceId.make("codex"),
+            },
+            client: undefined,
+            capabilities: new Set(["orchestration" as const]),
+            issuedAt: 0,
+          }),
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getTurnItem: () => Effect.succeed({ item: null as never }),
+            getThreadShell: () => Effect.succeed(shell),
+            getProjectThreadRecords: (_input, _fields, filter) =>
+              Effect.succeed({
+                ...projection,
+                messages,
+                turnItems:
+                  filter?.turnItemRunIds === undefined || filter.turnItemRunIds.includes(earlierRun)
+                    ? [picture]
+                    : [],
+              } as never),
+          }),
+          Layer.succeed(HtmlRender.HtmlRender, {
+            readPublished: () => Effect.succeed("<p>Regrade or re-run the failed check now.</p>"),
+          } as never),
+        ),
+      ),
+    );
+  },
+);
+it.effect(
+  "a picture tagged for the answered card that shows the new card's answer refuses it",
+  () => pictureSpoilerTest(true),
+);
+
+it.effect("a just-answered quiz card's explanation counts as shown text", () => {
+  const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-feedback-test"));
+  const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+  let explanation = "The box is moving up the slope, so friction points down the slope.";
+  let wrongIdea = "Confuses the direction of motion with the direction of friction.";
+  const ask = (reply = "x".repeat(250)) =>
+    Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      return yield* toolkit
+        .handle("question_card", {
+          terms: [],
+          reply,
+          source: "",
+          verdict: "Right.",
+          question: "Which direction does friction point? ___",
+          blanks: [{ answers: ["Down the slope"] }],
+        })
+        .pipe(Stream.unwrap, Stream.runCollect);
+    }).pipe(Effect.forkChild);
+  return Effect.gen(function* () {
+    const copied = yield* ask();
+    yield* TestClock.adjust("1 second");
+    expect((yield* Fiber.join(copied)).at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("answer is stated"),
+    });
+    explanation = "Friction opposes sliding.";
+    wrongIdea = "Misses that the friction arrow points down the slope.";
+    const wrongOptionFeedback = yield* ask();
+    yield* TestClock.adjust("1 second");
+    expect((yield* Fiber.join(wrongOptionFeedback)).at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("answer is stated"),
+    });
+    wrongIdea = "x".repeat(300);
+    const short = yield* ask("New case.");
+    yield* TestClock.adjust("1 second");
+    expect((yield* Fiber.join(short)).at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("The learner sees only"),
+    });
+    const clean = yield* ask();
+    expect((yield* Fiber.join(clean)).at(-1)?.result).toHaveProperty("questionCard");
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-handler-environment"),
+          requestNamespace: "quiz-handler-provider-session",
+          thread: {
+            threadId: shell.id,
+            providerSessionId: "quiz-handler-provider-session",
+            providerInstanceId: ProviderInstanceId.make("codex"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed(shell),
+          getProjectThreadRecords: () =>
+            Effect.succeed({
+              ...projection,
+              messages: [at(26, "user", 'Quiz answer: "Down", right.\n\n(card card-2)')],
+            } as unknown as OrchestrationV2ThreadProjection),
+          getTurnItem: () =>
+            Effect.succeed({
+              item: {
+                type: "dynamic_tool",
+                toolName: "quiz_card",
+                status: "completed",
+                input: {},
+                output: {
+                  quizCard: {
+                    question: "Which direction?",
+                    answer: "Down",
+                    explanation,
+                    level: "apply",
+                    wrongOptions: [
+                      { option: "Up", wrongIdea },
+                      { option: "Into the ramp", wrongIdea: "Confuses the two axes." },
+                    ],
+                  },
+                },
+              } as never,
+            }),
+        }),
+      ),
+    ),
+  );
 });

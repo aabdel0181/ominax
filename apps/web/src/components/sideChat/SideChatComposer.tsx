@@ -6,11 +6,16 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
+import {
+  resolveActiveThreadRun,
+  threadCanSteer,
+  threadSupportsProviderHandoff,
+} from "@t3tools/client-runtime/state/thread-workflows";
 import {
   type AssistantCitation,
   AuthOrchestrationOperateScope,
   type OrchestrationV2SideChatOpening,
+  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   type ScopedThreadRef,
   type ServerProviderSkill,
 } from "@t3tools/contracts";
@@ -37,8 +42,10 @@ import { useComposerAttachmentIntake } from "../chat/useComposerAttachmentIntake
 import { ComposerAttachmentMediaRow } from "../chat/ComposerAttachmentStrip";
 import {
   classifyComposerAttachmentFile,
+  readComposerImageBytes,
   shouldHandleComposerAttachmentPaste,
 } from "../chat/composerAttachmentFiles";
+import { prepareImageForAttachment } from "../../lib/imageCompression";
 import { prepareTurnAttachments, restoreComposerDraft } from "../chat/chatViewSend";
 import { optimisticMessageAttachments, snapshotComposerSend } from "../ChatView.logic";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
@@ -199,6 +206,26 @@ export function SideChatComposer(props: {
     startUploads(images.filter((image) => ids.includes(image.id)));
     return ids;
   };
+  const saveImageEdit = async (imageId: string, file: File) => {
+    const prepared = await prepareImageForAttachment(
+      file,
+      PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
+    ).catch(() => null);
+    if (!prepared?.ok) return null;
+    await readComposerImageBytes(prepared.file);
+    // The edited bytes replace the old ones under the same id, so its finished upload is stale.
+    releaseAttachmentUpload(imageId);
+    if (!useComposerDraftStore.getState().replaceImageFile(sideChatRef, imageId, prepared.file)) {
+      return null;
+    }
+    const stored = useComposerDraftStore
+      .getState()
+      .getComposerDraft(sideChatRef)
+      ?.images.find((image) => image.id === imageId);
+    if (!stored) return null;
+    startUploads([stored]);
+    return { src: stored.previewUrl, file: stored.file };
+  };
   const removeComposerImageFromDraft = (imageId: string) => {
     releaseAttachmentUpload(imageId);
     useComposerDraftStore.getState().removeImage(sideChatRef, imageId);
@@ -289,6 +316,14 @@ export function SideChatComposer(props: {
     props.onPendingUserInputCustomAnswerChange?.(next, nextCursor);
     setCaret({ key: caretKey, cursor: nextCursor });
   };
+  // Once Stop reaches the run the server refuses a steer, so a send queues as in the lesson.
+  const canSteer =
+    props.pendingApprovalCount === 0 &&
+    threadCanSteer(props.projection ?? null, {
+      compactCommandIsActive: false,
+      compactionRunning: false,
+      activeRunId: props.projection ? resolveActiveThreadRun(props.projection)?.id : null,
+    });
   const planSend = (input: { readonly sendInFlight: boolean; readonly prompt: string }) =>
     planSideChatSend({
       canOperate,
@@ -337,7 +372,7 @@ export function SideChatComposer(props: {
           running: turnRunning,
           alternateModifier,
           activeTurnDefault: followUpBehavior,
-          canSteer: props.pendingApprovalCount === 0,
+          canSteer,
         });
 
     sendInFlight.current = true;
@@ -509,7 +544,7 @@ export function SideChatComposer(props: {
     running: turnRunning,
     alternateModifier: false,
     activeTurnDefault: followUpBehavior,
-    canSteer: props.pendingApprovalCount === 0,
+    canSteer,
   });
   const sendTip = showStop
     ? "Stop"
@@ -519,7 +554,7 @@ export function SideChatComposer(props: {
         (plan._tag === "Invalid"
           ? plan.message
           : turnRunning
-            ? props.pendingApprovalCount > 0
+            ? !canSteer
               ? "Queue message"
               : `Click to ${followUpBehavior}, ${isMacPlatform(navigator.platform) ? "⌘" : "Ctrl"}-click to ${alternateComposerDispatchAction(followUpBehavior)}`
             : "Send"));
@@ -562,6 +597,7 @@ export function SideChatComposer(props: {
             attachmentDraftTarget={sideChatRef}
             canOperateThread={canOperate}
             onExpandImage={props.onExpandImage}
+            onSaveImageEdit={saveImageEdit}
             onFileOpen={() => {}}
             onRemoveImage={intake.removeComposerImage}
             onRemoveFile={() => {}}

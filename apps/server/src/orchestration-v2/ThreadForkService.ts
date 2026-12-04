@@ -72,8 +72,9 @@ function planForkTargetThread(input: {
     t3CodeCopiedAt: _t3CodeCopiedAt,
     // The remote parent delegated the source thread, not its forks.
     delegatedFrom: _delegatedFrom,
-    // Nor is a fork a step of the run its source was one of.
+    // Nor is a fork a step of the run its source was one of, or part of its move.
     workflowRun: _workflowRun,
+    handoff: _handoff,
     ...sourceThread
   } = input.sourceThread;
   return {
@@ -141,7 +142,6 @@ export function planSideChatThread(input: {
     branchPullRequest: _branchPullRequest,
     rollbackRequestId: _rollbackRequestId,
     rollbackFailure: _rollbackFailure,
-    handoff: _handoff,
     ...thread
   } = planForkTargetThread({
     sourceThread: input.anchorThread,

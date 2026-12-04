@@ -13,12 +13,12 @@ import * as ThreadManagementService from "../../../orchestration-v2/ThreadManage
 const verdict = Schema.optional(
   Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(600)).annotate({
     description:
-      "Your verdict on the card the learner just answered (right or wrong, and why, in a line or two), shown first above this card. Required when their last message answered a card and you have not already given the verdict as visible text this turn; leave it out otherwise. It does not count as this card's teaching.",
+      "Your verdict on the card the learner just answered (why, in a line or two; right or wrong only for open answers), shown first above this card. Required when their last message answered a card and you have not given it as visible text this turn; else leave it out. It does not count as this card's teaching.",
   }),
 );
 const reply = Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(2000)).annotate({
   description:
-    'Your words to the learner, shown as your message text just above the card; they never see your thinking. A short reply is refused unless purpose is set. When a picture is owed, give the verdict in visible text first; keep this card\'s reply for its new teaching. Otherwise, the reply must teach the idea this card tests, why it holds and the facts it needs (numbers, definitions), written out here, never just a pointer to a table or text above, and the card must need a step that teaching doesn\'t do; a number card\'s reply never restates a formula or steps the learner has already seen. Point back ("defined above", "recall") only to words already in your visible messages; anything only in your thinking or tool output is new to the learner, so write it out and define its terms here. When purpose is set, the reply may be one short framing sentence.',
+    "Your words to the learner, shown as your message text just above the card; they never see your thinking. A short reply is refused unless purpose is set. When a picture is owed, give the verdict in visible text first; keep this card's reply for its new teaching. Otherwise, the reply must teach the idea this card tests, why it holds and the facts it needs (numbers, definitions), written out here, never just a pointer to a table or text above, and the card must need a step that teaching doesn't do; if this lesson already taught the idea, give only the new case's facts. Neither a number card's reply nor your text above it, feedback included, restates a formula or steps the learner has already seen: explain why in words; for a wrong answer, name the slip (like adding instead of multiplying) without restating the rule. Point back (\"defined above\", \"recall\") only to words already in your visible messages; anything only in your thinking or tool output is new to the learner, so write it out and define its terms here. When purpose is set, the reply may be one short framing sentence.",
 });
 const source = Schema.String.pipe(Schema.check(Schema.isMaxLength(500))).annotate({
   description:
@@ -116,6 +116,14 @@ export const QuestionCardInput = Schema.Struct({
       description:
         "Set whenever the answer is a number (a calculation, count or measured value): the app gives a number input with the unit beside it and marks it right within tolerance, an absolute amount in the answer's unit; when the key uses rounded values (sin 37° ≈ 0.6), make tolerance cover answers worked with exact ones.",
     }),
+  ),
+  keyPoints: Schema.optional(
+    Schema.Array(Schema.String.pipe(Schema.check(Schema.isMaxLength(200))))
+      .check(Schema.isMinLength(1), Schema.isMaxLength(3))
+      .annotate({
+        description:
+          "For a free-text card, the 1–3 plain sentences a right answer must make; hidden from the learner. Required unless this is the opening check.",
+      }),
   ),
 });
 

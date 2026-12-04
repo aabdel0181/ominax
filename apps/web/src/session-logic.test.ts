@@ -1,4 +1,6 @@
 import {
+  ContextHandoffId,
+  SIDE_CHAT_SUMMARY_HANDOFF_TITLE,
   MessageId,
   RuntimeRequestId,
   CheckpointId,
@@ -1069,6 +1071,47 @@ describe("V2 session presentation", () => {
     }
   });
 
+  it("labels a failed file change row as unable to change the file", () => {
+    const now = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
+    const threadId = ThreadId.make("thread-failed-file-change");
+    const runId = RunId.make("run-failed-file-change");
+    const item = {
+      id: TurnItemId.make("item-failed-file-change"),
+      threadId,
+      runId,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 0,
+      status: "failed" as const,
+      // ACP adapters title every edit this way.
+      title: "Changed files",
+      startedAt: now,
+      completedAt: now,
+      updatedAt: now,
+      type: "file_change" as const,
+      fileName: "src/failed.ts",
+    } satisfies OrchestrationV2TurnItem;
+
+    const [entry] = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [
+        {
+          position: 0,
+          visibility: "local",
+          sourceThreadId: threadId,
+          sourceItemId: item.id,
+          item,
+        },
+      ],
+      optimisticMessages: [],
+    });
+
+    expect(entry?.kind).toBe("work");
+    if (entry?.kind === "work") expect(entry.entry.label).toBe("Couldn't change src/failed.ts");
+  });
+
   it("resolves attempt identity through V2 execution nodes", () => {
     const now = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
     const threadId = ThreadId.make("thread-attempts");
@@ -1390,6 +1433,30 @@ describe("native provider presentation in the v2 timeline", () => {
       supportsConversationRollback: false,
     });
     expect(rows.map((row) => row.kind)).toEqual(["message"]);
+  });
+
+  it("removes a cancelled side-chat handoff from the feed", () => {
+    const item: OrchestrationV2TurnItem = {
+      ...base,
+      type: "handoff",
+      title: SIDE_CHAT_SUMMARY_HANDOFF_TITLE,
+      contextHandoffId: ContextHandoffId.make("late-summary"),
+      fromProviderThreadIds: [],
+      toProviderThreadId: ProviderThreadId.make("provider-thread"),
+      fromProviderInstanceIds: [],
+      toProviderInstanceId: ProviderInstanceId.make("codex"),
+      fromModelSelections: [],
+      toModel: "gpt-5.4",
+      strategy: "manual_context",
+    };
+    const input = { visibleTurnItems: [visible(item)], optimisticMessages: [] };
+    const previous = deriveTimelineEntriesFromVisibleTurnItemsWithState(input);
+    expect(previous.entries).toHaveLength(1);
+    const cancelled = { ...input, visibleTurnItems: [visible({ ...item, status: "cancelled" })] };
+    expect(deriveTimelineEntriesFromVisibleTurnItems(cancelled)).toEqual([]);
+    expect(deriveTimelineEntriesFromVisibleTurnItemsWithState(cancelled, previous).entries).toEqual(
+      [],
+    );
   });
 
   it("removes a withdrawn streaming reply without leaving an empty message", () => {

@@ -12,6 +12,9 @@ const POINTS_BACK =
 
 export function cardReplyProblem(input: {
   readonly reply: string;
+  readonly source?: string;
+  /** The just-answered quiz card's revealed explanation and wrong ideas: checked for copies only. */
+  readonly answeredFeedback?: string;
   readonly purpose?: CardPurpose | undefined;
   readonly shownBefore: number;
   readonly shownText?: string;
@@ -19,6 +22,7 @@ export function cardReplyProblem(input: {
   /** The lesson's visible text before the learner's last message. */
   readonly earlierText?: string;
   readonly answeredCard?: boolean;
+  readonly cardGraded?: boolean;
   readonly visibleSinceAnswer?: boolean;
   readonly verdict?: string | undefined;
   readonly previousText?: string | undefined;
@@ -28,10 +32,16 @@ export function cardReplyProblem(input: {
   readonly quiz?: { readonly question: string; readonly wrongOptions: ReadonlyArray<string> };
   /** A blank card's accepted answers: checked at any length, unlike short quiz options. */
   readonly blankAnswers?: ReadonlyArray<string>;
+  /** Hidden grading points for an open-text card. */
+  readonly keyPoints?: ReadonlyArray<string>;
+  /** An open-text question card, with no structured answer. */
+  readonly freeTextCard?: boolean;
   /** The learner's last message answered an explain-back card and nothing was saved since. */
   readonly checksExplainBack?: boolean;
 }): string | undefined {
   if (input.answeredCard && !input.visibleSinceAnswer && !input.verdict?.trim()) {
+    if (input.cardGraded)
+      return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating that judgement, then call the card again.";
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
   }
   if (input.unknownNumber !== undefined) {
@@ -49,27 +59,34 @@ export function cardReplyProblem(input: {
   if (input.purpose === undefined && input.shownBefore === 0 && POINTS_BACK.test(input.reply))
     return "Your reply points back to something, but nothing has been taught visibly since the learner's last message, and they never see your thinking or tool output. Write those facts out in reply, defining each term, then call the card again.";
   const answers = input.answers ?? [];
-  if (input.checksExplainBack && input.purpose === undefined && answers.length === 0)
-    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it. Make the check one the app can verify isn't copied: a quiz_card, or a question_card with number or blanks, on a new case whose answer isn't in your verdict, reply or text above.";
   const lead = `${input.verdict ?? ""}\n${input.reply}`;
-  const shown = `${lead}\n${input.shownText ?? ""}`;
+  const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
+  if (input.checksExplainBack && input.freeTextCard)
+    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it. Make the check one the app can verify isn't copied: a quiz_card, or a question_card with number or blanks, on a new case whose answer isn't in your verdict, reply or text above.";
   // A number may come from the message before the learner's answer; a named idea only from this turn.
-  const answerAppears = answers.some((answer) => {
-    const number = answer.trim().replace(/[−–]/gu, "-");
-    if (/^-?\d{1,2}$/u.test(number))
-      return new RegExp(
-        // A result: "= 2" after a computation, or "exactly 0"; not a given ($m = 2$) or 2t.
-        `(?:[\\d)}][\\s*_$]*(?:=|≈|\\\\approx\\b)|\\b(?:exactly|equals|equal to)\\b)[\\s*_$]*${number}(?![\\d\\p{L}]|[.,]\\d)`,
-        "iu",
-      ).test(shown.replace(/[−–]/gu, "-"));
-    return /\d/u.test(answer)
-      ? statesAnswer(`${shown}\n${input.previousText ?? ""}`, answer)
+  const answerAppears = answers.some((answer) =>
+    /\d/u.test(answer)
+      ? numericAnswerAppears(shown, input.previousText, answer)
       : (answer.trim().split(/\s+/u).length >= 3 || input.blankAnswers?.includes(answer)) &&
-          statesAnswer(shown, answer);
-  });
+        statesAnswer(shown, answer),
+  );
   if (answerAppears || answers.some((answer) => answerIsRestated(shown, answer)))
-    return "The answer is stated just above; pose a new case that needs one more step.";
+    return input.purpose === "explain-back"
+      ? "What this explain-back asks for is already on screen above it. Ask for it on a fresh screen (a later turn), or check one new case first."
+      : "The answer is stated just above; pose a new case that needs one more step.";
   if (input.quiz !== undefined && answers[0] !== undefined) {
+    const pair = (option: string) => {
+      const parts = option.split(/;|, (?=\p{L})/u);
+      return parts.length === 2 && parts.every((part) => /\d/u.test(part));
+    };
+    if (
+      pair(answers[0]) &&
+      input.quiz.wrongOptions.some(pair) &&
+      [...answers[0].matchAll(/-?(?:\d+(?:\.\d*)?|\.\d+)/gu)].every(([number]) =>
+        numericAnswerAppears(shown, input.previousText, number),
+      )
+    )
+      return "This quiz only asks which case gets which outcome, and the text above states each outcome. Ask about one case whose outcome needs a step the text doesn't do.";
     if (leadPicksOption(shown, input.quiz.question, answers[0], input.quiz.wrongOptions))
       return "The text right above this card points to its right option and to none of the others, so it can be picked by matching words. Teach the idea without pointing at one option, or ask a case that needs a step the text doesn't do.";
   }
@@ -80,9 +97,31 @@ export function cardReplyProblem(input: {
     );
     if (generalEquations(input.reply).some((equation) => shownEquations.has(equation)))
       return "This number card's reply restates a formula the learner has already seen, so the card is plug-in arithmetic. Leave the formula where you taught it, ask a case that needs a step it doesn't give (combine it with an earlier idea, or run it backwards), and give only the new case's facts in reply.";
+    const earlierEquations = new Set(generalEquations(input.earlierText ?? ""));
+    if (
+      generalEquations(`${input.verdict ?? ""}\n${input.shownText ?? ""}`).some((equation) =>
+        earlierEquations.has(equation),
+      )
+    )
+      return "The learner has the formula restated right above, so a number card now is plug-in arithmetic. This turn, check the idea with a quiz_card on when or why it applies (or a question_card with blanks), without restating it. Next time, don't restate formulas already taught.";
   }
   if (input.shownBefore + input.reply.trim().length >= MIN_CARD_REPLY_CHARS) return undefined;
-  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : "Give any verdict as visible text before the card."} Then teach the idea this card tests, why it holds and the facts it needs, in visible text or in reply, and call the card again on a case that needs a step your teaching doesn't do. If this card is the opening check or an explain-back request, set purpose instead.`;
+  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : input.cardGraded ? "The card already shows right or wrong; explain why without repeating that judgement." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If this lesson already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it wasn't taught, teach it and why it holds without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
+}
+
+function numericAnswerAppears(
+  shown: string,
+  previousText: string | undefined,
+  answer: string,
+): boolean {
+  const number = answer.trim().replace(/[−–]/gu, "-");
+  if (/^-?\d{1,2}$/u.test(number))
+    return new RegExp(
+      // A result: "= 2" after a computation, or "exactly 0"; not a given ($m = 2$) or 2t.
+      `(?:[\\d)}][\\s*_$]*(?:=|≈|\\\\approx\\b)|\\b(?:exactly|equals|equal to)\\b)[\\s*_$]*${number}(?![\\d\\p{L}]|[.,]\\d)`,
+      "iu",
+    ).test(shown.replace(/[−–]/gu, "-"));
+  return statesAnswer(`${shown}\n${previousText ?? ""}`, answer);
 }
 
 // Subscripts and commands dropped, to tell a rule ($f = \mu F_N$) from a value ($R_1 = 10$).
@@ -114,7 +153,7 @@ function generalEquations(text: string): ReadonlyArray<string> {
 }
 
 // A rule the reply already wrote out, restated as the card's answer (r13 cw2).
-function answerIsRestated(text: string, answer: string): boolean {
+export function answerIsRestated(text: string, answer: string): boolean {
   const wanted = new Set(coverageTokens(answer));
   if (wanted.size < 4) return false;
   return text.split(/(?<=[.!?])\s+|\n{2,}/u).some((sentence) => {
@@ -203,11 +242,24 @@ export function hasUnrenderedPictureMath(html: string): boolean {
   );
 }
 
+// Markdown emphasis marks at word edges; `v_0`, `F_N` and `2*15` keep theirs.
+const withoutEmphasis = (text: string) =>
+  text.replace(/(?<![\p{L}\p{N}])[*_]+|[*_]+(?![\p{L}\p{N}])/gu, "");
+
+/** The visible text of an HTML page: scripts, styles and tags dropped, spaces collapsed. */
+export const stripHtmlText = (html: string) =>
+  html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
+    .replace(/<[^>]*>/gu, " ")
+    .replace(/&nbsp;|&#160;/giu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+
 /** Whether `text` (HTML markup, scripts and styles ignored) states `answer` as a whole word or number. */
 export function statesAnswer(text: string, answer: string): boolean {
-  const wanted = collapse(answer).replace(/[−–]/gu, "-");
+  const wanted = collapse(withoutEmphasis(answer)).replace(/[−–]/gu, "-");
   if (wanted.length < 3) return false;
-  const plain = text
+  const plain = withoutEmphasis(text)
     .replace(/[−–]/gu, "-")
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
     .replace(/<[^>]*>/gu, " ")
@@ -252,6 +304,8 @@ export interface QuestionCard {
   readonly question: string;
   readonly blanks?: ReadonlyArray<{ readonly answers: ReadonlyArray<string> }>;
   readonly number?: { readonly answer: number; readonly tolerance: number; readonly unit?: string };
+  /** Hidden grading points for an open-text card; never rendered to the learner. */
+  readonly keyPoints?: ReadonlyArray<string>;
   readonly picturesChecked?: true;
 }
 
@@ -281,6 +335,8 @@ const MAX_CARD_BYTES = 7_000;
 const MAX_BLANKS = 6;
 const MAX_BLANK_ANSWERS = 4;
 const MAX_BLANK_ANSWER = 100;
+const MAX_KEY_POINTS = 3;
+const MAX_KEY_POINT = 200;
 const MAX_NUMBER_UNIT = 40;
 const LEVELS = new Set<QuizLevel>(["remember", "understand", "apply", "analyse"]);
 
@@ -337,6 +393,16 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   if (question === undefined || reply === undefined) return undefined;
   const hasBlanks = Object.hasOwn(record, "blanks");
   const hasNumber = Object.hasOwn(record, "number");
+  const points = Array.isArray(record.keyPoints)
+    ? record.keyPoints.map((point) => boundedString(point, MAX_KEY_POINT))
+    : [];
+  const keyPoints =
+    points.length >= 1 &&
+    points.length <= MAX_KEY_POINTS &&
+    points.every((point): point is string => point !== undefined)
+      ? points
+      : undefined;
+  if (record.keyPoints !== undefined && keyPoints === undefined) return undefined;
   if (hasBlanks && hasNumber) return undefined;
   if (hasBlanks) {
     if (
@@ -362,8 +428,11 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
     if ((question.match(/_{3,}/g) ?? []).length !== blanks.length) return undefined;
     const card = {
       ...reply,
-      question,
+      question: question.replace(/(?<!\\)\$([^$]+)\$/gu, (span, tex: string) =>
+        /[\\^_{=]/u.test(tex) && !/_{3,}/u.test(tex) ? `$${tex.trim()}$` : span,
+      ),
       blanks,
+      ...(keyPoints === undefined ? {} : { keyPoints }),
       ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
     };
     return fitsCardBytes(card) ? card : undefined;
@@ -392,6 +461,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
       ...reply,
       question,
       number: { answer: number.answer, tolerance: number.tolerance, ...(unit ? { unit } : {}) },
+      ...(keyPoints === undefined ? {} : { keyPoints }),
       ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
     };
     return fitsCardBytes(card) ? card : undefined;
@@ -399,6 +469,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   const card = {
     ...reply,
     question,
+    ...(keyPoints === undefined ? {} : { keyPoints }),
     ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
   };
   return fitsCardBytes(card) ? card : undefined;
@@ -442,8 +513,8 @@ export function numberAnswerRight(number: NonNullable<QuestionCard["number"]>, i
 }
 
 export function numberAnswerExpected(number: NonNullable<QuestionCard["number"]>) {
-  const tolerance = number.tolerance === 0 ? "" : ` ± ${number.tolerance}`;
-  return `${number.answer}${tolerance}${number.unit ? ` ${number.unit}` : ""}`;
+  const tolerance = number.tolerance === 0 ? "" : ` (within ${number.tolerance})`;
+  return `${number.answer}${number.unit ? ` ${number.unit}` : ""}${tolerance}`;
 }
 
 export function readQuizCard(value: unknown): QuizCard | undefined {
@@ -660,8 +731,43 @@ export function cardAnswerMessage(text: string, cardId: string) {
 // The shown order is for the tutor; the learner's own message hides it.
 const SHOWN_OPTIONS = / Options as shown: \d+\. ".*?"(?:; \d+\. ".*?")*\./su;
 
-export function withoutShownOptions(text: string) {
+function withoutShownOptions(text: string) {
   return text.replace(SHOWN_OPTIONS, "");
+}
+
+export function cardAnswerDisplayText(text: string) {
+  const shown = withoutShownOptions(withoutCardAnswerTag(text));
+  // Only a card's own answer carries its tag; a typed look-alike keeps its words.
+  if (shown === withoutShownOptions(text)) return shown;
+  if (shown.startsWith("Blanks answer: ")) {
+    const thinkingAt = shown.indexOf(" My thinking:");
+    const answer = thinkingAt === -1 ? shown : shown.slice(0, thinkingAt);
+    const thinking = thinkingAt === -1 ? "" : shown.slice(thinkingAt);
+    return answer.replace(/(\d+\. ".*?"), (right|wrong)(?=; \d+\. "|\.)/g, "$1") + thinking;
+  }
+  return shown.replace(/^((?:Quiz|Number) answer: ".*?"), (right|wrong)\./s, "$1.");
+}
+
+// The card shows its own grade, so the tutor's reply gives only the why (APP-173).
+// One lazy scan, no repeated group: a typed "Blanks answer: …" must not backtrack.
+const CARD_GRADE =
+  /^(?:(?:Quiz|Number) answer: ".*?", (?:right|wrong)\.|Blanks answer: \d+\. [^\n]*?, (?:right|wrong)\.)/su;
+
+/** The card itself shows this answer's grade: a quiz pick, number or blanks, not "I don't know" or a skip. */
+export function cardAnswerGraded(text: string) {
+  const answer = parseCardAnswer(text);
+  return (
+    answer?.kind === "blanks" ||
+    (answer !== undefined && "grade" in answer && answer.grade !== "unknown")
+  );
+}
+
+export function withCardGradeNote(text: string) {
+  if (withoutCardAnswerTag(text) === text) return text;
+  return text.replace(
+    CARD_GRADE,
+    "$& The card already shows the learner this grade; don't restate it.",
+  );
 }
 
 export function withoutCardAnswerTag(text: string) {
@@ -752,6 +858,7 @@ export function lessonCardAnswers(card: LessonCard): ReadonlyArray<string> {
           ...(card.number.unit ? [`${card.number.answer} ${card.number.unit}`] : []),
         ]),
     ...(card.blanks ?? []).flatMap((blank) => blank.answers),
+    ...("keyPoints" in card ? (card.keyPoints ?? []) : []),
   ];
 }
 
@@ -766,19 +873,36 @@ const wordLike = (term: string) =>
   /^[\p{Script=Latin}\p{N}]/u.test(term) && /[\p{Script=Latin}\p{N}]$/u.test(term);
 // Plurals share a stem (logits, logit). Symbols match after kΩ's k or 10's 0, never inside μF.
 const termAt = (term: string) => {
+  if (term === "<" || term === ">")
+    return `(?<=[\\p{L}\\p{N}_)}][ \\t]+)${term}(?=[ \\t]+[-+−]?[\\p{L}\\p{N}_(])`;
+  if (term === "°") return "°(?![CFK])";
+  if (term === "exp") return "(?<![\\p{L}\\p{N}_./\\\\-])exp(?=\\s*(?:\\\\left\\s*)?[({])";
   const stem = term.replace(/(?<=\p{L}{3})(?<![siu])s$/u, "");
   const escaped = stem.replace(/[\\^$.*+?()[\]{}|/]/gu, "\\$&");
   return wordLike(stem)
     ? `(?<![\\p{L}\\p{N}_./\\\\-])${escaped}(?:e?s)?(?![\\p{L}\\p{N}_/-])`
     : `${escaped}${/\p{L}$/u.test(stem) ? "(?!\\p{L})" : ""}`;
 };
-const definedAt = (at: string, flags: string) =>
-  new RegExp(
-    `${at}(?:\\s+\\p{L}+)?${MARKS}\\s*(?:\\((?!\\d)[^)\\n]{0,200}\\)|(?:is|are)\\s+(?:an?|the|one|how|what|when|where|any|each|every)\\s|means\\s|refers?\\s+to\\s|[:\\u2013\\u2014]\\s|,\\s+(?:an?|the|which|meaning|i\\.e\\.)\\s(?!(?:and|or)\\s))` +
-      `|\\(\\s*(?:the|an?|its|called)?\\s*${MARKS}${at}${MARKS}\\s*\\)` +
-      `|(?:called|known\\s+as|named)\\s+(?:the\\s+|an?\\s+|its\\s+)?${MARKS}${at}`,
-    flags,
+const definedAt = (at: string, flags: string, text: string, meaning: string) => {
+  if (
+    new RegExp(
+      `${at}(?:\\s+\\p{L}+)?${MARKS}\\s*(?:(?:is|are)\\s+(?:an?|the|one|how|what|when|where|any|each|every)\\s|means\\s|refers?\\s+to\\s|,\\s+(?:an?|the|which|meaning|i\\.e\\.)\\s(?!(?:and|or)\\s))` +
+        `|\\(\\s*(?:the|an?|its|called)?\\s*${MARKS}${at}${MARKS}\\s*\\)` +
+        `|(?:called|known\\s+as|named)\\s+(?:the\\s+|an?\\s+|its\\s+)?${MARKS}${at}`,
+      flags,
+    ).test(text)
+  )
+    return true;
+  const wanted = stems(meaning);
+  const labels = new RegExp(
+    // exp(x): … defines exp; the short argument sits between the term and its colon.
+    `${at}(?:\\([^)\\n]{0,20}\\)${MARKS}(?=\\s*[:\\u2013\\u2014]))?(?:\\s+\\p{L}+)?${MARKS}\\s*(?:\\(([^)\\n]{0,200})\\)|[:\\u2013\\u2014]\\s*([^.!?\\n]{0,200}))`,
+    `g${flags}`,
   );
+  return [...text.matchAll(labels)].some((match) =>
+    [...stems(match[1] ?? match[2] ?? "")].some((stem) => wanted.has(stem)),
+  );
+};
 
 const TEX_CHARACTERS: Record<string, string> = {
   alpha: "α",
@@ -800,10 +924,13 @@ const TEX_CHARACTERS: Record<string, string> = {
   Omega: "Ω",
   approx: "≈",
   pm: "±",
+  exp: "exp",
 };
-// What the learner reads in rendered TeX: $V_{IH}$ as V_IH, \approx as ≈.
+// What the learner reads in rendered TeX: $V_{IH}$ as V_IH, \approx as ≈, $T<1$ as T < 1.
 const asRead = (text: string) =>
   text
+    .replace(MATH, (math) => math.replace(/\s*([<>])\s*/gu, " $1 "))
+    .replace(/\^(?:\\circ(?![A-Za-z])|\{\\circ\})/gu, "°")
     .replace(
       /\\([A-Za-z]+)(?![A-Za-z])/gu,
       (command, name: string) => TEX_CHARACTERS[name] ?? command,
@@ -812,11 +939,52 @@ const asRead = (text: string) =>
 const MATH = /\$\$[^]*?\$\$|\\\[[^]*?\\\]|\\\([^]*?\\\)|\$[^$\n]+?\$/gu;
 
 // Symbols an empty map leaves unexplained (walk r15), glossed once per lesson.
-const SYMBOL_TERMS: ReadonlyArray<CardTerm> = [
+const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   { term: "≈", meaning: "about equal to" },
   { term: "±", meaning: "plus or minus" },
   { term: "Ω", meaning: "ohms, the unit of electrical resistance; kΩ is a thousand ohms" },
+  { term: "<", meaning: "less than" },
+  { term: ">", meaning: "greater than" },
+  { term: "°", meaning: "degrees, the unit for angles (a full turn is 360°)" },
+  {
+    term: "logarithm",
+    meaning: "the power you raise a base to, to get a number: log₁₀ 1000 = 3 because 10³ = 1000",
+  },
+  {
+    term: "right angle",
+    meaning: "a square corner, exactly 90°",
+    when: /90|°|degree|triangle|perpendicular|corner/iu,
+  },
+  {
+    term: "exp",
+    meaning:
+      "a calculator button: e (about 2.718) raised to the power of the number in brackets; each +1 in that number multiplies the result by about 2.72",
+  },
+  {
+    term: "distribution",
+    meaning: "the full list of chances, one for each possible outcome, adding up to 1",
+    when: /probabilit|chance|likel|softmax|token/iu,
+  },
+  {
+    term: "the update",
+    meaning: "the training step that changes the model's weights",
+    when: /train|rollout|reward|gradient|weight|policy/iu,
+  },
 ];
+
+const SENTENCE_END = /[.;!?\n](?!\d)/gu;
+// The use's sentence and the one before it ("…as probabilities. That makes this distribution…").
+const sentenceAt = (text: string, index: number) => {
+  const ends = [...text.matchAll(SENTENCE_END)].map((end) => end.index);
+  const before = ends.filter((end) => end < index);
+  return text.slice((before.at(-2) ?? -1) + 1, ends.find((end) => end >= index) ?? text.length);
+};
+
+const withoutCodeOrTags = (text: string) =>
+  text.replace(
+    /(`+)[^]*?\1|(~{3,})[^]*?\2|<(?:pre|code)\b[^>]*>[^]*?<\/(?:pre|code)>|<!--[\s\S]*?-->|<\/?[A-Za-z][\w:-]*(?:\s[^<>]*)?>/gu,
+    (span) => span.replace(/[^\n]/g, " "),
+  );
 
 /**
  * Adds a listed term's meaning after its first undefined use in the reply, or on a line below it when
@@ -832,14 +1000,22 @@ export function withTermMeanings(input: {
 }): string {
   const lower = (value: string) => value.trim().toLocaleLowerCase();
   const answers = input.answers.map(lower).filter((answer) => answer.length >= 3);
-  const shown = asRead(`${input.around}\n${input.reply}`);
+  const shown = asRead(withoutCodeOrTags(`${input.around}\n${input.reply}`));
   const symbols = SYMBOL_TERMS.filter(
     (symbol) =>
-      shown.includes(symbol.term) &&
-      !input.terms.some((listed) => listed.term.trim() === symbol.term),
+      // A sense word counts only with its sense's words nearby ("power distribution" is not a probability one).
+      [
+        ...shown.matchAll(new RegExp(termAt(symbol.term), wordLike(symbol.term) ? "giu" : "gu")),
+      ].some(
+        ({ index }) => symbol.when === undefined || symbol.when.test(sentenceAt(shown, index)),
+      ) && !input.terms.some((listed) => lower(listed.term) === lower(symbol.term)),
   );
   const above = asRead(`${input.earlier ?? ""}\n${input.around}`);
+  const replyProse = withoutCodeOrTags(input.reply);
+  const original = `${above}\n${asRead(input.reply)}`;
+  const originalProse = withoutCodeOrTags(original);
   let reply = input.reply;
+  const insertions: Array<{ at: number; text: string }> = [];
   const lines: Array<string> = [];
   for (const { term, meaning } of [...input.terms, ...symbols]) {
     const name = term.trim();
@@ -858,31 +1034,46 @@ export function withTermMeanings(input: {
     const at = `(?:${names.map(termAt).join("|")})`;
     // Greek and symbol names keep their case: Ω is not ω, μ is not the micro sign µ.
     const flags = names.some(wordLike) ? "iu" : "u";
-    const text = `${above}\n${asRead(reply)}`;
-    const use = new RegExp(at, flags).exec(text);
-    // Most of the meaning's words right by the first use: the card already says it another way.
-    const nearby =
-      use === null ? "" : text.slice(Math.max(0, use.index - 100), use.index + use[0].length + 150);
-    const nearbyWithoutTerm = nearby.replace(new RegExp(at, `g${flags}`), " ");
+    const builtIn = symbols.some((symbol) => symbol.term === term);
+    const text = builtIn ? originalProse : original;
+    // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
+    const meaningCoveredNearUse = () =>
+      [...text.matchAll(new RegExp(at, `g${flags}`))].some((match) => {
+        const nearby = text.slice(
+          Math.max(0, match.index - 100),
+          match.index + match[0].length + 150,
+        );
+        return replyCoverage(plain, nearby.replace(new RegExp(at, `g${flags}`), " ")) >= 0.5;
+      });
     if (
-      definedAt(at, flags).test(text) ||
+      definedAt(at, flags, text, plain) ||
+      (builtIn && (text.includes(`${name}: ${plain}.`) || text.includes(`${name} (${plain})`))) ||
       new RegExp(`\\*{1,2}${at}\\*{1,2}`, flags).test(above) ||
-      (!symbols.some((symbol) => symbol.term === term) &&
-        replyCoverage(plain, nearbyWithoutTerm) >= 0.5)
+      (!builtIn && meaningCoveredNearUse())
     )
       continue;
-    const first = new RegExp(`${at}${MARKS}`, flags).exec(reply);
+    const first = new RegExp(`${at}${MARKS}`, flags).exec(builtIn ? replyProse : input.reply);
     const before = first === null ? "" : reply.slice(0, first.index);
     const end = first === null ? 0 : first.index + first[0].length;
     const inCode = before.split("`").length % 2 === 0;
     const inMath = [...reply.matchAll(MATH)].some(
       (math) => end > math.index && end < math.index + math[0].length,
     );
-    if (first === null || inCode || inMath || before.split("(").length > before.split(")").length) {
+    if (
+      first === null ||
+      inCode ||
+      inMath ||
+      before.split("(").length > before.split(")").length ||
+      /^\s*\(/u.test(input.reply.slice(end))
+    ) {
       lines.push(`${name}: ${plain}.`);
       continue;
     }
-    reply = `${reply.slice(0, end)} (${plain})${reply.slice(end)}`;
+    if (insertions.some((insertion) => insertion.at === end)) continue;
+    insertions.push({ at: end, text: ` (${plain})` });
+  }
+  for (const insertion of insertions.sort((left, right) => right.at - left.at)) {
+    reply = `${reply.slice(0, insertion.at)}${insertion.text}${reply.slice(insertion.at)}`;
   }
   return lines.length === 0 ? reply : `${reply}\n\n${lines.join("\n\n")}`;
 }

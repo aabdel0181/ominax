@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { MessageId, RunId, ThreadId } from "@t3tools/contracts";
+import { MessageId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 
 import { lessonCardNudgeCommand, shouldNudgeLessonCard } from "./LessonCardNudge.ts";
 
@@ -17,6 +18,7 @@ const learnerMessage = {
   text: "Teach me this",
   createdBy: "user",
   creationSource: "web",
+  createdAt: DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, 0)),
 } as const;
 const run = {
   id: RunId.make("completed-run"),
@@ -30,6 +32,7 @@ const input = (overrides: Partial<Input> = {}): Input => ({
   completedRun: run,
   runs: [run],
   messages: [learnerMessage],
+  turnItems: [],
   ...overrides,
 });
 
@@ -56,6 +59,74 @@ describe("shouldNudgeLessonCard", () => {
     ).toBe(false);
     expect(shouldNudgeLessonCard(input({ thread: { ...thread, lesson: undefined } }))).toBe(false);
     expect(shouldNudgeLessonCard(input({ runs: [run, { status: "queued" }] }))).toBe(false);
+  });
+
+  // APP-176b: an opening turn posted two cards; answering the newer one left the older one open.
+  it("does not nudge while an older card from the same turn is still open", () => {
+    const at = (seconds: number) => DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, seconds));
+    const card = (id: string, seconds: number) =>
+      ({
+        ...learnerMessage,
+        id: MessageId.make(`${id}:reply`),
+        role: "assistant",
+        createdAt: at(seconds),
+      }) as const;
+    const answer = (id: string, seconds: number) =>
+      ({
+        ...learnerMessage,
+        id: MessageId.make(`answer-${id}`),
+        text: `Quiz answer: "a", right.\n\n(card ${id})`,
+        createdAt: at(seconds),
+      }) as const;
+    const secondAnswered = [
+      learnerMessage,
+      card("card-1", 1),
+      card("card-2", 2),
+      answer("card-2", 3),
+    ];
+    const completedRun = { ...run, userMessageId: MessageId.make("answer-card-2") };
+    expect(shouldNudgeLessonCard(input({ completedRun, messages: secondAnswered }))).toBe(false);
+    expect(
+      shouldNudgeLessonCard(
+        input({
+          completedRun: { ...run, userMessageId: MessageId.make("answer-card-1") },
+          messages: [...secondAnswered, answer("card-1", 4)],
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("treats a card closed by this run's course_problems skip as closed, as clients do", () => {
+    const cardReply = {
+      ...learnerMessage,
+      id: MessageId.make("card:reply"),
+      role: "assistant",
+    } as const;
+    const skip = {
+      id: TurnItemId.make("skip"),
+      threadId: ThreadId.make("lesson"),
+      runId: run.id,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 0,
+      status: "completed",
+      title: null,
+      startedAt: null,
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-12-03T00:00:00Z"),
+      type: "dynamic_tool",
+      toolName: "mcp__t3_code__course_problems",
+      input: { skip: true },
+      output: { closedCardItemId: "card" },
+    } as const;
+    const messages = [learnerMessage, cardReply];
+    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(true);
+    expect(
+      shouldNudgeLessonCard(input({ messages, turnItems: [{ ...skip, status: "failed" }] })),
+    ).toBe(false);
   });
 
   // Walk r15: every nudge followed a reply that already asked something or closed the lesson.
@@ -94,6 +165,98 @@ describe("shouldNudgeLessonCard", () => {
       text: reply,
     } as const;
     expect(shouldNudgeLessonCard(input({ messages: [learnerMessage, assistant] }))).toBe(nudges);
+  });
+
+  it("does not nudge after a run that saved to What you know", () => {
+    const save = {
+      id: TurnItemId.make("save"),
+      threadId: ThreadId.make("lesson"),
+      runId: run.id,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 0,
+      status: "completed",
+      title: null,
+      startedAt: null,
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-12-03T00:00:00Z"),
+      type: "dynamic_tool",
+      toolName: "mcp__t3_code__knowledge_map_mark_done",
+      input: {},
+      output: { saved: true },
+    } as const;
+    expect(shouldNudgeLessonCard(input({ turnItems: [save] }))).toBe(false);
+    expect(shouldNudgeLessonCard(input({ turnItems: [{ ...save, status: "failed" }] }))).toBe(true);
+    expect(
+      shouldNudgeLessonCard(input({ turnItems: [{ ...save, output: { isError: true } }] })),
+    ).toBe(true);
+    expect(
+      shouldNudgeLessonCard(input({ turnItems: [{ ...save, runId: RunId.make("earlier-run") }] })),
+    ).toBe(true);
+    expect(
+      shouldNudgeLessonCard(input({ turnItems: [{ ...save, toolName: "knowledge_map_read" }] })),
+    ).toBe(true);
+  });
+
+  it("reads a reply sent with send_to_user", () => {
+    const sent = (text: string, second: number) =>
+      ({
+        id: TurnItemId.make(`sent-${second}`),
+        threadId: ThreadId.make("lesson"),
+        runId: run.id,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: second,
+        status: "completed",
+        title: null,
+        startedAt: DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, second)),
+        completedAt: null,
+        updatedAt: DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, second)),
+        type: "dynamic_tool",
+        toolName: "mcp__t3-code__send_to_user",
+        input: { message: text },
+        output: { structuredContent: { sentMessage: text } },
+      }) as const;
+    const statement = {
+      ...learnerMessage,
+      id: MessageId.make("tutor-statement"),
+      role: "assistant",
+      runId: run.id,
+      text: "Friction always opposes the sliding.",
+      createdAt: DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, 20)),
+    } as const;
+    const ask = sent("Want another ramp, or stop here?", 30);
+    expect(
+      shouldNudgeLessonCard(input({ messages: [learnerMessage, statement], turnItems: [ask] })),
+    ).toBe(false);
+    expect(
+      shouldNudgeLessonCard(
+        input({ messages: [learnerMessage, statement], turnItems: [sent(ask.input.message, 10)] }),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not nudge after an offer to stop here", () => {
+    for (const text of [
+      "Saved to What you know: vectors. Next step: I can take you to forces. Or you can stop here.",
+      "We can practise more, or stop here.",
+      "You can stop for today.",
+    ]) {
+      const assistant = {
+        ...learnerMessage,
+        id: MessageId.make("tutor-wrap-up"),
+        role: "assistant",
+        runId: run.id,
+        text,
+      } as const;
+      expect(shouldNudgeLessonCard(input({ messages: [learnerMessage, assistant] }))).toBe(false);
+    }
   });
 
   it("does not nudge after the learner asks to stop", () => {

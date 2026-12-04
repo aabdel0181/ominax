@@ -8,7 +8,7 @@ export function isPreviewFocused(): boolean {
   // A side chat shares the preview's right panel but is a chat, not the preview.
   return (
     activeElement.closest("[data-preview-panel-mode]") !== null &&
-    activeElement.closest("[data-side-chat-pane]") === null
+    activeElement.closest("[data-side-chat-pane], [data-side-chat-panel]") === null
   );
 }
 
@@ -20,4 +20,13 @@ export function isBrowserSurfaceFocused(): boolean {
   if (activeElement.closest("[data-browser-surface-overlay]")) return true;
   const panel = activeElement.closest("[data-preview-panel-mode]");
   return panel?.querySelector("[data-preview-view]") != null;
+}
+
+export function isPanelFindAvailable(): boolean {
+  if (isBrowserSurfaceFocused()) return true;
+  const panel = document.activeElement?.closest("[data-preview-panel-mode]");
+  if (!panel) return false;
+  return Array.from(panel.querySelectorAll("[data-panel-find-responder]")).some(
+    (responder) => responder.getClientRects().length > 0,
+  );
 }
