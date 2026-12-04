@@ -597,14 +597,11 @@ function toolGroupEntryFiles(
 function toolGroupActionCount(
   action: ToolGroupAction,
   entries: ReadonlyArray<WorkLogPresentationEntry>,
-  includeFailed = false,
 ): number {
   if (action !== "edit" && action !== "read") return entries.length;
   const files = new Set<string>();
   let entriesWithoutFiles = 0;
-  for (const entry of action === "edit" && !includeFailed
-    ? entries.filter((entry) => !workEntryDisplayIndicatesToolFailure(entry))
-    : entries) {
+  for (const entry of entries) {
     const entryFiles = toolGroupEntryFiles(action, entry);
     if (entryFiles.length === 0) {
       entriesWithoutFiles += 1;
@@ -905,26 +902,30 @@ export function summarizeToolGroup(
     if (group) group.entries.push(entry);
     else groups.set(key, { action, t3Action, entries: [entry] });
   }
-  const summaries = [...groups].map(([action, group], index) => ({
-    index,
-    count: group.entries.length,
-    priority: summaryActionPriority(action),
-    ...(group.t3Action
-      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(t3ToolSummaryCall), resolve)
-      : {
-          label: toolGroupActionLabel(
-            group.action,
-            toolGroupActionCount(
+  const summaries = [...groups].map(([action, group], index) => {
+    const succeeded = group.entries.filter((entry) => !workEntryDisplayIndicatesToolFailure(entry));
+    // A refused write changed nothing, so it isn't counted as a changed file.
+    const allFailed = group.action === "edit" && succeeded.length === 0;
+    return {
+      index,
+      count: group.entries.length,
+      priority: summaryActionPriority(action),
+      ...(group.t3Action
+        ? summarizeT3ToolCalls(group.t3Action, group.entries.map(t3ToolSummaryCall), resolve)
+        : {
+            label: toolGroupActionLabel(
               group.action,
-              group.entries,
-              group.action === "edit" && group.entries.every(workEntryDisplayIndicatesToolFailure),
+              toolGroupActionCount(
+                group.action,
+                group.action === "edit" && !allFailed ? succeeded : group.entries,
+              ),
+              resolve,
+              allFailed,
             ),
-            resolve,
-            group.action === "edit" && group.entries.every(workEntryDisplayIndicatesToolFailure),
-          ),
-          failedCount: group.entries.filter(workEntryDisplayIndicatesToolFailure).length,
-        }),
-  }));
+            failedCount: group.entries.length - succeeded.length,
+          }),
+    };
+  });
   const selected = [...summaries]
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
     .slice(0, 2)
