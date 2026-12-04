@@ -61,6 +61,41 @@ describe("shouldNudgeLessonCard", () => {
     expect(shouldNudgeLessonCard(input({ runs: [run, { status: "queued" }] }))).toBe(false);
   });
 
+  // APP-176b: an opening turn posted two cards; answering the newer one left the older one open.
+  it("does not nudge while an older card from the same turn is still open", () => {
+    const at = (seconds: number) => DateTime.makeUnsafe(Date.UTC(2026, 11, 3, 0, 0, seconds));
+    const card = (id: string, seconds: number) =>
+      ({
+        ...learnerMessage,
+        id: MessageId.make(`${id}:reply`),
+        role: "assistant",
+        createdAt: at(seconds),
+      }) as const;
+    const answer = (id: string, seconds: number) =>
+      ({
+        ...learnerMessage,
+        id: MessageId.make(`answer-${id}`),
+        text: `Quiz answer: "a", right.\n\n(card ${id})`,
+        createdAt: at(seconds),
+      }) as const;
+    const secondAnswered = [
+      learnerMessage,
+      card("card-1", 1),
+      card("card-2", 2),
+      answer("card-2", 3),
+    ];
+    const completedRun = { ...run, userMessageId: MessageId.make("answer-card-2") };
+    expect(shouldNudgeLessonCard(input({ completedRun, messages: secondAnswered }))).toBe(false);
+    expect(
+      shouldNudgeLessonCard(
+        input({
+          completedRun: { ...run, userMessageId: MessageId.make("answer-card-1") },
+          messages: [...secondAnswered, answer("card-1", 4)],
+        }),
+      ),
+    ).toBe(true);
+  });
+
   // Walk r15: every nudge followed a reply that already asked something or closed the lesson.
   it.each([
     ["ends with a teaching statement", "Friction always opposes the sliding.", true],
