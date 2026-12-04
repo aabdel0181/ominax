@@ -2698,7 +2698,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         answers: lessonCardAnswers(quiz ?? question!),
         blankAnswers: question?.blanks?.flatMap((blank) => blank.answers) ?? [],
         numberCard: question?.number !== undefined,
-        keyPoints: question?.keyPoints,
+        ...(question?.keyPoints === undefined ? {} : { keyPoints: question.keyPoints }),
         freeTextCard:
           question !== undefined && question.number === undefined && question.blanks === undefined,
         earlierText: (testCase.setup.priorTurns ?? [])
