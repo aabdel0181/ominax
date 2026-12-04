@@ -2,9 +2,11 @@ import { isSideChatThread, OrchestratorMcpFailure, TurnItemId } from "@t3tools/c
 import * as Effect from "effect/Effect";
 import {
   hasUnrenderedPictureMath,
+  answerIsRestated,
   lessonCardAnswers,
   openLessonCardItemId,
   statesAnswer,
+  stripHtmlText,
 } from "@t3tools/shared/quizCard";
 import { lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
 
@@ -89,7 +91,14 @@ const refuseOpenCardSpoiler = Effect.fn("HtmlToolkit.refuseOpenCardSpoiler")(fun
     });
     return item?.type === "dynamic_tool" ? lessonCardFromToolItem(item) : undefined;
   }).pipe(Effect.orElseSucceed(() => undefined));
-  if (card === undefined || !lessonCardAnswers(card).some((answer) => statesAnswer(html, answer)))
+  const text = stripHtmlText(html);
+  if (
+    card === undefined ||
+    !lessonCardAnswers(card).some(
+      (answer) =>
+        statesAnswer(html, answer) || ("keyPoints" in card && answerIsRestated(text, answer)),
+    )
+  )
     return;
   return yield* new OrchestratorMcpFailure({
     code: "invalid_request",

@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- workflow fixtures use files and the fake Claude CLI uses Node streams
+import * as CourseService from "../../course/CourseService.ts";
 import { LESSON_TOOL_DENIAL_REASON } from "./lessonToolPolicy.ts";
 import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
@@ -1005,18 +1006,6 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       },
       sdkSettings: { skillOverrides: { "grill-me": "off" } },
     });
-    assert.deepEqual(
-      ClaudeAdapterV2.claudeMcpQueryOverrides({
-        mcpSession,
-        readOnlySandbox: false,
-        lessonTurn: true,
-      }),
-      {
-        allowedTools: [ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD],
-        mcpServers: T3_MCP_SERVERS,
-        sdkSettings: { skillOverrides: { "grill-me": "off" } },
-      },
-    );
 
     const initialKey = ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(queryPolicy, overrides);
     const clearedKey = ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(
@@ -1773,7 +1762,13 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         endpoint: "http://127.0.0.1:43123/mcp",
         authorizationHeader: "Bearer secret-claude-token",
         browserToolsAvailable: true,
-        tools: { servers: [], disabledSkills, fingerprint: "a" },
+        tools: {
+          servers: [
+            { name: "docs", transport: { type: "stdio", command: "docs-mcp", args: [], env: [] } },
+          ],
+          disabledSkills,
+          fingerprint: "a",
+        },
       });
     }
     const runtime = yield* adapter.openSession({
@@ -1836,6 +1831,39 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         ),
       ),
     ),
+  );
+
+  it.effect.each([true, false])(
+    "prep status %s controls Claude lesson guards for a non-lesson thread",
+    (prep) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cwd = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({
+            prefix: "t3-prep-guard-",
+          });
+          const { exit, opened } = yield* startTurnWithLaunchArgs("", cwd, false, ["grill-me"]);
+          assert.isTrue(Exit.isSuccess(exit));
+          const options = opened[0];
+          assert.isDefined(options);
+          assert.equal(options?.hooks?.PreToolUse !== undefined, prep);
+          assert.deepEqual(options?.settingSources, prep ? ["project"] : undefined);
+          assert.equal(options?.strictMcpConfig, prep ? true : undefined);
+          assert.equal(options?.env?.GIT_ALLOW_PROTOCOL, prep ? "" : undefined);
+          assert.equal(options?.env?.ENABLE_CLAUDEAI_MCP_SERVERS, prep ? "false" : undefined);
+          assert.equal(options?.mcpServers?.docs !== undefined, !prep);
+          assert.isDefined(options?.mcpServers?.["t3-code"]);
+        }),
+      ).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+            Layer.mock(CourseService.CourseService)({ isPrepThread: () => Effect.succeed(prep) }),
+          ),
+        ),
+      ),
   );
 
   const appendSystemPrompt = (options: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined) =>

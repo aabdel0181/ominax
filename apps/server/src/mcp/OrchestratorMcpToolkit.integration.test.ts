@@ -1,12 +1,14 @@
 import * as NodeURL from "node:url";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import {
   CommandId,
   EnvironmentId,
   isProviderNativeSubagentThread,
   MessageId,
+  OrchestratorMcpFailure,
+  type OrchestrationV2ThreadShell,
   type ModelSelection,
   OrchestratorMcpDelegateTaskResult,
   OrchestratorMcpThreadInterruptResult,
@@ -51,6 +53,12 @@ import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as CourseService from "../course/CourseService.ts";
+import * as McpToolAccess from "./McpToolAccess.ts";
+import * as McpToolAccessTestkit from "./McpToolAccess.testkit.ts";
+import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
+import * as OrchestratorHandlers from "./toolkits/orchestrator/handlers.ts";
+import { OrchestratorToolkit } from "./toolkits/orchestrator/tools.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
@@ -819,3 +827,120 @@ describe("orchestrator MCP toolkit", () => {
     }),
   );
 });
+
+const lessonFamilyRows: ReadonlyArray<{
+  tool: "delegate_task" | "create_threads" | "t3_thread_send" | "schedule_task";
+  params: Record<string, unknown>;
+  callerShell: Partial<OrchestrationV2ThreadShell>;
+  prep?: boolean;
+}> = [
+  {
+    tool: "delegate_task",
+    params: { task: "Work", target: { providerInstanceId: codexInstanceId, model: codexModel } },
+    callerShell: { tags: ["lesson"] },
+  },
+  {
+    tool: "create_threads",
+    params: { threads: [{ title: "Worker", prompt: "Work" }] },
+    callerShell: { tags: ["lesson"] },
+  },
+  {
+    tool: "t3_thread_send",
+    params: { threadId: ThreadId.make("other"), message: "Work", mode: "queue" },
+    callerShell: { tags: ["lesson"] },
+  },
+  {
+    tool: "schedule_task",
+    params: { prompt: "Work", schedule: { type: "interval", everyMs: 3600000 } },
+    callerShell: { tags: ["lesson"] },
+  },
+  {
+    tool: "create_threads",
+    params: { threads: [{ title: "Worker", prompt: "Work" }] },
+    callerShell: {
+      sideChat: {
+        lessonThreadId: parentThreadId,
+        anchor: {
+          threadId: parentThreadId,
+          messageId: MessageId.make("anchor"),
+          start: 0,
+          end: 1,
+          prefix: "",
+          suffix: "",
+        },
+        label: "Question",
+        state: "open",
+        noteStatus: null,
+        excerptLength: 1,
+      },
+    },
+  },
+  {
+    tool: "create_threads",
+    params: { threads: [{ title: "Worker", prompt: "Work" }] },
+    callerShell: {},
+    prep: true,
+  },
+];
+
+it.effect.each(lessonFamilyRows)(
+  "refuses lesson-family $tool from $callerShell (prep $prep) before starting work",
+  ({ tool, params, callerShell, prep }) =>
+    Effect.gen(function* () {
+      const work = vi.fn(() =>
+        Effect.fail(
+          new OrchestratorMcpFailure({ code: "invalid_request", message: "reached service" }),
+        ),
+      );
+      const invoke = (fields: Partial<OrchestrationV2ThreadShell>, isPrep: boolean) =>
+        Effect.gen(function* () {
+          const toolkit = yield* OrchestratorToolkit;
+          return yield* toolkit.handle(tool, params as never).pipe(
+            Stream.unwrap,
+            Stream.runCollect,
+            Effect.map((parts) => parts.at(-1)?.result),
+          );
+        }).pipe(
+          Effect.provide(
+            McpToolAccess.HandlersLayer.layer(OrchestratorHandlers.layer).pipe(
+              Layer.provideMerge(
+                Layer.mergeAll(
+                  McpToolAccessTestkit.threadsLayerWithShell(fields),
+                  Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+                  Layer.mock(CourseService.CourseService)({
+                    isPrepThread: () => Effect.succeed(isPrep),
+                  }),
+                  Layer.mock(OrchestratorMcpService.OrchestratorMcpService)({
+                    delegateTask: work,
+                    createThreads: work,
+                    sendToThread: work,
+                    scheduleTask: work,
+                  }),
+                  Layer.succeed(McpInvocationContext.McpInvocationContext, {
+                    environmentId: EnvironmentId.make("test"),
+                    requestNamespace: "test",
+                    thread: {
+                      threadId: parentThreadId,
+                      providerSessionId: "test",
+                      providerInstanceId: codexInstanceId,
+                    },
+                    client: undefined,
+                    capabilities: new Set(["orchestration" as const]),
+                    issuedAt: 0,
+                  }),
+                ),
+              ),
+            ),
+          ),
+        );
+      expect(yield* invoke(callerShell, prep ?? false)).toMatchObject({
+        code: "capability_denied",
+      });
+      expect(work).not.toHaveBeenCalled();
+      expect(yield* invoke({}, false)).toMatchObject({
+        code: "invalid_request",
+        message: "reached service",
+      });
+      expect(work).toHaveBeenCalledOnce();
+    }),
+);

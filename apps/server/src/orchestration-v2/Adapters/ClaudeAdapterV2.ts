@@ -5,6 +5,7 @@ import {
   toolOutputImages,
 } from "@t3tools/shared/toolOutput";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
+import * as CourseService from "../../course/CourseService.ts";
 import { lessonToolPolicy } from "./lessonToolPolicy.ts";
 import { withLessonGitNetworkBlocked } from "./lessonGitEnvironment.ts";
 import { repeatsAttachmentPrompt } from "./promptSuggestion.ts";
@@ -3018,7 +3019,7 @@ export function claudeMcpQueryOverrides(input: {
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      // Lessons and side chats get only T3's own server (APP-137).
+      // The session already drops them for lessons and side chats; course prep inherits that here.
       ...(input.lessonTurn === true ? {} : claudeUserMcpServers(tools.servers)),
       [CLAUDE_T3_MCP_SERVER]: {
         type: "http",
@@ -6627,6 +6628,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const courses = Option.getOrElse(
+    yield* Effect.serviceOption(CourseService.CourseService),
+    () => CourseService.unavailable,
+  );
   const { attachmentsDir, fileSystem, path, random, idAllocator, queryRunner } = adapterOptions;
   const loadModelCatalog = (
     adapterOptions.modelCatalog ?? Effect.succeed(BUNDLED_CLAUDE_MODEL_CATALOG)
@@ -14850,6 +14855,17 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           nativeThreadId: string,
           queryPolicy: Effect.Success<ReturnType<typeof queryPolicyForTurn>>,
         ) {
+          const lessonGuards =
+            isLessonTurn(turnInput) ||
+            (yield* courses.isPrepThread(turnInput.threadId).pipe(
+              Effect.tapError((error) =>
+                Effect.logWarning(
+                  "Could not check course prep-thread status; continuing without prep tool limits",
+                  { threadId: turnInput.threadId, error },
+                ),
+              ),
+              Effect.orElseSucceed(() => false),
+            ));
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
           // Claude Code defers its goal Stop hook only for its own background tasks, so a goal
           // re-prompts in a loop while T3 work that will wake this thread is still running.
@@ -14863,7 +14879,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             );
           const mcpOverrides = claudeMcpQueryOverrides({
             mcpSession,
-            lessonTurn: isLessonTurn(turnInput),
+            lessonTurn: lessonGuards,
             readOnlySandbox:
               sandboxPolicyKindForClaudeRuntimePolicy(turnInput.runtimePolicy) === "readOnly",
             ...(queryPolicy.allowedTools === undefined
@@ -15091,10 +15107,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
                 : undefined,
               shouldResume,
-              isLessonTurn(turnInput),
+              lessonGuards,
             ),
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
-            lessonTurn: isLessonTurn(turnInput),
+            lessonTurn: lessonGuards,
             managedMcpConfig,
             ...(mcpOverrides.allowedTools === undefined
               ? {}

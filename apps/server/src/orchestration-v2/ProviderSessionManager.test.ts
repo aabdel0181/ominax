@@ -313,6 +313,7 @@ function makeThreadCreatedEvent(input: {
   readonly projectId?: ProjectId;
   readonly delegatedBy?: ThreadId;
   readonly toolOverrides?: ThreadToolOverrides;
+  readonly lesson?: OrchestrationV2AppThread["lesson"];
 }) {
   return Effect.gen(function* () {
     const projectId =
@@ -354,6 +355,7 @@ function makeThreadCreatedEvent(input: {
       lastVisitedAt: null,
       deletedAt: null,
       ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
+      ...(input.lesson === undefined ? {} : { lesson: input.lesson }),
     };
     return {
       id: yield* input.idAllocator.allocate.event({ threadId: input.threadId }),
@@ -944,6 +946,7 @@ function runBrowserAccessScenario(input: {
   readonly projectExists?: boolean;
   readonly delegatedBy?: ThreadId;
   readonly toolOverrides?: ThreadToolOverrides;
+  readonly lesson?: OrchestrationV2AppThread["lesson"];
   readonly settingsUnreadable?: boolean;
   readonly mcpServers?: ServerSettingsType["mcpServers"];
   readonly projectMcpServers?: McpServerProjectOverrides;
@@ -983,6 +986,7 @@ function runBrowserAccessScenario(input: {
               projectId,
               ...(input.delegatedBy === undefined ? {} : { delegatedBy: input.delegatedBy }),
               ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
+              ...(input.lesson === undefined ? {} : { lesson: input.lesson }),
             }),
           ],
         });
@@ -3064,6 +3068,25 @@ it.effect("ProviderSessionManagerV2 keeps a thread's skills off when settings ca
       settingsUnreadable: true,
     });
     assert.equal(captured?.browserToolsAvailable, false);
+    assert.deepEqual(captured?.tools?.servers, []);
+    assert.deepEqual(captured?.tools?.disabledSkills, ["grill-me"]);
+  }),
+);
+
+it.effect("ProviderSessionManagerV2 gives lessons no MCP servers from settings", () =>
+  Effect.gen(function* () {
+    const captured = yield* runBrowserAccessScenario({
+      enableAgentBrowserAccess: true,
+      projectOverride: true,
+      lesson: { topic: "Hash maps", depth: "working", purpose: "outcome" },
+      toolOverrides: { skills: { "grill-me": false } },
+      mcpServers: {
+        docs: {
+          enabled: true,
+          transport: { type: "stdio", command: "docs-mcp", args: [], env: [] },
+        },
+      },
+    });
     assert.deepEqual(captured?.tools?.servers, []);
     assert.deepEqual(captured?.tools?.disabledSkills, ["grill-me"]);
   }),
