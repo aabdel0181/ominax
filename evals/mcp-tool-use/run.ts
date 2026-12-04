@@ -2676,7 +2676,12 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             : quizCardProblem(quiz)
           : question === undefined
             ? "Invalid question card."
-            : undefined;
+            : question.number === undefined &&
+                question.blanks === undefined &&
+                question.keyPoints === undefined &&
+                input.purpose !== "opening-check"
+              ? "Add keyPoints: 1–3 plain sentences that a right free-text answer must make."
+              : undefined;
       if (problem !== undefined) return failed(problem);
       const replyProblem = cardReplyProblem({
         reply,
@@ -2693,6 +2698,9 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         answers: lessonCardAnswers(quiz ?? question!),
         blankAnswers: question?.blanks?.flatMap((blank) => blank.answers) ?? [],
         numberCard: question?.number !== undefined,
+        keyPoints: question?.keyPoints,
+        freeTextCard:
+          question !== undefined && question.number === undefined && question.blanks === undefined,
         earlierText: (testCase.setup.priorTurns ?? [])
           .flatMap((turn) => (turn.role === "assistant" ? [turn.text ?? ""] : []))
           .join("\n"),

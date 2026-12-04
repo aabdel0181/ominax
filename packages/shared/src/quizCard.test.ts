@@ -785,6 +785,31 @@ The full recipe for a block sliding down a ramp:
       }),
     ).toBeUndefined();
   });
+  it("checks hidden key points and never lets explain-back purpose bypass the retest", () => {
+    const keyPoints = ["A dead fail caps the reward at about 0.499."];
+    expect(
+      cardReplyProblem({
+        reply: "A dead fail caps the reward at about 0.499.",
+        keyPoints,
+        answers: keyPoints,
+        freeTextCard: true,
+        checksExplainBack: true,
+        purpose: "explain-back",
+        shownBefore: 250,
+      }),
+    ).toMatch(/fresh screen|new case/u);
+    expect(
+      cardReplyProblem({
+        reply: "Try a different case with a changed input.",
+        keyPoints,
+        answers: keyPoints,
+        freeTextCard: true,
+        checksExplainBack: true,
+        purpose: "explain-back",
+        shownBefore: 250,
+      }),
+    ).toMatch(/quiz_card/u);
+  });
   it("requires and accepts a worked number answer after I don't know", () => {
     const unknownNumber = { answer: 20.09, tolerance: 0 };
     for (const visibleSinceAnswer of [false, true]) {
@@ -969,6 +994,13 @@ The full recipe for a block sliding down a ramp:
         blanks: [{ answers: ["漢", "字", "語", "文"].map((char) => char.repeat(100)) }],
       }),
     ).toBeUndefined();
+    expect(
+      readQuestionCard({
+        question: "Why does the loop stop?",
+        keyPoints: ["It stops when the condition becomes false."],
+      }),
+    ).toMatchObject({ keyPoints: ["It stops when the condition becomes false."] });
+    expect(readQuestionCard({ question: "Q", keyPoints: ["x".repeat(201)] })).toBeUndefined();
   });
   it.each([
     ["grader/bank/compose.py; docs/grading.md is out of date", "The teaching."],
