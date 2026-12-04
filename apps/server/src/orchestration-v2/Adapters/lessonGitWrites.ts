@@ -5,7 +5,7 @@ const WRITES = new Set(
     " ",
   ),
 );
-export function gitWritesOutside(parts: ReadonlyArray<string>): boolean {
+export function gitWrites(parts: ReadonlyArray<string>): boolean {
   const index = parts.findIndex((part) => clean(part) === "git");
   if (index < 0) return false;
   let verb: string | undefined;

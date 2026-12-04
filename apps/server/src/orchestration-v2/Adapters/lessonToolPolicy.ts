@@ -1,22 +1,16 @@
-// @effect-diagnostics nodeBuiltinImport:off -- this pure policy only resolves command paths.
-import * as NodePath from "node:path";
-import { gitWritesOutside } from "./lessonGitWrites.ts";
-import {
-  commandIndex,
-  commandName,
-  nestedShellCommands,
-  positional,
-  shellTokens,
-} from "./lessonShell.ts";
-import { clean, resolve } from "./lessonPath.ts";
+import { gitWrites } from "./lessonGitWrites.ts";
+import { commandIndex, commandName, nestedShellCommands, shellTokens } from "./lessonShell.ts";
+import { clean } from "./lessonPath.ts";
 export const LESSON_TOOL_DENIAL_REASON =
   "Lessons can read anywhere but can't write or delete files, use the network, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file.";
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
+// Each of these can write or delete a file, even from stdin alone (patch, split).
 const WRITE_COMMANDS = new Set(
-  "chmod chown cp install ln mkdir mv rm rmdir tee touch dd truncate shred gzip gunzip bzip2 bunzip2 xz unxz zip patch split".split(
+  "chmod chown cp install ln mkdir mv rm rmdir unlink mktemp tee touch dd truncate shred gzip gunzip bzip2 bunzip2 xz unxz zip unzip tar rsync patch split".split(
     " ",
   ),
 );
+const IN_PLACE = /^(?:-[A-Za-z]*i|--in-place)/u;
 const NETWORK_COMMANDS = new Set("curl wget ssh scp sftp nc ncat telnet ftp npx".split(" "));
 const PACKAGE_COMMANDS = new Set(
   "pip pip3 pip3.12 pipx npm pnpm yarn uv uvx cargo go apt apt-get brew conda gem bun bunx".split(
@@ -45,9 +39,6 @@ const UNSAFE_CODE = [
 export interface LessonToolPolicyInput {
   readonly toolName: string;
   readonly toolInput: unknown;
-  readonly projectRoot: string;
-  readonly cwd?: string | undefined;
-  readonly homeDir?: string | undefined;
 }
 export type LessonToolPolicyResult =
   | { readonly allow: true }
@@ -159,22 +150,19 @@ function unsafeInlineCode(parts: ReadonlyArray<string>, command: string): boolea
   const openers = command.match(/<<(?!<)/gu)?.length ?? 0;
   return (bodies.length === 0 || bodies.length < openers ? [command] : bodies).some(unsafe);
 }
-function writesOutside(parts: ReadonlyArray<string>): boolean {
-  const i = commandIndex(parts);
+function writesFiles(parts: ReadonlyArray<string>): boolean {
   const name = commandName(parts);
-  if (i === undefined || name === undefined) return false;
-  if (gitWritesOutside(parts)) return true;
-  if (name === "sed" && parts.some((part) => /^(?:-i|--in-place)/u.test(clean(part)))) return true;
+  if (name === undefined) return false;
+  if (gitWrites(parts)) return true;
+  if (name === "sed" && parts.some((part) => IN_PLACE.test(clean(part)))) return true;
   if (name === "find" && parts.some((part) => clean(part) === "-delete")) return true;
-  if (name === "tar" || name === "unzip") return true;
-  if (["cp", "install", "mv", "ln", "rsync"].includes(name)) return true;
-  return WRITE_COMMANDS.has(name) && positional(parts, i + 1).length > 0;
+  return WRITE_COMMANDS.has(name);
 }
 function hasWriteCommand(parts: ReadonlyArray<string>): boolean {
   const name = commandName(parts);
   return (
     (name !== undefined && WRITE_COMMANDS.has(name)) ||
-    (name === "sed" && parts.some((part) => /^(?:-i|--in-place)/u.test(clean(part)))) ||
+    (name === "sed" && parts.some((part) => IN_PLACE.test(clean(part)))) ||
     (name === "find" &&
       parts.some((part) => ["-delete", "-exec", "-execdir", "-ok", "-okdir"].includes(clean(part))))
   );
@@ -192,10 +180,9 @@ function unsafeRedirect(parts: ReadonlyArray<string>): boolean {
   }
   return false;
 }
-function bashAllowed(command: string, input: LessonToolPolicyInput): boolean {
-  if (nestedShellCommands(command).some((nested) => !bashAllowed(nested, input))) return false;
+function bashAllowed(command: string): boolean {
+  if (nestedShellCommands(command).some((nested) => !bashAllowed(nested))) return false;
   const parts = shellTokens(command);
-  let cwd: string | undefined = NodePath.resolve(input.cwd ?? input.projectRoot);
   let segment: string[] = [];
   const finish = () => {
     if (segment.length === 0) return true;
@@ -207,19 +194,13 @@ function bashAllowed(command: string, input: LessonToolPolicyInput): boolean {
         /^-.*c/u.test(clean(segment[j + 1] ?? ""))
       ) {
         const nested = clean(segment[j + 2]!);
-        if (!bashAllowed(nested, input)) return false;
+        if (!bashAllowed(nested)) return false;
       }
     }
     for (let j = 0; j < segment.length - 1; j += 1) {
       if (clean(segment[j]!) === "eval" && segment[j + 1] !== undefined) {
-        if (!bashAllowed(clean(segment[j + 1]!), input)) return false;
+        if (!bashAllowed(clean(segment[j + 1]!))) return false;
       }
-    }
-    if (i !== undefined && (name === "cd" || name === "pushd")) {
-      const next = clean(segment[i + 1] ?? "");
-      cwd =
-        next === "" || next === "-" || cwd === undefined ? undefined : resolve(next, cwd, input);
-      return true;
     }
     if (name === "xargs") {
       if (i !== undefined && segment.length > i + 1 && hasWriteCommand(segment.slice(i + 1)))
@@ -242,18 +223,18 @@ function bashAllowed(command: string, input: LessonToolPolicyInput): boolean {
           nestedParts.length > 0 &&
           starts.some((start) => {
             const nested = nestedParts.map((part) => (part === "{}" ? start : part)).join(" ");
-            return !bashAllowed(nested, input);
+            return !bashAllowed(nested);
           })
         )
           return false;
       }
     }
-    if (unsafeInlineCode(segment, command)) return false;
-    if (cwd === undefined)
-      return !network(segment) && !writesOutside(segment) && !unsafeRedirect(segment);
-    if (network(segment) || writesOutside(segment)) return false;
-    if (unsafeRedirect(segment)) return false;
-    return true;
+    return (
+      !unsafeInlineCode(segment, command) &&
+      !network(segment) &&
+      !writesFiles(segment) &&
+      !unsafeRedirect(segment)
+    );
   };
   for (const part of [...parts, ";"]) {
     if (SEPARATORS.has(part)) {
@@ -275,7 +256,7 @@ export function lessonToolPolicy(input: LessonToolPolicyInput): LessonToolPolicy
       !Array.isArray(input.toolInput)
         ? (input.toolInput as { readonly command?: unknown }).command
         : undefined;
-    return typeof command === "string" && bashAllowed(command, input) ? { allow: true } : deny();
+    return typeof command === "string" && bashAllowed(command) ? { allow: true } : deny();
   }
   return { allow: true };
 }

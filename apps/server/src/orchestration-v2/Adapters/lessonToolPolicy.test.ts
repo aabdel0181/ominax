@@ -9,8 +9,7 @@ import { withLessonGitNetworkBlocked } from "./lessonGitEnvironment.ts";
 import { LESSON_TOOL_DENIAL_REASON, lessonToolPolicy } from "./lessonToolPolicy.ts";
 
 const projectRoot = "/home/quokka/cw2/cw2-clone";
-const input = (toolName: string, toolInput: unknown) =>
-  lessonToolPolicy({ toolName, toolInput, projectRoot, homeDir: "/home/quokka" });
+const input = (toolName: string, toolInput: unknown) => lessonToolPolicy({ toolName, toolInput });
 
 describe("lessonToolPolicy", () => {
   it("sets Git's protocol environment without touching inherited config entries", () => {
@@ -183,6 +182,10 @@ describe("lessonToolPolicy", () => {
       `tar xf ${projectRoot}/in.tar`,
       `gzip ${projectRoot}/notes.txt`,
       `dd if=/dev/zero of=${projectRoot}/blob bs=1k count=1`,
+      `unlink ${projectRoot}/scratch.html`,
+      `sed -Ei 's/a/b/' ${projectRoot}/notes.md`,
+      `git diff | patch -p1`,
+      `cat ${projectRoot}/big.txt | split -l 10`,
     ]) {
       assert.deepEqual(input("Bash", { command }), {
         allow: false,
