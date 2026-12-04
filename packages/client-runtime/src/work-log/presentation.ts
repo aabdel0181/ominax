@@ -597,11 +597,14 @@ function toolGroupEntryFiles(
 function toolGroupActionCount(
   action: ToolGroupAction,
   entries: ReadonlyArray<WorkLogPresentationEntry>,
+  includeFailed = false,
 ): number {
   if (action !== "edit" && action !== "read") return entries.length;
   const files = new Set<string>();
   let entriesWithoutFiles = 0;
-  for (const entry of entries) {
+  for (const entry of action === "edit" && !includeFailed
+    ? entries.filter((entry) => !workEntryDisplayIndicatesToolFailure(entry))
+    : entries) {
     const entryFiles = toolGroupEntryFiles(action, entry);
     if (entryFiles.length === 0) {
       entriesWithoutFiles += 1;
@@ -612,7 +615,12 @@ function toolGroupActionCount(
   return files.size + entriesWithoutFiles;
 }
 
-function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M): string {
+function toolGroupActionLabel(
+  action: ToolGroupAction,
+  count: number,
+  resolve: M,
+  allFailed = false,
+): string {
   switch (action) {
     case "link-pr":
       return resolve(
@@ -675,6 +683,17 @@ function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M
         )}`,
       );
     case "edit":
+      if (allFailed) {
+        return resolve(
+          msg`${plural(
+            { count },
+            {
+              one: part`Tried to change ${{ count }} file`,
+              other: part`Tried to change ${{ count }} files`,
+            },
+          )}`,
+        );
+      }
       return resolve(
         msg`${plural(
           { count },
@@ -895,8 +914,13 @@ export function summarizeToolGroup(
       : {
           label: toolGroupActionLabel(
             group.action,
-            toolGroupActionCount(group.action, group.entries),
+            toolGroupActionCount(
+              group.action,
+              group.entries,
+              group.action === "edit" && group.entries.every(workEntryDisplayIndicatesToolFailure),
+            ),
             resolve,
+            group.action === "edit" && group.entries.every(workEntryDisplayIndicatesToolFailure),
           ),
           failedCount: group.entries.filter(workEntryDisplayIndicatesToolFailure).length,
         }),

@@ -462,12 +462,21 @@ function projectedWorkEntry(
         toolData: item,
       };
     case "file_change": {
-      return {
-        ...common,
-        label:
-          title ??
-          (item.changes !== undefined && item.changes.length > 1
+      const failed = item.status === "failed" || item.toolNonExecutionKind === "declined";
+      const label =
+        title ??
+        (item.changes !== undefined && item.changes.length > 1
+          ? failed
             ? resolve(
+                msg`${plural(
+                  { count: item.changes.length },
+                  {
+                    one: part`Couldn't change ${{ count: item.changes.length }} file`,
+                    other: part`Couldn't change ${{ count: item.changes.length }} files`,
+                  },
+                )}`,
+              )
+            : resolve(
                 msg`${plural(
                   { count: item.changes.length },
                   {
@@ -476,7 +485,12 @@ function projectedWorkEntry(
                   },
                 )}`,
               )
-            : resolve(msg`Changed ${{ fileName: item.fileName }}`)),
+          : failed
+            ? resolve(msg`Couldn't change ${{ fileName: item.fileName }}`)
+            : resolve(msg`Changed ${{ fileName: item.fileName }}`));
+      return {
+        ...common,
+        label,
         changedFiles: item.changes?.length
           ? item.changes.map((change) => change.path)
           : [item.fileName],

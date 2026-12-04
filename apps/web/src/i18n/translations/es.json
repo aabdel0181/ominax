@@ -22602,5 +22602,26 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó cambiar ", ["count"], " archivo"],
+        "other": ["Se intentó cambiar ", ["count"], " archivos"]
+      }
+    ]
+  ],
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["No se pudo cambiar ", ["count"], " archivo"],
+        "other": ["No se pudo cambiar ", ["count"], " archivos"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["No se pudo cambiar ", ["fileName"]]
 }

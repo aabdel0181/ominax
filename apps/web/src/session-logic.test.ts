@@ -1071,6 +1071,46 @@ describe("V2 session presentation", () => {
     }
   });
 
+  it("labels a failed file change row as unable to change the file", () => {
+    const now = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
+    const threadId = ThreadId.make("thread-failed-file-change");
+    const runId = RunId.make("run-failed-file-change");
+    const item = {
+      id: TurnItemId.make("item-failed-file-change"),
+      threadId,
+      runId,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 0,
+      status: "failed" as const,
+      title: null,
+      startedAt: now,
+      completedAt: now,
+      updatedAt: now,
+      type: "file_change" as const,
+      fileName: "src/failed.ts",
+    } satisfies OrchestrationV2TurnItem;
+
+    const [entry] = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [
+        {
+          position: 0,
+          visibility: "local",
+          sourceThreadId: threadId,
+          sourceItemId: item.id,
+          item,
+        },
+      ],
+      optimisticMessages: [],
+    });
+
+    expect(entry?.kind).toBe("work");
+    if (entry?.kind === "work") expect(entry.entry.label).toBe("Couldn't change src/failed.ts");
+  });
+
   it("resolves attempt identity through V2 execution nodes", () => {
     const now = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
     const threadId = ThreadId.make("thread-attempts");
