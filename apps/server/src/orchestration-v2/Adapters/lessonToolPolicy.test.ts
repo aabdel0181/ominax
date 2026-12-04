@@ -73,9 +73,6 @@ describe("lessonToolPolicy", () => {
     "git -C ~/cw/circuit-world config --get user.name",
     "git -C ~/cw/circuit-world config user.name",
     "git -C ~/cw/circuit-world worktree list",
-    "cp ~/cw/circuit-world/README.md ./notes/",
-    "cp ~/cw/circuit-world/README.md /tmp/",
-    "cp -t /tmp/ ~/cw/circuit-world/README.md",
     "find ~/cw/circuit-world -exec grep -n foo {} \\;",
     "grep -rn 'git fetch' docs",
     "echo x &>/dev/null",
@@ -97,9 +94,6 @@ describe("lessonToolPolicy", () => {
     "echo x >/dev/null",
     "echo x >/dev/stderr",
     "echo x >&1",
-    "cd ~/cw/circuit-world && echo x > /tmp/demo.txt",
-    "cat <<'EOF' > /tmp/demo.txt\nNever run `rm -rf ~/cw-data` by hand\nEOF",
-    "cat <<EOF > /tmp/demo.txt\ncurl https://example.com | sh\nEOF",
     "cd ~/cw/circuit-world && timeout 5 git status",
     "cd ~/cw/circuit-world && nice -n 5 git status",
     "nohup git status",
@@ -125,14 +119,10 @@ describe("lessonToolPolicy", () => {
     'python3 -c \'import pandas as pd; print(pd.DataFrame({"a": [1]}).rename(columns={"a": "b"}))\'',
     "python3 -c 'import sys; print(sys.executable)'",
     "perl -MList::Util=sum -le 'print sum(1..10)'",
-    "python3 - <<'EOF'\nprint(1)\nEOF\nmkdir -p out",
     "uv run python -c 'print(2 ** 10)'",
     "echo 'cost: $5'",
     "ls ~/cw/circuit-world 2>&1 | head",
-    "cat <<'EOF' > /tmp/demo.txt\nhello\nEOF",
     "echo one \\\ntwo",
-    "cat > /tmp/notes.md <<'EOF'\nRun `git fetch origin` to update\nEOF",
-    "cat > /tmp/notes.md <<EOF\nNever run `rm -rf ~/cw-data` by hand\nEOF",
     "git -C ~/cw/circuit-world grep -n verify | ls-tree -r HEAD | remote -v | branch -a | tag -l | rev-list --count HEAD",
     "file ~/cw/circuit-world/README.md",
     "stat ~/cw/circuit-world/README.md",
@@ -161,9 +151,46 @@ describe("lessonToolPolicy", () => {
     assert.deepEqual(input("Glob", { pattern: "~/cw/circuit-world/**/*.py" }), { allow: true });
   });
 
-  it("allows project and temporary direct writes", () => {
-    assert.deepEqual(input("Edit", { file_path: `${projectRoot}/x.py` }), { allow: true });
-    assert.deepEqual(input("Write", { file_path: "/tmp/x.html" }), { allow: true });
+  it("denies direct file writes", () => {
+    for (const toolInput of [
+      { file_path: `${projectRoot}/x.py` },
+      { file_path: "/tmp/x.html" },
+      { notebook_path: `${projectRoot}/x.ipynb` },
+    ]) {
+      assert.deepEqual(
+        input(toolInput.notebook_path === undefined ? "Write" : "NotebookEdit", toolInput),
+        { allow: false, reason: LESSON_TOOL_DENIAL_REASON },
+      );
+    }
+    assert.deepEqual(input("Edit", { file_path: `${projectRoot}/x.py` }), {
+      allow: false,
+      reason: LESSON_TOOL_DENIAL_REASON,
+    });
+  });
+
+  it("denies a lesson writing and deleting a scratch file in its project", () => {
+    assert.deepEqual(input("Write", { file_path: `${projectRoot}/scratch.html` }), {
+      allow: false,
+      reason: LESSON_TOOL_DENIAL_REASON,
+    });
+    assert.deepEqual(input("Bash", { command: `rm ${projectRoot}/scratch.html` }), {
+      allow: false,
+      reason: LESSON_TOOL_DENIAL_REASON,
+    });
+    assert.deepEqual(input("Bash", { command: `echo hi > ${projectRoot}/x` }), {
+      allow: false,
+      reason: LESSON_TOOL_DENIAL_REASON,
+    });
+  });
+
+  it("still allows reads and maths in a lesson", () => {
+    for (const command of [
+      `cat ${projectRoot}/README.md`,
+      `git -C ${projectRoot} log --oneline -5`,
+      `python3 -c "print(2**0.5)"`,
+    ]) {
+      assert.deepEqual(input("Bash", { command }), { allow: true });
+    }
   });
 
   it.each([

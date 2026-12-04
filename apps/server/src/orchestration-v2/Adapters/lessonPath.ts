@@ -3,8 +3,6 @@ import * as NodePath from "node:path";
 import type { LessonToolPolicyInput } from "./lessonToolPolicy.ts";
 
 export const clean = (value: string) => value.replace(/^['"]|['"]$/gu, "");
-export const within = (candidate: string, root: string) =>
-  candidate === root || candidate.startsWith(`${root}${NodePath.sep}`);
 export const resolve = (value: string, cwd: string, input: LessonToolPolicyInput) => {
   const text = clean(value.trim());
   const home = input.homeDir;
