@@ -19,6 +19,11 @@ it("waits for the local search before explaining that a match is elsewhere", asy
     id: ThreadId.make("deploy"),
     projectId: ProjectId.make("application"),
     title: "Deploy fix",
+    lineage: {
+      parentThreadId: null,
+      relationshipToParent: null,
+      rootThreadId: ThreadId.make("deploy"),
+    },
     archivedAt: null,
     updatedAt: "2026-12-01T00:00:00.000Z",
   } as ReturnType<typeof entities.useVisibleThreadShells>[number];
@@ -92,6 +97,11 @@ it("keeps searching while another environment may still hold a match", async () 
       id: ThreadId.make("older"),
       projectId: ProjectId.make("application"),
       title: "Older notes",
+      lineage: {
+        parentThreadId: null,
+        relationshipToParent: null,
+        rootThreadId: ThreadId.make("older"),
+      },
       archivedAt: null,
       updatedAt: "2026-12-01T00:00:00.000Z",
     } as ReturnType<typeof entities.useVisibleThreadShells>[number],
