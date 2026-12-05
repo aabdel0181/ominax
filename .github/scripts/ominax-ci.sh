@@ -86,7 +86,7 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
 \
       - name: Upload the tested tree\
         if: github.event_name == '\''pull_request'\''\
-        uses: actions/upload-artifact@v7\
+        uses: ./.github/actions/retry-upload-artifact\
         with:\
           name: ominax-tested-tree-${{ steps.tree.outputs.tree }}\
           path: ${{ runner.temp }}/tree\
@@ -113,6 +113,12 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
   /^        id: detect$/a\
         if: steps.tested.outputs.run == '\'''\''
 }
+# The box Wi-Fi drops for minutes, while the curl in ensure:electron retries for
+# seconds and upload-artifact not at all (REL-103). The Electron fetch tries
+# again after 30 s and 2 min, which still fits Build in its 15 min; uploads go
+# through retry-upload-artifact. Failure-only uploads stay as they are.
+s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait in 30 120 0; do vp run --filter @t3tools\/desktop ensure:electron \&\& exit 0; [ $wait = 0 ] || { echo "::warning::Electron fetch failed; retrying in ${wait}s."; sleep $wait; }; done; exit 1/
+/^  test_server:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -181,6 +187,10 @@ count() { grep -c "$1" <<<"$generated" || true; }
   $(count "^        if: steps.tested.outputs.run == ''$") -eq 1 && $(count "needs.changes.outputs.lint != 'false'") -eq 1 &&
   $(count "needs.changes.outputs.test_server != 'false' }}$") -eq 1 ]] ||
   fail "tested-tree reuse not applied"
+[[ $(count 'do vp run --filter @t3tools/desktop ensure:electron &&') -eq 3 ]] ||
+  fail "Electron fetch retry not applied"
+[[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 2 ]] ||
+  fail "upload retries not applied"
 # Any runner label, including one set through a matrix or an input.
 if grep -nE 'blacksmith-[0-9]+vcpu-' <<<"$generated" >&2; then
   fail "unmapped Blacksmith runner"
