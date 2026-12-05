@@ -5370,15 +5370,21 @@
   "b6696b946a92478c": [["name"], " (セットアップ、対応済み時)"],
   "28876a1af0f91aaf": [["name"], " (セットアップ)"],
   "88cabe9d3d76aa3c": [["name"], " (対応済み時)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "このプロンプトは ",
     ["maxLength"],
-    " 文字を超えているため、T3 Code は開きませんでした。"
+    " 文字を超えているため、",
+    ["app"],
+    " は開きませんでした。"
   ],
-  "6c259b0d84925fb1": "このプロンプトには非表示の文字しか含まれていないため、悪意のあるものである可能性があります。T3 Code は開きませんでした。",
-  "5ce2e1997e265e92": "このリンクは T3 Code が読み取れないプルリクエストを指しています。",
+  "c344e331cdb7752b": [
+    "このプロンプトには非表示の文字しか含まれていないため、悪意のあるものである可能性があります。",
+    ["app"],
+    " は開きませんでした。"
+  ],
+  "93018ce06562aa10": ["このリンクは ", ["app"], " が読み取れないプルリクエストを指しています。"],
   "7e2a2a42f64ae9aa": "このリンクにはプロンプトがありません。",
-  "a1c2c8fb58478ef7": "このリンクは T3 Code が読み取れないリポジトリを指しています。",
+  "0308169e82db484f": ["このリンクは ", ["app"], " が読み取れないリポジトリを指しています。"],
   "9460f0d1b9e0461e": [
     "停止すると、",
     ["environment"],
@@ -11424,13 +11430,26 @@
   ],
   "6ea64dac7a097177": [["step"], " / ", ["total"]],
   "8ad71d41ce8a808e": "リレークライアントのインストールの進行状況",
-  "c1110b613c5b5af5": ["Keep ", { "i": 1, "v": "v" }, " open while the relay client is installed."],
+  "c1110b613c5b5af5": [
+    "Keep ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
   "0932e0330e2f409d": "マネージドリレークライアント",
   "741450c3663fdc99": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will download and install version",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " locally."
   ],
   "f042fc0f38af7e57": "ダウンロードしてインストール",
@@ -11484,11 +11503,24 @@
   "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
-    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
     ". ",
-    { "i": 3, "v": "v" },
+    {
+      "i": 3,
+      "v": "v"
+    },
     " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
-    { "i": 4, "v": "v" },
+    {
+      "i": 4,
+      "v": "v"
+    },
     " does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH キーでパスワードを代用できる場合もありますが、サーバーによっては確認コードが必要です。",
@@ -15313,12 +15345,30 @@
     " が開いているため、まだ Cookie を読み取れません。終了してから続行してください。"
   ],
   "33e46d95a6e43975": "終了しました",
-  "c065692885db9064": ["Let ", { "i": 1, "v": "v" }, " read ", { "i": 2, "v": "v" }, "’s cookies"],
+  "c065692885db9064": [
+    "Let ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "’s cookies"
+  ],
   "b8d11acf1c59abcf": [
     "To import cookies from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
@@ -15389,12 +15439,21 @@
   "8ab8ef3dc5c9ccbe": "保存されるのはこれらの変更だけです。バックアップを残します。",
   "35504dfc10536dbe": [
     "Allow ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to read your desktop settings. You'll review any changes here before saving."
   ],
   "0f3ce8b38a3b806f": "トラブルシューティング",
   "b472a7b2482b54bf": "設定ファイル",
-  "e7c67a4d63ffa637": [{ "i": 1, "v": "v" }, " also reads any files included by this file."],
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     {
       "i": 1,
@@ -15408,10 +15467,16 @@
   "3e02b74615e20d82": "手動セットアップ",
   "446be3e29b668121": [
     "Turn capture off in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to stop it. Remove the shortcut from",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "ショートカットを追加しました",
@@ -15424,7 +15489,10 @@
   "6b9b6ebc5d641bc1": "ChatGPT プランが接続されています",
   "577f5d059f15e57d": [
     "Eligible usage in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
   ],
   "9fab133b45263f32": [
@@ -15625,7 +15693,10 @@
   "ad6392ce4488c5dc": "既存の CLI を使用",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", paste the URL from the final localhost page."
   ],
   "90f46dbf8782cfde": "接続",
@@ -15874,13 +15945,19 @@
   "40335d08877bc746": "適用しています…",
   "84fc63fcbcce915e": "Tailscale HTTPS を無効にしますか？",
   "10baee2f0ac427e3": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend without Tailscale Serve."
   ],
   "336b538d6e55ed78": "再起動しています…",
   "cd7ad8d91a063d09": "Tailscale HTTPS をセットアップしますか？",
   "c9292292a93a3f96": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
   ],
   "2a0148ea9068a814": "HTTPS ポート",
@@ -16762,7 +16839,10 @@
   "ba861fd9cbf4595e": "キーボードショートカットを変更するには環境に接続してください。",
   "d2579ef5c9a5da83": "この接続ではキーボードショートカットを表示できますが、変更はできません。",
   "13439a67b22b9ac0": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
   ],
   "be1f3ea0fa490562": "両方の条件が当てはまる場合は、最後に一致した割り当てが優先されます。",
@@ -17017,13 +17097,23 @@
   "cdcdc54a444a3636": "スマートフォンのカメラでスキャンしてください。",
   "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " accounts in",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     ".",
     " ",
-    { "t": "a", "i": 3, "c": "More info" }
+    {
+      "t": "a",
+      "i": 3,
+      "c": "More info"
+    }
   ],
   "a68df2eecaa3c599": [
     "スレッドが完了、失敗したとき、または入力や承認が必要なときにシステム通知を表示します。",
@@ -18907,7 +18997,14 @@
   "065d4e8c98bf7fd1": "ヘルパーを再インストール",
   "96f626130ea0ccc5": "キャプチャに対応が必要です。戻ってアクセス権を確認してください。",
   "435b1ca4e061c17d": "このステップを完了できませんでした。もう一度試すか、「詳細」でヘルプを確認してください。",
-  "90f80d9ae7023d5b": ["Included with ", { "i": 1, "v": "v" }, ". No download needed."],
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "拡張機能を無効にする",
   "199401965e68b97b": "キャプチャヘルパーを削除",
   "1da20f6040c60f86": [
@@ -20424,7 +20521,6 @@
   "6836bff6bce71512": "ブラウザー プレビュー クリック ボタン ドラッグ オーバーレイ キャプチャ clicks",
   "ea2aa53884b638f2": "リンク デフォルトのブラウザー アプリ内ブラウザー 外部 開く links",
   "40d1fbb1d4441fae": "アドレスバー DuckDuckGo Google Bing Brave Kagi Ecosia カスタム URL search engine",
-  "90aa1603550454ad": "プルリクエストを T3 Code で開く",
   "527d82ce175782b7": "エージェント 開く ブラウザー デバイス シミュレーター 表示 前面 非表示 auto-show",
   "c20dc0afc7217fec": "自動プル デフォルトブランチ 現在のチェックアウト 早送り アップストリーム auto pull",
   "28245cf117e2dba3": "デフォルトのマージ方法",

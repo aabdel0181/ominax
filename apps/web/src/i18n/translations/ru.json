@@ -6287,15 +6287,29 @@
   "b6696b946a92478c": [["name"], " (настройка, при разборе)"],
   "28876a1af0f91aaf": [["name"], " (настройка)"],
   "88cabe9d3d76aa3c": [["name"], " (при разборе)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "Этот промпт длиннее ",
     ["maxLength"],
-    " символов, поэтому T3 Code не открыл его."
+    " символов, поэтому ",
+    ["app"],
+    " не открыл его."
   ],
-  "6c259b0d84925fb1": "Этот промпт состоял только из скрытых символов и может быть вредоносным. T3 Code не открыл его.",
-  "5ce2e1997e265e92": "Эта ссылка указывает на пул-реквест, который T3 Code не может прочитать.",
+  "c344e331cdb7752b": [
+    "Этот промпт состоял только из скрытых символов и может быть вредоносным. ",
+    ["app"],
+    " не открыл его."
+  ],
+  "93018ce06562aa10": [
+    "Эта ссылка указывает на пул-реквест, который ",
+    ["app"],
+    " не может прочитать."
+  ],
   "7e2a2a42f64ae9aa": "В этой ссылке нет промпта.",
-  "a1c2c8fb58478ef7": "Эта ссылка указывает на репозиторий, который T3 Code не может прочитать.",
+  "0308169e82db484f": [
+    "Эта ссылка указывает на репозиторий, который ",
+    ["app"],
+    " не может прочитать."
+  ],
   "9460f0d1b9e0461e": [
     "После остановки ",
     ["environment"],
@@ -12885,13 +12899,26 @@
   ],
   "6ea64dac7a097177": [["step"], " из ", ["total"]],
   "8ad71d41ce8a808e": "Прогресс установки клиента relay",
-  "c1110b613c5b5af5": ["Keep ", { "i": 1, "v": "v" }, " open while the relay client is installed."],
+  "c1110b613c5b5af5": [
+    "Keep ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
   "0932e0330e2f409d": "Управляемый клиент relay",
   "741450c3663fdc99": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will download and install version",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " locally."
   ],
   "f042fc0f38af7e57": "Скачать и установить",
@@ -12945,11 +12972,24 @@
   "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
-    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
     ". ",
-    { "i": 3, "v": "v" },
+    {
+      "i": 3,
+      "v": "v"
+    },
     " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
-    { "i": 4, "v": "v" },
+    {
+      "i": 4,
+      "v": "v"
+    },
     " does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH-ключи могут заменить пароль, но сервер всё равно может требовать код проверки.",
@@ -17263,12 +17303,30 @@
     " открыт, поэтому его cookie пока нельзя прочитать. Закройте его и продолжите."
   ],
   "33e46d95a6e43975": "Я закрыл(а) его",
-  "c065692885db9064": ["Let ", { "i": 1, "v": "v" }, " read ", { "i": 2, "v": "v" }, "’s cookies"],
+  "c065692885db9064": [
+    "Let ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "’s cookies"
+  ],
   "b8d11acf1c59abcf": [
     "To import cookies from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
@@ -17336,12 +17394,21 @@
   "8ab8ef3dc5c9ccbe": "Будут сохранены только эти изменения. Мы сохраним резервную копию.",
   "35504dfc10536dbe": [
     "Allow ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to read your desktop settings. You'll review any changes here before saving."
   ],
   "0f3ce8b38a3b806f": "Устранение неполадок",
   "b472a7b2482b54bf": "Файл настроек",
-  "e7c67a4d63ffa637": [{ "i": 1, "v": "v" }, " also reads any files included by this file."],
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     "Ссылается на ",
     {
@@ -17356,10 +17423,16 @@
   "3e02b74615e20d82": "Ручная настройка",
   "446be3e29b668121": [
     "Turn capture off in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to stop it. Remove the shortcut from",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "Я добавил(а) сочетание",
@@ -17372,7 +17445,10 @@
   "6b9b6ebc5d641bc1": "Тариф ChatGPT подключён",
   "577f5d059f15e57d": [
     "Eligible usage in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
   ],
   "9fab133b45263f32": [
@@ -17575,7 +17651,10 @@
   "ad6392ce4488c5dc": "Использовать существующий CLI",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", paste the URL from the final localhost page."
   ],
   "90f46dbf8782cfde": "Подключить",
@@ -17827,13 +17906,19 @@
   "40335d08877bc746": "Применение…",
   "84fc63fcbcce915e": "Отключить HTTPS через Tailscale?",
   "10baee2f0ac427e3": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend without Tailscale Serve."
   ],
   "336b538d6e55ed78": "Перезапуск…",
   "cd7ad8d91a063d09": "Настроить HTTPS через Tailscale?",
   "c9292292a93a3f96": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
   ],
   "2a0148ea9068a814": "Порт HTTPS",
@@ -18774,7 +18859,10 @@
   "ba861fd9cbf4595e": "Подключите окружение, чтобы менять сочетания клавиш.",
   "d2579ef5c9a5da83": "Это подключение может просматривать сочетания клавиш, но не менять их.",
   "13439a67b22b9ac0": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
   ],
   "be1f3ea0fa490562": "Если подходят оба условия, побеждает последнее подходящее сочетание.",
@@ -19042,13 +19130,23 @@
   "cdcdc54a444a3636": "Отсканируйте камерой телефона.",
   "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " accounts in",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     ".",
     " ",
-    { "t": "a", "i": 3, "c": "More info" }
+    {
+      "t": "a",
+      "i": 3,
+      "c": "More info"
+    }
   ],
   "a68df2eecaa3c599": [
     "Системные оповещения, когда тред завершается, сталкивается с ошибкой или ждёт ввода либо подтверждения. Действует на этом устройстве, пока ",
@@ -20993,7 +21091,14 @@
   "065d4e8c98bf7fd1": "Переустановить помощник",
   "96f626130ea0ccc5": "Захват требует внимания. Вернитесь, чтобы проверить доступ.",
   "435b1ca4e061c17d": "Не удалось завершить этот шаг. Попробуйте снова или загляните в раздел «Дополнительно».",
-  "90f80d9ae7023d5b": ["Included with ", { "i": 1, "v": "v" }, ". No download needed."],
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "Отключить расширение",
   "199401965e68b97b": "Удалить помощник захвата",
   "1da20f6040c60f86": [
@@ -22586,7 +22691,6 @@
   "6836bff6bce71512": "браузер предпросмотр нажатия кнопки перетаскивание наложение захват",
   "ea2aa53884b638f2": "ссылки браузер по умолчанию встроенный браузер внешний открыть",
   "40d1fbb1d4441fae": "адресная строка duckduckgo google bing brave kagi ecosia свой url",
-  "90aa1603550454ad": "Открывать пул-реквесты в T3 Code",
   "527d82ce175782b7": "агент открывает браузер устройство симулятор показать скрыть",
   "c20dc0afc7217fec": "авто pull ветка по умолчанию текущий checkout fast forward upstream",
   "28245cf117e2dba3": "Способ слияния по умолчанию",

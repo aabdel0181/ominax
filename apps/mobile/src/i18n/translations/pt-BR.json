@@ -5670,15 +5670,29 @@
   "b6696b946a92478c": [["name"], " (setup, ao concluir)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (ao concluir)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "Este prompt tem mais de ",
     ["maxLength"],
-    " caracteres, então o T3 Code não o abriu."
+    " caracteres, então o ",
+    ["app"],
+    " não o abriu."
   ],
-  "6c259b0d84925fb1": "Este prompt tinha apenas caracteres ocultos e pode ser malicioso. O T3 Code não o abriu.",
-  "5ce2e1997e265e92": "Este link aponta para um pull request que o T3 Code não consegue ler.",
+  "c344e331cdb7752b": [
+    "Este prompt tinha apenas caracteres ocultos e pode ser malicioso. O ",
+    ["app"],
+    " não o abriu."
+  ],
+  "93018ce06562aa10": [
+    "Este link aponta para um pull request que o ",
+    ["app"],
+    " não consegue ler."
+  ],
   "7e2a2a42f64ae9aa": "Este link não tem prompt.",
-  "a1c2c8fb58478ef7": "Este link aponta para um repositório que o T3 Code não consegue ler.",
+  "0308169e82db484f": [
+    "Este link aponta para um repositório que o ",
+    ["app"],
+    " não consegue ler."
+  ],
   "9460f0d1b9e0461e": [
     "Depois que você parar, ",
     ["environment"],

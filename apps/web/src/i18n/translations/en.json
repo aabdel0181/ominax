@@ -5561,15 +5561,21 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so T3 Code did not open it."
+    " characters, so ",
+    ["app"],
+    " did not open it."
   ],
-  "6c259b0d84925fb1": "This prompt had only hidden characters, so it may be malicious. T3 Code did not open it.",
-  "5ce2e1997e265e92": "This link names a pull request T3 Code cannot read.",
+  "c344e331cdb7752b": [
+    "This prompt had only hidden characters, so it may be malicious. ",
+    ["app"],
+    " did not open it."
+  ],
+  "93018ce06562aa10": ["This link names a pull request ", ["app"], " cannot read."],
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "a1c2c8fb58478ef7": "This link names a repository T3 Code cannot read.",
+  "0308169e82db484f": ["This link names a repository ", ["app"], " cannot read."],
   "9460f0d1b9e0461e": [
     "After you stop, ",
     ["environment"],
@@ -11723,13 +11729,26 @@
   ],
   "6ea64dac7a097177": [["step"], " of ", ["total"]],
   "8ad71d41ce8a808e": "Relay client installation progress",
-  "c1110b613c5b5af5": ["Keep ", { "i": 1, "v": "v" }, " open while the relay client is installed."],
+  "c1110b613c5b5af5": [
+    "Keep ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
   "0932e0330e2f409d": "Managed relay client",
   "741450c3663fdc99": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will download and install version",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " locally."
   ],
   "f042fc0f38af7e57": "Download and install",
@@ -11779,11 +11798,24 @@
   "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
-    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
     ". ",
-    { "i": 3, "v": "v" },
+    {
+      "i": 3,
+      "v": "v"
+    },
     " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
-    { "i": 4, "v": "v" },
+    {
+      "i": 4,
+      "v": "v"
+    },
     " does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH keys may replace a password, but your server can still require a verification code.",
@@ -15905,12 +15937,30 @@
     " is open, so its cookies can’t be read yet. Quit it, then continue."
   ],
   "33e46d95a6e43975": "I’ve quit it",
-  "c065692885db9064": ["Let ", { "i": 1, "v": "v" }, " read ", { "i": 2, "v": "v" }, "’s cookies"],
+  "c065692885db9064": [
+    "Let ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "’s cookies"
+  ],
   "b8d11acf1c59abcf": [
     "To import cookies from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
@@ -15978,12 +16028,21 @@
   "8ab8ef3dc5c9ccbe": "Only these changes will be saved. We'll keep a backup.",
   "35504dfc10536dbe": [
     "Allow ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to read your desktop settings. You'll review any changes here before saving."
   ],
   "0f3ce8b38a3b806f": "Troubleshooting",
   "b472a7b2482b54bf": "Settings file",
-  "e7c67a4d63ffa637": [{ "i": 1, "v": "v" }, " also reads any files included by this file."],
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     "Linked to ",
     {
@@ -15998,10 +16057,16 @@
   "3e02b74615e20d82": "Manual setup",
   "446be3e29b668121": [
     "Turn capture off in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to stop it. Remove the shortcut from",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
@@ -16014,7 +16079,10 @@
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
   "577f5d059f15e57d": [
     "Eligible usage in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
   ],
   "9fab133b45263f32": [
@@ -16209,7 +16277,10 @@
   "ad6392ce4488c5dc": "Use existing CLI",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", paste the URL from the final localhost page."
   ],
   "90f46dbf8782cfde": "Connect",
@@ -16453,13 +16524,19 @@
   "40335d08877bc746": "Applying…",
   "84fc63fcbcce915e": "Disable Tailscale HTTPS?",
   "10baee2f0ac427e3": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend without Tailscale Serve."
   ],
   "336b538d6e55ed78": "Restarting…",
   "cd7ad8d91a063d09": "Set up Tailscale HTTPS?",
   "c9292292a93a3f96": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
   ],
   "2a0148ea9068a814": "HTTPS port",
@@ -17350,7 +17427,10 @@
   "ba861fd9cbf4595e": "Connect an environment to change keybindings.",
   "d2579ef5c9a5da83": "This connection can view keybindings but cannot change them.",
   "13439a67b22b9ac0": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
   ],
   "be1f3ea0fa490562": "The most recent matching binding wins when both conditions can apply.",
@@ -17607,13 +17687,23 @@
   "cdcdc54a444a3636": "Scan with your phone camera.",
   "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " accounts in",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     ".",
     " ",
-    { "t": "a", "i": 3, "c": "More info" }
+    {
+      "t": "a",
+      "i": 3,
+      "c": "More info"
+    }
   ],
   "a68df2eecaa3c599": [
     "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while ",
@@ -19511,7 +19601,14 @@
   "065d4e8c98bf7fd1": "Reinstall helper",
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
   "435b1ca4e061c17d": "Couldn't finish this step. Try again or check Advanced for help.",
-  "90f80d9ae7023d5b": ["Included with ", { "i": 1, "v": "v" }, ". No download needed."],
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "Disable extension",
   "199401965e68b97b": "Remove capture helper",
   "1da20f6040c60f86": [
@@ -21009,7 +21106,6 @@
   "6836bff6bce71512": "browser preview clicks buttons drag overlay capture",
   "ea2aa53884b638f2": "links default browser in-app browser external open",
   "40d1fbb1d4441fae": "address bar duckduckgo google bing brave kagi ecosia custom url",
-  "90aa1603550454ad": "Open pull requests in T3 Code",
   "527d82ce175782b7": "agent opens browser device simulator pop into view hide",
   "c20dc0afc7217fec": "auto pull default branch current checkout fast forward upstream",
   "28245cf117e2dba3": "Default merge method",

@@ -6361,15 +6361,21 @@
   "b6696b946a92478c": [["name"], " (konfiguracja, po zakończeniu)"],
   "28876a1af0f91aaf": [["name"], " (konfiguracja)"],
   "88cabe9d3d76aa3c": [["name"], " (po zakończeniu)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "Ten prompt jest dłuższy niż ",
     ["maxLength"],
-    " znaków, więc T3 Code go nie otworzył."
+    " znaków, więc ",
+    ["app"],
+    " go nie otworzył."
   ],
-  "6c259b0d84925fb1": "Ten prompt zawierał tylko ukryte znaki, więc może być złośliwy. T3 Code go nie otworzył.",
-  "5ce2e1997e265e92": "Ten link wskazuje pull request, którego T3 Code nie może odczytać.",
+  "c344e331cdb7752b": [
+    "Ten prompt zawierał tylko ukryte znaki, więc może być złośliwy. ",
+    ["app"],
+    " go nie otworzył."
+  ],
+  "93018ce06562aa10": ["Ten link wskazuje pull request, którego ", ["app"], " nie może odczytać."],
   "7e2a2a42f64ae9aa": "Ten link nie ma promptu.",
-  "a1c2c8fb58478ef7": "Ten link wskazuje repozytorium, którego T3 Code nie może odczytać.",
+  "0308169e82db484f": ["Ten link wskazuje repozytorium, którego ", ["app"], " nie może odczytać."],
   "9460f0d1b9e0461e": [
     "Po zatrzymaniu ",
     ["environment"],
@@ -12967,13 +12973,26 @@
   ],
   "6ea64dac7a097177": [["step"], " z ", ["total"]],
   "8ad71d41ce8a808e": "Postęp instalacji klienta relay",
-  "c1110b613c5b5af5": ["Keep ", { "i": 1, "v": "v" }, " open while the relay client is installed."],
+  "c1110b613c5b5af5": [
+    "Keep ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
   "0932e0330e2f409d": "Zarządzany klient relay",
   "741450c3663fdc99": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will download and install version",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " locally."
   ],
   "f042fc0f38af7e57": "Pobierz i zainstaluj",
@@ -13023,11 +13042,24 @@
   "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
-    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
     ". ",
-    { "i": 3, "v": "v" },
+    {
+      "i": 3,
+      "v": "v"
+    },
     " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
-    { "i": 4, "v": "v" },
+    {
+      "i": 4,
+      "v": "v"
+    },
     " does not write it to disk."
   ],
   "1c26f62937f27d39": "Klucze SSH mogą zastąpić hasło, ale Twój serwer może nadal wymagać kodu weryfikacyjnego.",
@@ -17473,12 +17505,30 @@
     " jest otwarta, więc jej pliki cookie nie mogą być jeszcze odczytane. Zamknij ją, a następnie kontynuuj."
   ],
   "33e46d95a6e43975": "Zamknąłem ją",
-  "c065692885db9064": ["Let ", { "i": 1, "v": "v" }, " read ", { "i": 2, "v": "v" }, "’s cookies"],
+  "c065692885db9064": [
+    "Let ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "’s cookies"
+  ],
   "b8d11acf1c59abcf": [
     "To import cookies from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
@@ -17546,12 +17596,21 @@
   "8ab8ef3dc5c9ccbe": "Tylko te zmiany zostaną zapisane. Zachowamy kopię zapasową.",
   "35504dfc10536dbe": [
     "Allow ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to read your desktop settings. You'll review any changes here before saving."
   ],
   "0f3ce8b38a3b806f": "Rozwiązywanie problemów",
   "b472a7b2482b54bf": "Plik ustawień",
-  "e7c67a4d63ffa637": [{ "i": 1, "v": "v" }, " also reads any files included by this file."],
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     "Powiązane z ",
     {
@@ -17566,10 +17625,16 @@
   "3e02b74615e20d82": "Konfiguracja ręczna",
   "446be3e29b668121": [
     "Turn capture off in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to stop it. Remove the shortcut from",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "Dodałem skrót",
@@ -17582,7 +17647,10 @@
   "6b9b6ebc5d641bc1": "Twój plan ChatGPT jest połączony",
   "577f5d059f15e57d": [
     "Eligible usage in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
   ],
   "9fab133b45263f32": [
@@ -17795,7 +17863,10 @@
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", paste the URL from the final localhost page."
   ],
   "90f46dbf8782cfde": "Połącz",
@@ -18048,13 +18119,19 @@
   "40335d08877bc746": "Zastosowywanie…",
   "84fc63fcbcce915e": "Wyłączyć Tailscale HTTPS?",
   "10baee2f0ac427e3": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend without Tailscale Serve."
   ],
   "336b538d6e55ed78": "Ponowne uruchamianie…",
   "cd7ad8d91a063d09": "Skonfigurować Tailscale HTTPS?",
   "c9292292a93a3f96": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
   ],
   "2a0148ea9068a814": "Port HTTPS",
@@ -18983,7 +19060,10 @@
   "ba861fd9cbf4595e": "Połącz środowisko, aby zmieniać skróty klawiszowe.",
   "d2579ef5c9a5da83": "To połączenie może wyświetlać skróty klawiszowe, ale nie może ich zmieniać.",
   "13439a67b22b9ac0": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
   ],
   "be1f3ea0fa490562": "Gdy oba warunki mogą wystąpić, wygrywa najnowszy pasujący skrót.",
@@ -19259,13 +19339,23 @@
   "cdcdc54a444a3636": "Zeskanuj aparatem telefonu.",
   "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " accounts in",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     ".",
     " ",
-    { "t": "a", "i": 3, "c": "More info" }
+    {
+      "t": "a",
+      "i": 3,
+      "c": "More info"
+    }
   ],
   "a68df2eecaa3c599": [
     "Alerty systemowe, gdy wątek się zakończy, zakończy się niepowodzeniem albo wymaga danych lub zatwierdzenia. Dotyczy tego urządzenia, gdy ",
@@ -21195,7 +21285,14 @@
   "065d4e8c98bf7fd1": "Przeinstaluj pomocnika",
   "96f626130ea0ccc5": "Przechwytywanie wymaga uwagi. Wróć, aby sprawdzić dostęp.",
   "435b1ca4e061c17d": "Nie udało się ukończyć tego kroku. Spróbuj ponownie albo zajrzyj do sekcji Zaawansowane po pomoc.",
-  "90f80d9ae7023d5b": ["Included with ", { "i": 1, "v": "v" }, ". No download needed."],
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "Wyłącz rozszerzenie",
   "199401965e68b97b": "Usuń pomocnika przechwytywania",
   "1da20f6040c60f86": [
@@ -22791,7 +22888,6 @@
   "6836bff6bce71512": "podgląd przeglądarki kliknięcia przyciski przeciąganie nakładka przechwytywanie",
   "ea2aa53884b638f2": "linki domyślna przeglądarka przeglądarka wbudowana zewnętrzna otwórz",
   "40d1fbb1d4441fae": "pasek adresu duckduckgo google bing brave kagi ecosia własny url",
-  "90aa1603550454ad": "Otwieraj pull requesty w T3 Code",
   "527d82ce175782b7": "agent otwiera przeglądarkę urządzenie symulator wyskocz w widok ukryj",
   "c20dc0afc7217fec": "automatyczny pull domyślna gałąź bieżący checkout fast forward upstream",
   "28245cf117e2dba3": "Domyślna metoda scalania",

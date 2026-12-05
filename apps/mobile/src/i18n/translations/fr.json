@@ -5695,15 +5695,21 @@
   "b6696b946a92478c": [["name"], " (configuration, à la clôture)"],
   "28876a1af0f91aaf": [["name"], " (configuration)"],
   "88cabe9d3d76aa3c": [["name"], " (à la clôture)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "Ce prompt dépasse ",
     ["maxLength"],
-    " caractères, T3 Code ne l’a donc pas ouvert."
+    " caractères, ",
+    ["app"],
+    " ne l’a donc pas ouvert."
   ],
-  "6c259b0d84925fb1": "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. T3 Code ne l’a pas ouvert.",
-  "5ce2e1997e265e92": "Ce lien désigne une pull request que T3 Code ne peut pas lire.",
+  "c344e331cdb7752b": [
+    "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. ",
+    ["app"],
+    " ne l’a pas ouvert."
+  ],
+  "93018ce06562aa10": ["Ce lien désigne une pull request que ", ["app"], " ne peut pas lire."],
   "7e2a2a42f64ae9aa": "Ce lien ne contient aucun prompt.",
-  "a1c2c8fb58478ef7": "Ce lien désigne un dépôt que T3 Code ne peut pas lire.",
+  "0308169e82db484f": ["Ce lien désigne un dépôt que ", ["app"], " ne peut pas lire."],
   "9460f0d1b9e0461e": [
     "Une fois l’enregistrement arrêté, ",
     ["environment"],

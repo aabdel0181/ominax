@@ -5254,11 +5254,21 @@
   "b6696b946a92478c": [["name"], "(설정, 정리 시)"],
   "28876a1af0f91aaf": [["name"], "(설정)"],
   "88cabe9d3d76aa3c": [["name"], "(정리 시)"],
-  "1d532ae8b2574e59": ["이 프롬프트는 ", ["maxLength"], "자를 넘어 T3 Code에서 열지 않았습니다."],
-  "6c259b0d84925fb1": "이 프롬프트에는 숨겨진 문자만 있어 악성일 수 있습니다. T3 Code에서 열지 않았습니다.",
-  "5ce2e1997e265e92": "이 링크는 T3 Code가 읽을 수 없는 풀 리퀘스트를 가리킵니다.",
+  "d1e4e9b86e1b5b7c": [
+    "이 프롬프트는 ",
+    ["maxLength"],
+    "자를 넘어 ",
+    ["app"],
+    "에서 열지 않았습니다."
+  ],
+  "c344e331cdb7752b": [
+    "이 프롬프트에는 숨겨진 문자만 있어 악성일 수 있습니다. ",
+    ["app"],
+    "에서 열지 않았습니다."
+  ],
+  "93018ce06562aa10": ["이 링크는 ", ["app"], "가 읽을 수 없는 풀 리퀘스트를 가리킵니다."],
   "7e2a2a42f64ae9aa": "이 링크에는 프롬프트가 없습니다.",
-  "a1c2c8fb58478ef7": "이 링크는 T3 Code가 읽을 수 없는 저장소를 가리킵니다.",
+  "0308169e82db484f": ["이 링크는 ", ["app"], "가 읽을 수 없는 저장소를 가리킵니다."],
   "9460f0d1b9e0461e": [
     "녹음을 멈추면 ",
     ["environment"],
@@ -11240,13 +11250,26 @@
   ],
   "6ea64dac7a097177": [["total"], "단계 중 ", ["step"], "단계"],
   "8ad71d41ce8a808e": "릴레이 클라이언트 설치 진행률",
-  "c1110b613c5b5af5": ["Keep ", { "i": 1, "v": "v" }, " open while the relay client is installed."],
+  "c1110b613c5b5af5": [
+    "Keep ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
   "0932e0330e2f409d": "관리형 릴레이 클라이언트",
   "741450c3663fdc99": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will download and install version",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " locally."
   ],
   "f042fc0f38af7e57": "다운로드 및 설치",
@@ -11300,11 +11323,24 @@
   "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
-    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
     ". ",
-    { "i": 3, "v": "v" },
+    {
+      "i": 3,
+      "v": "v"
+    },
     " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
-    { "i": 4, "v": "v" },
+    {
+      "i": 4,
+      "v": "v"
+    },
     " does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH 키로 비밀번호를 대신할 수 있지만 서버에서 여전히 확인 코드를 요구할 수 있습니다.",
@@ -15207,12 +15243,30 @@
     "이(가) 열려 있어 아직 쿠키를 읽을 수 없습니다. 종료한 후 계속하세요."
   ],
   "33e46d95a6e43975": "종료했습니다",
-  "c065692885db9064": ["Let ", { "i": 1, "v": "v" }, " read ", { "i": 2, "v": "v" }, "’s cookies"],
+  "c065692885db9064": [
+    "Let ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "’s cookies"
+  ],
   "b8d11acf1c59abcf": [
     "To import cookies from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
@@ -15279,12 +15333,21 @@
   "8ab8ef3dc5c9ccbe": "이 변경 사항만 저장됩니다. 백업을 보관합니다.",
   "35504dfc10536dbe": [
     "Allow ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to read your desktop settings. You'll review any changes here before saving."
   ],
   "0f3ce8b38a3b806f": "문제 해결",
   "b472a7b2482b54bf": "설정 파일",
-  "e7c67a4d63ffa637": [{ "i": 1, "v": "v" }, " also reads any files included by this file."],
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     {
       "i": 1,
@@ -15298,10 +15361,16 @@
   "3e02b74615e20d82": "수동 설정",
   "446be3e29b668121": [
     "Turn capture off in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to stop it. Remove the shortcut from",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "단축키를 추가했습니다",
@@ -15314,7 +15383,10 @@
   "6b9b6ebc5d641bc1": "ChatGPT 요금제가 연결되었습니다",
   "577f5d059f15e57d": [
     "Eligible usage in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
   ],
   "9fab133b45263f32": [
@@ -15507,7 +15579,10 @@
   "ad6392ce4488c5dc": "기존 CLI 사용",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", paste the URL from the final localhost page."
   ],
   "90f46dbf8782cfde": "연결",
@@ -15754,13 +15829,19 @@
   "40335d08877bc746": "적용하는 중…",
   "84fc63fcbcce915e": "Tailscale HTTPS를 끌까요?",
   "10baee2f0ac427e3": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend without Tailscale Serve."
   ],
   "336b538d6e55ed78": "다시 시작하는 중…",
   "cd7ad8d91a063d09": "Tailscale HTTPS를 설정할까요?",
   "c9292292a93a3f96": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
   ],
   "2a0148ea9068a814": "HTTPS 포트",
@@ -16626,7 +16707,10 @@
   "ba861fd9cbf4595e": "단축키를 변경하려면 환경을 연결하세요.",
   "d2579ef5c9a5da83": "이 연결로는 단축키를 볼 수 있지만 변경할 수는 없습니다.",
   "13439a67b22b9ac0": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
   ],
   "be1f3ea0fa490562": "두 조건이 모두 적용될 수 있으면 가장 최근에 일치한 바인딩이 우선합니다.",
@@ -16882,13 +16966,23 @@
   "cdcdc54a444a3636": "휴대폰 카메라로 스캔하세요.",
   "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " accounts in",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     ".",
     " ",
-    { "t": "a", "i": 3, "c": "More info" }
+    {
+      "t": "a",
+      "i": 3,
+      "c": "More info"
+    }
   ],
   "a68df2eecaa3c599": [
     "스레드가 완료되거나 실패하거나, 입력 또는 승인이 필요할 때 시스템 알림을 표시합니다. ",
@@ -18745,7 +18839,14 @@
   "065d4e8c98bf7fd1": "도우미 재설치",
   "96f626130ea0ccc5": "캡처에 확인이 필요합니다. 돌아가서 액세스를 확인하세요.",
   "435b1ca4e061c17d": "이 단계를 완료할 수 없습니다. 다시 시도하거나 고급에서 도움말을 확인하세요.",
-  "90f80d9ae7023d5b": ["Included with ", { "i": 1, "v": "v" }, ". No download needed."],
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "확장 사용 안 함",
   "199401965e68b97b": "캡처 도우미 제거",
   "1da20f6040c60f86": [
@@ -20241,7 +20342,6 @@
   "6836bff6bce71512": "브라우저 미리 보기 클릭 버튼 끌기 오버레이 캡처",
   "ea2aa53884b638f2": "링크 기본 브라우저 앱 내 브라우저 외부 열기",
   "40d1fbb1d4441fae": "주소 표시줄 duckduckgo google bing brave kagi ecosia 사용자 지정 url",
-  "90aa1603550454ad": "T3 Code에서 풀 리퀘스트 열기",
   "527d82ce175782b7": "에이전트 브라우저 열기 기기 시뮬레이터 표시 숨기기",
   "c20dc0afc7217fec": "자동 풀 기본 브랜치 현재 체크아웃 빨리 감기 업스트림",
   "28245cf117e2dba3": "기본 병합 방법",

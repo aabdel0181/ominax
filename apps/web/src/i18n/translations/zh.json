@@ -5117,11 +5117,11 @@
   "b6696b946a92478c": [["name"], "（设置，标为已搞定时）"],
   "28876a1af0f91aaf": [["name"], "（设置）"],
   "88cabe9d3d76aa3c": [["name"], "（标为已搞定时）"],
-  "1d532ae8b2574e59": ["此提示词超过 ", ["maxLength"], " 个字符，因此 T3 Code 未打开它。"],
-  "6c259b0d84925fb1": "此提示词只包含隐藏字符，可能是恶意内容。T3 Code 未打开它。",
-  "5ce2e1997e265e92": "此链接指向 T3 Code 无法读取的 pull request。",
+  "d1e4e9b86e1b5b7c": ["此提示词超过 ", ["maxLength"], " 个字符，因此 ", ["app"], " 未打开它。"],
+  "c344e331cdb7752b": ["此提示词只包含隐藏字符，可能是恶意内容。", ["app"], " 未打开它。"],
+  "93018ce06562aa10": ["此链接指向 ", ["app"], " 无法读取的 pull request。"],
   "7e2a2a42f64ae9aa": "此链接不包含提示词。",
-  "a1c2c8fb58478ef7": "此链接指向 T3 Code 无法读取的仓库。",
+  "0308169e82db484f": ["此链接指向 ", ["app"], " 无法读取的仓库。"],
   "9460f0d1b9e0461e": [
     "停止录音后，",
     ["environment"],
@@ -10979,13 +10979,26 @@
   "3b4a4f08bf0b92f8": [["app"], " 需要中继客户端，才能通过 T3 Connect 访问此环境。"],
   "6ea64dac7a097177": ["第 ", ["step"], "/", ["total"], " 步"],
   "8ad71d41ce8a808e": "中继客户端安装进度",
-  "c1110b613c5b5af5": ["Keep ", { "i": 1, "v": "v" }, " open while the relay client is installed."],
+  "c1110b613c5b5af5": [
+    "Keep ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
   "0932e0330e2f409d": "托管中继客户端",
   "741450c3663fdc99": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will download and install version",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " locally."
   ],
   "f042fc0f38af7e57": "下载并安装",
@@ -11035,11 +11048,24 @@
   "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
-    { "t": "code", "i": 1, "c": { "i": 2, "v": "v" } },
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
     ". ",
-    { "i": 3, "v": "v" },
+    {
+      "i": 3,
+      "v": "v"
+    },
     " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
-    { "i": 4, "v": "v" },
+    {
+      "i": 4,
+      "v": "v"
+    },
     " does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH 密钥可以替代密码，但你的服务器仍可能要求输入验证码。",
@@ -14912,12 +14938,30 @@
     " 正在运行，因此暂时无法读取其 Cookie。请退出后继续。"
   ],
   "33e46d95a6e43975": "我已退出",
-  "c065692885db9064": ["Let ", { "i": 1, "v": "v" }, " read ", { "i": 2, "v": "v" }, "’s cookies"],
+  "c065692885db9064": [
+    "Let ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "’s cookies"
+  ],
   "b8d11acf1c59abcf": [
     "To import cookies from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
@@ -14987,12 +15031,21 @@
   "8ab8ef3dc5c9ccbe": "只会保存这些更改，并保留备份。",
   "35504dfc10536dbe": [
     "Allow ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to read your desktop settings. You'll review any changes here before saving."
   ],
   "0f3ce8b38a3b806f": "故障排查",
   "b472a7b2482b54bf": "设置文件",
-  "e7c67a4d63ffa637": [{ "i": 1, "v": "v" }, " also reads any files included by this file."],
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     "已链接到 ",
     {
@@ -15007,10 +15060,16 @@
   "3e02b74615e20d82": "手动设置",
   "446be3e29b668121": [
     "Turn capture off in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to stop it. Remove the shortcut from",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "我已添加快捷键",
@@ -15023,7 +15082,10 @@
   "6b9b6ebc5d641bc1": "已连接你的 ChatGPT 套餐",
   "577f5d059f15e57d": [
     "Eligible usage in ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
   ],
   "9fab133b45263f32": [
@@ -15214,7 +15276,10 @@
   "ad6392ce4488c5dc": "使用现有 CLI",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     ", paste the URL from the final localhost page."
   ],
   "90f46dbf8782cfde": "连接",
@@ -15451,13 +15516,19 @@
   "40335d08877bc746": "正在应用…",
   "84fc63fcbcce915e": "停用 Tailscale HTTPS？",
   "10baee2f0ac427e3": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend without Tailscale Serve."
   ],
   "336b538d6e55ed78": "正在重启…",
   "cd7ad8d91a063d09": "设置 Tailscale HTTPS？",
   "c9292292a93a3f96": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
   ],
   "2a0148ea9068a814": "HTTPS 端口",
@@ -16300,7 +16371,10 @@
   "ba861fd9cbf4595e": "请连接一个环境以修改快捷键。",
   "d2579ef5c9a5da83": "此连接可查看快捷键，但无权修改。",
   "13439a67b22b9ac0": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
   ],
   "be1f3ea0fa490562": "当两个条件都适用时，最近添加的匹配绑定优先。",
@@ -16545,13 +16619,23 @@
   "cdcdc54a444a3636": "用手机相机扫描。",
   "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " accounts in",
     " ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     ".",
     " ",
-    { "t": "a", "i": 3, "c": "More info" }
+    {
+      "t": "a",
+      "i": 3,
+      "c": "More info"
+    }
   ],
   "a68df2eecaa3c599": [
     "会话完成、失败或需要输入或批准时发送系统提醒。仅在此设备上打开 ",
@@ -18402,7 +18486,14 @@
   "065d4e8c98bf7fd1": "重新安装辅助程序",
   "96f626130ea0ccc5": "截图需要处理，请返回检查权限。",
   "435b1ca4e061c17d": "无法完成此步骤。请重试，或展开“高级”查看帮助。",
-  "90f80d9ae7023d5b": ["Included with ", { "i": 1, "v": "v" }, ". No download needed."],
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "停用扩展",
   "199401965e68b97b": "移除截图辅助程序",
   "1da20f6040c60f86": [
@@ -19860,7 +19951,6 @@
   "6836bff6bce71512": "浏览器 预览 点击 按钮 拖动 叠加层 捕获",
   "ea2aa53884b638f2": "链接 默认浏览器 应用内浏览器 外部 打开",
   "40d1fbb1d4441fae": "地址栏 duckduckgo google bing brave kagi ecosia 自定义 url",
-  "90aa1603550454ad": "在 T3 Code 中打开 PR",
   "527d82ce175782b7": "智能体 打开 浏览器 设备 模拟器 弹出 显示 隐藏",
   "c20dc0afc7217fec": "自动拉取 默认分支 当前工作副本 快进 上游",
   "28245cf117e2dba3": "默认合并方式",

@@ -5561,15 +5561,21 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so T3 Code did not open it."
+    " characters, so ",
+    ["app"],
+    " did not open it."
   ],
-  "6c259b0d84925fb1": "This prompt had only hidden characters, so it may be malicious. T3 Code did not open it.",
-  "5ce2e1997e265e92": "This link names a pull request T3 Code cannot read.",
+  "c344e331cdb7752b": [
+    "This prompt had only hidden characters, so it may be malicious. ",
+    ["app"],
+    " did not open it."
+  ],
+  "93018ce06562aa10": ["This link names a pull request ", ["app"], " cannot read."],
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "a1c2c8fb58478ef7": "This link names a repository T3 Code cannot read.",
+  "0308169e82db484f": ["This link names a repository ", ["app"], " cannot read."],
   "9460f0d1b9e0461e": [
     "After you stop, ",
     ["environment"],
