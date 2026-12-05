@@ -141,7 +141,7 @@ s/^      - name: Require transfer measurements$/&\
           path: ${{ runner.temp }}/thread-transfer
 }
 # The resumable release publish of the fork has its own node test (REL-107).
-s#^(        run: node --test \.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
+s#^(        run: node --test .*\.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
