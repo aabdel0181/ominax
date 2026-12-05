@@ -380,51 +380,30 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
             .readPublished(picture.attachmentId)
             .pipe(Effect.orElseSucceed(() => undefined)));
     const source = html?.replace(THEME_BOOTSTRAP_SCRIPT, "");
-    const scriptOnly =
+    // Script-drawn labels are read from the text publish captured after the scripts ran.
+    const rendered =
+      picture !== undefined &&
       source !== undefined &&
       /<script\b/iu.test(source) &&
-      !/<(?:canvas|img|image|object|embed|iframe|video)\b|url\(\s*['"]?(?!#)/iu.test(source);
-    const renderedText =
-      scriptOnly && picture !== undefined
+      !UNREADABLE_PICTURE_CONTENT.test(source.replace(/<script\b[\s\S]*?<\/script\s*>/giu, ""))
         ? yield* htmlRender
             .readPublishedText(picture.attachmentId)
             .pipe(Effect.orElseSucceed(() => undefined))
         : undefined;
-    // Script-, canvas- and image-drawn labels never reach the markup this check reads; publish
-    // adds a theme bootstrap script to every page, and SVG markers use url(#id), neither draws text.
-    if (html === undefined || UNREADABLE_PICTURE_CONTENT.test(source ?? "")) {
-      if (renderedText !== undefined) {
-        const answer = pictureAnswers(card).find(
-          (candidate) =>
-            statesAnswer(renderedText, candidate) ||
-            ("keyPoints" in card &&
-              card.keyPoints?.includes(candidate) === true &&
-              answerIsRestated(renderedText, candidate)) ||
-            (candidate.replace(/^-?/u, "").length >= 2 && statesNumber(renderedText, candidate)),
-        );
-        if (answer !== undefined) {
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message:
-              "This card is refused because an earlier picture shows its answer or one of its numbers. Ask something the picture does not show.",
-          });
-        }
-        if (
-          lessonCardAnswers(card).some((candidate) => statesShortAnswer(renderedText, candidate))
-        ) {
-          if (!tagged) checked = false;
-          continue;
-        }
-        continue;
-      }
+    // Canvas- and image-drawn labels never reach the markup this check reads; publish adds a theme
+    // bootstrap script to every page, and SVG markers use url(#id), neither draws text.
+    const readable =
+      rendered ??
+      (source !== undefined && !UNREADABLE_PICTURE_CONTENT.test(source) ? html : undefined);
+    if (readable === undefined) {
       if (!tagged) checked = false;
       continue;
     }
-    const text = stripHtmlText(html);
+    const text = rendered ?? stripHtmlText(readable);
     // Single digits are axis ticks and step numbers far more often than the answer.
     const answer = pictureAnswers(card).find(
       (candidate) =>
-        statesAnswer(html, candidate) ||
+        statesAnswer(readable, candidate) ||
         ("keyPoints" in card &&
           card.keyPoints?.includes(candidate) === true &&
           answerIsRestated(text, candidate)) ||

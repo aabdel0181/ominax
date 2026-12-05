@@ -109,19 +109,23 @@ const refuseOpenCardSpoiler = Effect.fn("HtmlToolkit.refuseOpenCardSpoiler")(fun
   });
 });
 
-const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(function* (
-  tool: "html_preview" | "html_render",
-) {
+// Lesson drafts waited behind silent preview loops (walk r17), so the text comes first.
+const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(function* () {
   const { caller, threads } = yield* loadCaller();
   if (caller?.tags?.includes("lesson") !== true) return;
-  const shown = yield* readShownTutor;
-  if (shown?.visibleSinceLastUser !== true) {
+  // Claude's text before this call is committed as the call starts, racing this read.
+  const visible = (shown: { readonly visibleSinceLastUser: boolean } | undefined) =>
+    shown === undefined || shown.visibleSinceLastUser;
+  if (
+    !visible(yield* readShownTutor) &&
+    !visible(yield* Effect.andThen(Effect.sleep("1 second"), readShownTutor))
+  ) {
     return yield* new OrchestratorMcpFailure({
       code: "invalid_request",
-      message: "Post visible teaching text before using this picture tool.",
+      message: "Post your teaching text first (as text or with send_to_user), then preview.",
     });
   }
-  if (tool !== "html_preview" || caller.activeRunId === null) return;
+  if (caller.activeRunId === null) return;
   const records = yield* threads
     .getProjectThreadRecords({ projectId: caller.projectId, threadId: caller.id }, ["turnItems"], {
       turnItemRunIds: [caller.activeRunId],
@@ -149,7 +153,7 @@ const handlers = {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const htmlRender = yield* HtmlRender.HtmlRender;
       const source = yield* pageSource(input);
-      yield* refuseLessonPreview("html_preview");
+      yield* refuseLessonPreview();
       const { png, ...preview } = yield* htmlRender
         .preview({
           ...source,
@@ -175,7 +179,6 @@ const handlers = {
       const { thread } = yield* McpInvocationContext.requireThreadScope(scope, "html_render");
       const htmlRender = yield* HtmlRender.HtmlRender;
       const source = yield* pageSource(input);
-      yield* refuseLessonPreview("html_render");
       if (input.html !== undefined) {
         yield* refuseLessonPictureMath(input.html);
         yield* refuseOpenCardSpoiler(input.html);

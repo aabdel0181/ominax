@@ -1,6 +1,8 @@
 import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
 import * as Layer from "effect/Layer";
 import * as Exit from "effect/Exit";
 import * as Stream from "effect/Stream";
@@ -78,14 +80,14 @@ const run = (
   );
 };
 
-it.effect("refuses lesson pictures before visible text", () =>
+it.effect("refuses a lesson preview before visible text, after reading again", () =>
   Effect.gen(function* () {
-    const result = yield* run([], []).pipe(Effect.provide(Layer.empty));
+    const fiber = yield* run([], []).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    const result = yield* Fiber.join(fiber);
     expect(Exit.isFailure(result) && result.cause).toBeTruthy();
     if (Exit.isFailure(result))
-      expect(String(result.cause)).toContain(
-        "Post visible teaching text before using this picture tool.",
-      );
+      expect(String(result.cause)).toContain("Post your teaching text first");
   }),
 );
 

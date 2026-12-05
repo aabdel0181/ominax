@@ -2534,11 +2534,18 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     testCase.id.startsWith("learn-") ||
     testCase.setup.sideChat !== undefined ||
     testCase.setup.sideChatOpening !== undefined;
-  if (lesson && isPageTool(name)) {
-    if (sample.shownSinceLastUser === 0) {
-      return failed("Post visible teaching text before using this picture tool.");
+  // The server counts send_to_user text as the tutor's visible text (APP-176).
+  if (lesson && name === "send_to_user" && typeof input.message === "string") {
+    sample.shownSinceLastUser += input.message.length;
+    sample.shownTextSinceLastUser += `\n${input.message}`;
+    if (sample.verdictPending) sample.visibleSinceAnswer = true;
+  }
+  // Held lesson text is committed as the call starts, and the server reads again before refusing.
+  if (lesson && name === "html_preview") {
+    if (sample.shownSinceLastUser === 0 && sample.heldLessonText.length === 0) {
+      return failed("Post your teaching text first (as text or with send_to_user), then preview.");
     }
-    if (name === "html_preview" && sample.htmlPreviewCount >= 2) {
+    if (sample.htmlPreviewCount >= 2) {
       return failed("You have used two previews; render with html_render now.");
     }
   }

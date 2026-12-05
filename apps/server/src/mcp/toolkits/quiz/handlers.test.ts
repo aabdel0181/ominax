@@ -868,7 +868,7 @@ const pictureSpoilerTest = (tagged = false) => {
             ? Effect.succeed("The rendered force is 20 N along the slope.")
             : attachmentId.startsWith("script-clean-")
               ? Effect.succeed("The rendered force points along the slope.")
-              : Effect.fail(new Error("no rendered text")),
+              : Effect.fail(new HtmlRender.HtmlRenderStoreError({ cause: "no rendered text" })),
         preview: () => Effect.die("unused"),
       } as never),
       McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
