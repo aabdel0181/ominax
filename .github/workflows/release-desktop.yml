@@ -131,9 +131,10 @@ jobs:
   build:
     name: Build ${{ inputs.label }}
     runs-on: ${{ inputs.runner }}
-    # Windows waits for the Linux CLI archive inside its own budget (see
-    # "Wait for Linux CLI archive"), so it gets that wait on top of the usual 30.
-    timeout-minutes: ${{ inputs.platform == 'win' && 70 || 30 }}
+    # Both builds share the box's Wi-Fi uplink at ~0.3 MB/s each: Linux uploads ~670 MB, Windows
+    # ~1.1 GB plus its wait for Linux's CLI archive, each with one retry of its largest artifact
+    # (REL-108). JOB_WALL_MIN in the box's ~/.local/bin/ominax-linux-runner must stay above these.
+    timeout-minutes: ${{ inputs.platform == 'win' && 120 || 90 }}
     env:
       T3CODE_CLERK_PUBLISHABLE_KEY: ${{ inputs.clerk_publishable_key }}
       T3CODE_CLERK_JWT_TEMPLATE: ${{ inputs.clerk_jwt_template }}
