@@ -125,6 +125,7 @@ import { useComposerDraftStore } from "../../composerDraftStore";
 import { attachThreadFindTimeline, closeThreadFind, openThreadFind } from "../chat/threadFindStore";
 import {
   type SideChatSurface,
+  selectActiveRightPanelSurface,
   selectThreadRightPanelState,
   useRightPanelStore,
 } from "../../rightPanelStore";
@@ -1077,6 +1078,34 @@ it("goes to the source of a sent side-chat citation in the panel, not on its rou
   expect(surfaces()).toEqual([
     { id: "side-chat:side-1", kind: "lesson-side-chat", threadId: "side-1" },
   ]);
+});
+
+it("opens a file link from the side chat in the lesson's panel", async () => {
+  setupSide1History();
+  state.visibleTurnItems = makeStreamingTimelineFixture().visibleTurnItems.map((entry) =>
+    entry.item.type === "assistant_message" && entry.item.text === "Done"
+      ? { ...entry, item: { ...entry.item, text: "See [notes](/lesson/notes.txt)." } }
+      : entry,
+  );
+  await using screen = await renderPanel({ router: LESSON_PATH });
+
+  const link = await vi.waitFor(() => {
+    const anchor = screen.container.querySelector(
+      '[data-assistant-citation-source="history-assistant"] a',
+    );
+    if (!(anchor instanceof HTMLElement)) throw new Error("the file link has not rendered");
+    return anchor;
+  });
+  await act(async () => link.click());
+
+  await vi.waitFor(() =>
+    expect(
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, LESSON_REF),
+    ).toMatchObject({ kind: "file", relativePath: "/lesson/notes.txt" }),
+  );
+  expect(useRightPanelStore.getState().byThreadKey[scopedThreadKey(sideChatRef("side-1"))]).toBe(
+    undefined,
+  );
 });
 
 it("leaves the lesson's find alone while the side chat's timeline shows", async () => {

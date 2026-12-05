@@ -15,6 +15,8 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller } from "../../threadAccess.ts";
 import { HtmlPreviewToolkit, HtmlRenderToolkit, type HtmlToolkit } from "./tools.ts";
+import { readShownTutor } from "../quiz/handlers.ts";
+import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 
 const INVALID_PAGE_ERRORS = new Set([
   "HtmlRenderFileError",
@@ -107,6 +109,43 @@ const refuseOpenCardSpoiler = Effect.fn("HtmlToolkit.refuseOpenCardSpoiler")(fun
   });
 });
 
+// Lesson drafts waited behind silent preview loops (walk r17), so the text comes first.
+const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(function* () {
+  const { caller, threads } = yield* loadCaller();
+  if (caller?.tags?.includes("lesson") !== true) return;
+  // Claude's text before this call is committed as the call starts, racing this read.
+  const visible = (shown: { readonly visibleSinceLastUser: boolean } | undefined) =>
+    shown === undefined || shown.visibleSinceLastUser;
+  if (
+    !visible(yield* readShownTutor) &&
+    !visible(yield* Effect.andThen(Effect.sleep("1 second"), readShownTutor))
+  ) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "Post your teaching text first (as text or with send_to_user), then preview.",
+    });
+  }
+  if (caller.activeRunId === null) return;
+  const records = yield* threads
+    .getProjectThreadRecords({ projectId: caller.projectId, threadId: caller.id }, ["turnItems"], {
+      turnItemRunIds: [caller.activeRunId],
+    })
+    .pipe(Effect.orElseSucceed(() => undefined));
+  const previews =
+    records?.turnItems.filter(
+      (item) =>
+        item.type === "dynamic_tool" &&
+        item.status === "completed" &&
+        resolveT3McpToolId(item.toolName) === "html_preview",
+    ).length ?? 0;
+  if (previews >= 2) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "You have used two previews; render with html_render now.",
+    });
+  }
+});
+
 const handlers = {
   // Local-file access limits this host browser to T3-launched agents.
   html_preview: McpToolAccess.readsAsCaller((input) =>
@@ -114,6 +153,7 @@ const handlers = {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const htmlRender = yield* HtmlRender.HtmlRender;
       const source = yield* pageSource(input);
+      yield* refuseLessonPreview();
       const { png, ...preview } = yield* htmlRender
         .preview({
           ...source,
