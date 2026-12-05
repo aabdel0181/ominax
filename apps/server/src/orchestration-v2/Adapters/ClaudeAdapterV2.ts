@@ -3019,7 +3019,7 @@ export function claudeMcpQueryOverrides(input: {
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      // The session already drops them for lessons and side chats; course prep inherits that here.
+      // The session drops these for lessons and side chats; this also drops them for course prep.
       ...(input.lessonTurn === true ? {} : claudeUserMcpServers(tools.servers)),
       [CLAUDE_T3_MCP_SERVER]: {
         type: "http",

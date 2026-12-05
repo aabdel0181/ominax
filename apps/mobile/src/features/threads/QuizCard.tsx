@@ -4,6 +4,7 @@ import {
   parseCardAnswer,
   quizRevealWrongIdeas,
   shuffledQuizOptions,
+  withBareMathSymbols,
   type QuizCard as QuizCardData,
 } from "@t3tools/shared/quizCard";
 import { CommandId, MessageId, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
@@ -32,8 +33,9 @@ export function QuizCard(props: {
   const markdownStyles = useMarkdownPreviewStyles();
   const successColor = String(useResolveClassNames("text-success").color ?? "");
   const dangerColor = String(useResolveClassNames("text-danger").color ?? "");
-  const renderCardText = (text: string, color?: string, fontSize?: number) =>
-    text.includes("$") ? (
+  const renderCardText = (rawText: string, color?: string, fontSize?: number) => {
+    const text = withBareMathSymbols(rawText);
+    return text.includes("$") ? (
       <SelectableMarkdownText
         markdown={text}
         textStyle={{
@@ -43,6 +45,7 @@ export function QuizCard(props: {
         }}
       />
     ) : null;
+  };
   const options = shuffledQuizOptions(props.quizCard, props.seed);
   const [selected, setSelected] = useState<string | null>(null);
   const [confidence, setConfidence] = useState<number | undefined>(undefined);
@@ -221,7 +224,7 @@ export function QuizCard(props: {
           })()}
           {renderCardText(props.quizCard.explanation) ?? <Text>{props.quizCard.explanation}</Text>}
           {wrongOptions.map((option) =>
-            option.label.includes("$") || option.wrongIdea.includes("$") ? (
+            withBareMathSymbols(`${option.label} ${option.wrongIdea}`).includes("$") ? (
               <View key={option.option}>
                 {renderCardText(`**${option.label}** ${option.wrongIdea}`)}
               </View>
