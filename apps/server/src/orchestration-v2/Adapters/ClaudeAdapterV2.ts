@@ -3022,7 +3022,7 @@ export function claudeMcpQueryOverrides(input: {
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      // Lessons and side chats get only T3's own server (APP-137).
+      // The session drops these for lessons and side chats; this also drops them for course prep.
       ...(input.lessonTurn === true ? {} : claudeUserMcpServers(tools.servers)),
       [CLAUDE_T3_MCP_SERVER]: {
         type: "http",
