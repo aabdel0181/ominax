@@ -532,9 +532,12 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       await run("Write", { file_path: "/home/quokka/cw/circuit-world/x.py", content: "" }),
       denied,
     );
-    assert.deepEqual(await run("Write", { file_path: "/home/quokka/cw2/x.py", content: "" }), {});
-    assert.deepEqual(await run("Bash", { command: "echo x > ~/cw2/x.py" }), {});
-    assert.deepEqual(await run("Bash", { command: "echo x > $HOME/cw2/x.py" }), {});
+    assert.deepEqual(
+      await run("Write", { file_path: "/home/quokka/cw2/x.py", content: "" }),
+      denied,
+    );
+    assert.deepEqual(await run("Bash", { command: "echo x > ~/cw2/x.py" }), denied);
+    assert.deepEqual(await run("Bash", { command: "echo x > $HOME/cw2/x.py" }), denied);
     assert.deepEqual(
       await hook(
         {

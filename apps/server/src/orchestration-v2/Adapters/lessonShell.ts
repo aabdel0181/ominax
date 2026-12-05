@@ -1,7 +1,6 @@
 const SHELL_WRAPPERS = new Set(
   "bash sh eval command env exec nice nohup setsid sudo timeout time".split(" "),
 );
-const SEPARATORS = new Set([";", "&&", "||", "|", "(", ")"]);
 export function commandIndex(parts: ReadonlyArray<string>): number | undefined {
   for (let i = 0; i < parts.length; i += 1) {
     const value = parts[i]!.replace(/^['"]|['"]$/gu, "");
@@ -44,13 +43,6 @@ export function commandName(parts: ReadonlyArray<string>): string | undefined {
         .split("/")
         .at(-1);
 }
-export function positional(parts: ReadonlyArray<string>, start: number): ReadonlyArray<string> {
-  return parts.slice(start).filter((part) => {
-    const value = part.replace(/^['"]|['"]$/gu, "");
-    return !value.startsWith("-") && !/^\d+$/u.test(value) && !SEPARATORS.has(value);
-  });
-}
-
 function withoutHeredocBodies(command: string, keepUnquoted: boolean): string {
   const lines = command.split(/\r?\n/u);
   const kept: string[] = [];

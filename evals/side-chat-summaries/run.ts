@@ -132,10 +132,15 @@ const parseWriter = (text: string): WriterResult => {
   return { text: typeof json.text === "string" ? json.text.trim() : null };
 };
 
-const gradeOutcomeNote = (summary: string, judge: boolean | null): ReadonlyArray<Check> => [
+const gradeOutcomeNote = (
+  fixture: SideChatOutcomeCase,
+  summary: string,
+  judge: boolean | null,
+): ReadonlyArray<Check> => [
   {
     name: "judge",
-    pass: judge === true,
+    // A null note is right when the side chat changed nothing the teacher must do.
+    pass: judge === true || (summary === "" && "emptyPasses" in fixture && fixture.emptyPasses),
     detail: "Haiku rubric",
   },
   {
@@ -185,7 +190,7 @@ const runOnce = async (
   const checks =
     fixture.kind === "opening_summary"
       ? gradeSummary(fixture, summary, judge)
-      : gradeOutcomeNote(summary, judge);
+      : gradeOutcomeNote(fixture, summary, judge);
   return {
     id: fixture.id,
     sample,
