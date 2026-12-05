@@ -112,6 +112,8 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
 
   /^        id: detect$/a\
         if: steps.tested.outputs.run == '\'''\''
+  /^            \/\.github\/actions\/ci-changes\/$/a\
+            /.github/actions/retry-upload-artifact/
 }
 # The box Wi-Fi drops for minutes, while the curl in ensure:electron retries for
 # seconds and upload-artifact not at all (REL-103). The Electron fetch tries
@@ -119,6 +121,25 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
 # through retry-upload-artifact. Failure-only uploads stay as they are.
 s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait in 30 120 0; do vp run --filter @t3tools\/desktop ensure:electron \&\& exit 0; [ $wait = 0 ] || { echo "::warning::Electron fetch failed; retrying in ${wait}s."; sleep $wait; }; done; exit 1/
 /^  test_server:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
+# Check has no checkout for the retry action, so its required download gets one
+# retry after a minute instead.
+s/^      - name: Require transfer measurements$/&\
+        id: transfer\
+        continue-on-error: true/
+/^  check:$/,${
+  /^          path: \$\{\{ runner\.temp \}\}\/thread-transfer$/a\
+\
+      - name: Wait before retrying the transfer measurements\
+        if: steps.transfer.outcome == '\''failure'\''\
+        run: sleep 60\
+\
+      - name: Retry requiring transfer measurements\
+        if: steps.transfer.outcome == '\''failure'\''\
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\
+        with:\
+          name: thread-transfer-results\
+          path: ${{ runner.temp }}/thread-transfer
+}
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -191,6 +212,10 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Electron fetch retry not applied"
 [[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 2 ]] ||
   fail "upload retries not applied"
+[[ $(count '^            /.github/actions/retry-upload-artifact/$') -eq 1 ]] ||
+  fail "retry action missing from the changes checkout"
+[[ $(count '^        id: transfer$') -eq 1 && $(count '^      - name: Retry requiring transfer measurements$') -eq 1 ]] ||
+  fail "transfer measurement retry not applied"
 # Any runner label, including one set through a matrix or an input.
 if grep -nE 'blacksmith-[0-9]+vcpu-' <<<"$generated" >&2; then
   fail "unmapped Blacksmith runner"

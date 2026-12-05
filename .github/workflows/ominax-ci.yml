@@ -59,6 +59,7 @@ jobs:
             /pnpm-workspace.yaml
             /.github/scripts/ci-changes.cjs
             /.github/actions/ci-changes/
+            /.github/actions/retry-upload-artifact/
             /*/package.json
             /*/*/package.json
             !/.repos/
@@ -765,7 +766,20 @@ jobs:
       # thread-transfer-report.yml reads this artifact after CI, so a run whose
       # server tests ran must have produced it.
       - name: Require transfer measurements
+        id: transfer
+        continue-on-error: true
         if: needs.test_server.result == 'success' && needs.changes.outputs.test_server != 'false'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: thread-transfer-results
+          path: ${{ runner.temp }}/thread-transfer
+
+      - name: Wait before retrying the transfer measurements
+        if: steps.transfer.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry requiring transfer measurements
+        if: steps.transfer.outcome == 'failure'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: thread-transfer-results
