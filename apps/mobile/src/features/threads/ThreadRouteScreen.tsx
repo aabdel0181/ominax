@@ -1352,6 +1352,9 @@ function ThreadRouteContent(
         lesson={
           selectedThreadDetail?.thread.lesson !== undefined || selectedThread.sideChat != null
         }
+        lessonThread={
+          selectedThreadDetail?.thread.lesson !== undefined && selectedThread.sideChat == null
+        }
         selectedThread={selectedThreadWithDraftSettings ?? selectedThread}
         selectedThreadDetailRef={selectedThreadDetailRef}
         contentPresentation={contentPresentation}

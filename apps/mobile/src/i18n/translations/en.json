@@ -12789,5 +12789,7 @@
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Couldn't change ", ["fileName"]]
+  "634f59e0db44d6fa": ["Couldn't change ", ["fileName"]],
+  "a16d36f67e8098cc": ["Checking your answer… ", ["duration"]],
+  "3662a4b2d063aae7": ["Writing your next question… ", ["duration"]]
 }

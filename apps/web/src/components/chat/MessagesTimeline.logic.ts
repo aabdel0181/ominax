@@ -80,7 +80,7 @@ import {
   lessonCardReplyMessageId,
 } from "@t3tools/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
-import { isCardAnswered, type LessonCard } from "@t3tools/shared/quizCard";
+import { cardAnswerId, isCardAnswered, type LessonCard } from "@t3tools/shared/quizCard";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcpApp";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
@@ -964,6 +964,24 @@ function deriveUnsettledRunId(
     latestRun.status !== "starting" &&
     latestRun.status !== "waiting";
   return isSettled ? null : latestRun.runId;
+}
+
+export function isLessonCardAnswerRun(
+  entries: ReadonlyArray<TimelineEntry>,
+  runId: RunId | null,
+  lesson: boolean,
+): boolean {
+  return (
+    lesson &&
+    runId !== null &&
+    entries.some(
+      (entry) =>
+        entry.kind === "message" &&
+        entry.message.role === "user" &&
+        entry.message.runId === runId &&
+        cardAnswerId(entry.message.text) !== undefined,
+    )
+  );
 }
 
 // Children can outlive their launching turn; keep cards visible while the footer counts them.

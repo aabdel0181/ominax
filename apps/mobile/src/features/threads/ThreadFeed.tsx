@@ -72,6 +72,7 @@ import {
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import {
   answeredCardAnswers as readAnsweredCardAnswers,
+  lessonAnswerProgressStage,
   parseCardAnswer,
   withBareMathSymbols,
 } from "@t3tools/shared/quizCard";
@@ -423,6 +424,7 @@ export interface ThreadFeedProps {
   readonly detailRef: ScopedThreadRef | null;
   readonly threadTitle: string;
   readonly lesson?: boolean;
+  readonly lessonThread?: boolean;
   readonly workspaceRoot?: string | null;
   readonly feed: ReadonlyArray<ThreadFeedEntry>;
   readonly pendingHandoff?: HandoffEndpoints | null;
@@ -1917,11 +1919,24 @@ function RunFoldWorking(props: {
   environmentId: EnvironmentId;
   startedAt: string;
   rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
+  lessonCardAnswer: boolean;
 }) {
   const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(true));
   const seconds = Math.floor((nowMs - Date.parse(props.startedAt)) / 1_000);
   const gt = useGT();
   const messages = useMessages();
+  const duration = seconds > 0 ? formatDuration(seconds * 1_000, messages) : gt`${{ seconds: 0 }}s`;
+  const stage = lessonAnswerProgressStage({
+    elapsedSeconds: seconds,
+    lesson: true,
+    cardAnswer: props.lessonCardAnswer,
+  });
+  const label =
+    stage === "checking"
+      ? messages(msg`Checking your answer… ${{ duration }}`)
+      : stage === "writing"
+        ? messages(msg`Writing your next question… ${{ duration }}`)
+        : gt`Working for ${{ duration }}`;
   return (
     <View
       className="min-h-11 min-w-0 flex-1 flex-row items-center"
@@ -1932,10 +1947,7 @@ function RunFoldWorking(props: {
         numberOfLines={1}
         className="shrink font-t3-medium text-sm tabular-nums text-foreground-muted"
       >
-        {gt`Working for ${{
-          duration:
-            seconds > 0 ? formatDuration(seconds * 1_000, messages) : gt`${{ seconds: 0 }}s`,
-        }}`}
+        {label}
       </Text>
     </View>
   );
@@ -2112,6 +2124,7 @@ function renderFeedEntry(
     | "threadId"
     | "workspaceRoot"
     | "lesson"
+    | "toolCallVisibility"
     | "worktreeSetup"
   > & {
     readonly answeredCardAnswers: ReadonlyMap<string, string>;
@@ -2210,6 +2223,7 @@ function renderFeedEntry(
             environmentId={props.environmentId}
             startedAt={entry.workingSince}
             rowSizing={props.workRowSizing}
+            lessonCardAnswer={entry.lessonCardAnswer === true}
           />
         ) : (
           <RunFoldButton
@@ -2234,6 +2248,17 @@ function renderFeedEntry(
   }
 
   if (entry.type === "thinking") {
+    if (entry.lessonCardAnswer === true) {
+      if (props.toolCallVisibility !== "zen") return null;
+      return (
+        <RunFoldWorking
+          environmentId={props.environmentId}
+          startedAt={entry.createdAt}
+          rowSizing={props.workRowSizing}
+          lessonCardAnswer
+        />
+      );
+    }
     return (
       <ThreadThinkingRow
         rowSizing={props.workRowSizing}
@@ -2241,6 +2266,7 @@ function renderFeedEntry(
         label={entry.label}
         providerStartingLabel={entry.providerStartingLabel}
         providerStartingDriver={entry.providerStartingDriver}
+        lessonCardAnswer={Boolean(entry.lessonCardAnswer)}
       />
     );
   }
@@ -3238,6 +3264,7 @@ function useThreadFeedPresentation(
       props.lesson ?? false,
       messages,
       locale,
+      props.lessonThread ?? props.lesson ?? false,
     ),
     props.feed,
     props.queuedMessages,
@@ -4565,6 +4592,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             skills: props.skills,
             workspaceRoot: props.workspaceRoot,
             lesson: props.lesson,
+            toolCallVisibility: props.toolCallVisibility,
             workflowOpening,
           })}
           {props.worktreeSetup && info.index === setupAnchorIndex ? (

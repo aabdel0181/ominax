@@ -253,6 +253,7 @@ export interface ThreadDetailScreenProps {
   readonly canOperateThread: boolean;
   readonly selectedThread: EnvironmentThreadShell;
   readonly lesson?: boolean;
+  readonly lessonThread?: boolean;
   /** Use this for detail reads; it stays null until queued creation reaches the server. */
   readonly selectedThreadDetailRef: ScopedThreadRef | null;
   readonly contentPresentation: ThreadContentPresentation;
@@ -1581,6 +1582,7 @@ function ThreadDetailBody(
                   threadId={props.selectedThread.id}
                   detailRef={props.selectedThreadDetailRef}
                   lesson={props.lesson}
+                  lessonThread={props.lessonThread}
                   workspaceRoot={props.threadCwd}
                   feed={props.selectedThreadFeed}
                   pendingHandoff={props.pendingHandoff}

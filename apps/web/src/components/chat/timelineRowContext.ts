@@ -131,6 +131,7 @@ export interface TimelineRowActivityState {
   latestRunId: RunId | null;
   backgroundWorktreeSetup: WorktreeSetupSnapshot | null;
   liveAnswerPreview: string | null;
+  lessonCardAnswerRun: boolean;
 }
 
 export const TimelineRowCtx = createContext<TimelineRowSharedState>(null!);

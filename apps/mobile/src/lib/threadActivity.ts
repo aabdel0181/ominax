@@ -85,7 +85,12 @@ import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { truncate } from "@t3tools/shared/String";
 import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import type { McpAppReference } from "@t3tools/shared/mcpApp";
-import { answeredCardAnswers, isCardAnswered, type LessonCard } from "@t3tools/shared/quizCard";
+import {
+  answeredCardAnswers,
+  cardAnswerId,
+  isCardAnswered,
+  type LessonCard,
+} from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
   courseOutlineFromToolItem,
@@ -289,6 +294,7 @@ type ThreadFeedEntryContent =
       readonly deferredWorkItemIds?: ReadonlyArray<string>;
       /** Set while the run works: the row shows a live timer and does not toggle. */
       readonly workingSince?: string;
+      readonly lessonCardAnswer?: boolean;
       readonly id: string;
       readonly createdAt: string;
       readonly runId: RunId;
@@ -300,6 +306,7 @@ type ThreadFeedEntryContent =
       readonly id: string;
       readonly createdAt: string;
       readonly runId: RunId | null;
+      readonly lessonCardAnswer?: boolean;
       readonly label?: string;
       /** Shown instead of "Thinking" while the provider has not started a turn. */
       readonly providerStartingLabel?: string;
@@ -1933,6 +1940,7 @@ export function deriveThreadFeedPresentation(
   lesson = false,
   resolve: MessageResolver = m,
   locale?: string,
+  lessonThread = lesson,
 ): ThreadFeedEntry[] {
   const previous = cache?.presentation ?? null;
   const restart = presentationRestart(
@@ -1970,6 +1978,15 @@ export function deriveThreadFeedPresentation(
   const { toolCallVisibility, revealedMessageId } = display;
   const isWorking = activeWorkStartedAt !== null && latestRun?.status !== "preparing";
   const activeRunId = unsettledRunId(latestRun);
+  const lessonCardAnswerRun =
+    lessonThread &&
+    feed.some(
+      (entry) =>
+        entry.type === "message" &&
+        entry.message.role === "user" &&
+        entry.message.runId === activeRunId &&
+        cardAnswerId(entry.message.text) !== undefined,
+    );
   const zen = toolCallVisibility === "zen";
   const answering = isWorking && latestRun?.turnEnded !== true;
   const foldRetainedAssistantIds = deriveFeedFoldRetainedAssistantIds(
@@ -2103,7 +2120,7 @@ export function deriveThreadFeedPresentation(
     activeWorkStartedAt !== null &&
     liveRunId !== null &&
     !compactionCommandRunIds.has(liveRunId)
-      ? liveRunFoldRow(liveRunId, activeWorkStartedAt, resolve)
+      ? liveRunFoldRow(liveRunId, activeWorkStartedAt, resolve, lessonCardAnswerRun)
       : null;
   let liveFoldPlaced = false;
   // Earlier turns can hold the run's own items (a subagent it continued), so wait for its prompt.
@@ -2250,6 +2267,7 @@ export function deriveThreadFeedPresentation(
           ? latestRun?.providerStartingLabel
           : resolve(latestRun.providerStartingLabelMsg),
         latestRun?.providerStarting?.driver,
+        lessonCardAnswerRun,
       ),
     );
   }
@@ -2348,11 +2366,17 @@ function runningSubagentsAtRunTail(feed: ReadonlyArray<ThreadFeedEntry>, runId: 
 
 let cachedLiveRunFoldRow: Extract<ThreadFeedEntry, { readonly type: "run-fold" }> | null = null;
 
-function liveRunFoldRow(runId: RunId, startedAt: string, resolve: MessageResolver) {
+function liveRunFoldRow(
+  runId: RunId,
+  startedAt: string,
+  resolve: MessageResolver,
+  lessonCardAnswer: boolean,
+) {
   const label = resolve(msg("Working"));
   if (
     cachedLiveRunFoldRow?.runId !== runId ||
     cachedLiveRunFoldRow.workingSince !== startedAt ||
+    (cachedLiveRunFoldRow.lessonCardAnswer ?? false) !== lessonCardAnswer ||
     cachedLiveRunFoldRow.label !== label
   ) {
     cachedLiveRunFoldRow = {
@@ -2363,6 +2387,7 @@ function liveRunFoldRow(runId: RunId, startedAt: string, resolve: MessageResolve
       label,
       expanded: false,
       workingSince: startedAt,
+      ...(lessonCardAnswer ? { lessonCardAnswer: true } : {}),
     };
   }
   return cachedLiveRunFoldRow;
@@ -2374,13 +2399,15 @@ function thinkingRow(
   label: string | null,
   providerStartingLabel: string | undefined,
   providerStartingDriver: string | undefined,
+  lessonCardAnswer: boolean,
 ) {
   if (
     cachedThinkingRow?.createdAt !== createdAt ||
     cachedThinkingRow.runId !== runId ||
     (cachedThinkingRow.label ?? null) !== label ||
     cachedThinkingRow.providerStartingLabel !== providerStartingLabel ||
-    cachedThinkingRow.providerStartingDriver !== providerStartingDriver
+    cachedThinkingRow.providerStartingDriver !== providerStartingDriver ||
+    (cachedThinkingRow.lessonCardAnswer ?? false) !== lessonCardAnswer
   ) {
     cachedThinkingRow = {
       type: "thinking",
@@ -2392,6 +2419,7 @@ function thinkingRow(
       ...(providerStartingLabel === undefined || providerStartingDriver === undefined
         ? {}
         : { providerStartingDriver }),
+      ...(lessonCardAnswer ? { lessonCardAnswer: true } : {}),
     };
   }
   return cachedThinkingRow;

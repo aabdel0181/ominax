@@ -62,7 +62,7 @@ import {
   toolGroupSummaryIconName,
   workEntryIconName,
 } from "./TimelineWorkEntryRow.logic";
-import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
+import { formatWorkingTimerNow, lessonAnswerProgressText } from "./TimelineWorkGroupRows.logic";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
   anchorKey,
@@ -346,6 +346,7 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   const { isCompacting, isPreparingWorktree, backgroundWorktreeSetup, sideChatWaitLabel } =
     use(TimelineRowActivityCtx);
   const compacting = row.compacting === true || isCompacting;
+  const lessonCardAnswerRun = use(TimelineRowActivityCtx).lessonCardAnswerRun;
   // The side-chat wait is plain text: it can last up to 15s and must not repaint.
   const shimmer = sideChatWaitLabel === null && (isPreparingWorktree || compacting);
   const label = sideChatWaitLabel ? (
@@ -354,6 +355,8 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
     <T>Setting up worktree…</T>
   ) : compacting ? (
     <CompactingLabel createdAt={row.createdAt} />
+  ) : lessonCardAnswerRun && row.createdAt ? (
+    <LessonAnswerProgressLabel createdAt={row.createdAt} />
   ) : row.createdAt ? (
     <T>
       Working for <WorkingTimer createdAt={row.createdAt} />
@@ -376,6 +379,20 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
         ) : null}
       </div>
     </div>
+  );
+}
+
+function LessonAnswerProgressLabel({ createdAt }: { createdAt: string }) {
+  const { activeThreadEnvironmentId } = use(TimelineRowCtx);
+  const m = useMessages();
+  return (
+    <span
+      ref={tickTextContent(
+        (nowMs) => lessonAnswerProgressText(createdAt, activeThreadEnvironmentId, nowMs, m),
+        true,
+      )}
+      className="tabular-nums"
+    />
   );
 }
 
@@ -443,7 +460,9 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
     liveAnswerPreview,
     providerStartingLabel,
     providerStarting,
+    lessonCardAnswerRun,
   } = use(TimelineRowActivityCtx);
+  if (lessonCardAnswerRun) return null;
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
   const live = ctx.pendingApprovals.size === 0;

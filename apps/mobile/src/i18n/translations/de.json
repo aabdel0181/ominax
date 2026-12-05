@@ -13048,5 +13048,7 @@
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Konnte ", ["fileName"], " nicht ändern"]
+  "634f59e0db44d6fa": ["Konnte ", ["fileName"], " nicht ändern"],
+  "a16d36f67e8098cc": ["Deine Antwort wird geprüft… ", ["duration"]],
+  "3662a4b2d063aae7": ["Deine nächste Frage wird geschrieben… ", ["duration"]]
 }

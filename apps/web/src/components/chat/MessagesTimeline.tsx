@@ -97,6 +97,7 @@ import {
   timelineTurnFoldRunIdsByEntryId,
   timelineRowHistoryEndOrdinal,
   liveAnswerPreview,
+  isLessonCardAnswerRun,
   type MessagesTimelineRow,
   type TimelineLatestRun,
 } from "./MessagesTimeline.logic";
@@ -274,6 +275,8 @@ interface MessagesTimelineProps {
   runlessWorkActive?: boolean;
   /** Keep settled assistant messages visible in lesson turns. */
   lesson?: boolean;
+  /** True only for the lesson surface, excluding side chats. */
+  lessonThread?: boolean;
   /** Off where an input in the same F6 area should take focus first, as in a side chat. */
   workspaceFocusDefault?: boolean;
   activeTurnStartedAt?: string | null;
@@ -416,6 +419,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   syncing = false,
   runlessWorkActive = false,
   lesson = false,
+  lessonThread = lesson,
   workspaceFocusDefault = true,
   activeTurnStartedAt = null,
   providerStartingLabel = null,
@@ -1215,6 +1219,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     latestRunId: latestRun?.runId ?? null,
     liveAnswerPreview:
       isWorking && toolCallVisibility === "zen" ? liveAnswerPreview(timelineEntries, lesson) : null,
+    lessonCardAnswerRun: isLessonCardAnswerRun(
+      timelineEntries,
+      runningRunId ?? latestRun?.runId ?? null,
+      lessonThread,
+    ),
   };
   // Mounted in both the empty and filled timeline so a thread's first turn
   // starts from a baseline instead of a fresh, silent region.

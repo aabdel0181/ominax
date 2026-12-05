@@ -21,6 +21,7 @@ import {
   parseCardAnswer,
   blanksAnswerMessage,
   cardAnswerMessage,
+  lessonAnswerProgressStage,
   numberAnswerMessage,
   numberAnswerExpected,
   numberAnswerRight,
@@ -36,6 +37,20 @@ import {
   withTermMeanings,
   withBareMathSymbols,
 } from "./quizCard.ts";
+
+describe("lessonAnswerProgressStage", () => {
+  it.each([
+    [9, true, true, "checking"],
+    [10, true, true, "writing"],
+    [10, false, true, null],
+    [10, true, false, null],
+  ] as const)(
+    "returns the stage for %s seconds, lesson=%s, cardAnswer=%s",
+    (elapsedSeconds, lesson, cardAnswer, expected) => {
+      expect(lessonAnswerProgressStage({ elapsedSeconds, lesson, cardAnswer })).toBe(expected);
+    },
+  );
+});
 
 const card: QuizCard = {
   reply: "The teaching this card tests.",
