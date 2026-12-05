@@ -11984,26 +11984,27 @@
   "6ea64dac7a097177": [["step"], " de ", ["total"]],
   "8ad71d41ce8a808e": "Progresso da instalação do cliente do relay",
   "c1110b613c5b5af5": [
-    "Keep ",
+    "Mantenha o ",
     {
       "i": 1,
       "v": "v"
     },
-    " open while the relay client is installed."
+    " aberto enquanto o cliente do relay é instalado."
   ],
   "0932e0330e2f409d": "Cliente do relay gerenciado",
   "741450c3663fdc99": [
+    "O ",
     {
       "i": 1,
       "v": "v"
     },
-    " will download and install version",
+    " vai baixar e instalar a versão",
     " ",
     {
       "i": 2,
       "v": "v"
     },
-    " locally."
+    " localmente."
   ],
   "f042fc0f38af7e57": "Baixar e instalar",
   "07aba5247a9f1d38": [
@@ -12054,7 +12055,7 @@
   "525b4957642458df": "Este pedido de verificação SSH expirou. Tente conectar novamente.",
   "f76ea65218a25f9f": "Verificação SSH necessária",
   "c7a00ff4bff9c78e": [
-    "Enter the password or verification code required by",
+    "Informe a senha ou o código de verificação exigido por",
     " ",
     {
       "t": "code",
@@ -12064,17 +12065,17 @@
         "v": "v"
       }
     },
-    ". ",
+    ". O ",
     {
       "i": 3,
       "v": "v"
     },
-    " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
+    " repassa sua resposta ao processo SSH local e a mantém na memória para reutilizar com este host. O ",
     {
       "i": 4,
       "v": "v"
     },
-    " does not write it to disk."
+    " não a grava no disco."
   ],
   "1c26f62937f27d39": "Chaves SSH podem substituir uma senha, mas seu servidor ainda pode exigir um código de verificação.",
   "542ef10ed251b050": "O comando de dobrar atingiu o tempo limite.",
@@ -13662,16 +13663,18 @@
       "plural",
       {
         "one": [
+          "O ",
           ["app"],
-          " removed ",
+          " removeu ",
           ["count"],
-          " hidden character. Read the prompt before you send it."
+          " caractere oculto. Leia o prompt antes de enviá-lo."
         ],
         "other": [
+          "O ",
           ["app"],
-          " removed ",
+          " removeu ",
           ["count"],
-          " hidden characters. Read the prompt before you send it."
+          " caracteres ocultos. Leia o prompt antes de enviá-lo."
         ]
       }
     ]
@@ -16204,30 +16207,29 @@
   ],
   "33e46d95a6e43975": "Já fechei",
   "c065692885db9064": [
-    "Let ",
+    "Permita que o ",
     {
       "i": 1,
       "v": "v"
     },
-    " read ",
+    " leia os cookies do ",
     {
       "i": 2,
       "v": "v"
-    },
-    "’s cookies"
+    }
   ],
   "b8d11acf1c59abcf": [
-    "To import cookies from ",
+    "Para importar cookies do ",
     {
       "i": 1,
       "v": "v"
     },
-    ", ",
+    ", o ",
     {
       "i": 2,
       "v": "v"
     },
-    " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    " precisa de Acesso Total ao Disco. Ative-o nas Configurações do Sistema e volte para concluir a importação. Você pode revogá-lo depois que a importação terminar."
   ],
   "defcbc970d66a405": [
     "Importar do ",
@@ -16293,21 +16295,22 @@
   "8e69f303e7e62311": "Pressione seu atalho. Esc cancela.",
   "8ab8ef3dc5c9ccbe": "Só estas alterações serão salvas. Vamos manter um backup.",
   "35504dfc10536dbe": [
-    "Allow ",
+    "Permita que o ",
     {
       "i": 1,
       "v": "v"
     },
-    " to read your desktop settings. You'll review any changes here before saving."
+    " leia as configurações do seu desktop. Você revisa qualquer alteração aqui antes de salvar."
   ],
   "0f3ce8b38a3b806f": "Solução de problemas",
   "b472a7b2482b54bf": "Arquivo de configuração",
   "e7c67a4d63ffa637": [
+    "O ",
     {
       "i": 1,
       "v": "v"
     },
-    " also reads any files included by this file."
+    " também lê os arquivos incluídos por este arquivo."
   ],
   "527020f2ae8b43af": [
     "Vinculado a ",
@@ -16322,18 +16325,18 @@
   "efa55bbb1d3aa45e": "Revisar alterações",
   "3e02b74615e20d82": "Configuração manual",
   "446be3e29b668121": [
-    "Turn capture off in ",
+    "Desative a captura no ",
     {
       "i": 1,
       "v": "v"
     },
-    " to stop it. Remove the shortcut from",
-    " ",
+    " para pará-la. Remova o atalho de ",
     {
       "i": 2,
       "v": "v"
     },
-    " to free up the keys."
+    " ",
+    "para liberar as teclas."
   ],
   "4bf700ad94c0c486": "Já adicionei o atalho",
   "cfbbe439fd61d6dd": "Conta do ChatGPT a conectar",
@@ -16344,12 +16347,12 @@
   "182883a609f139c2": "Continuar com o ChatGPT",
   "6b9b6ebc5d641bc1": "Seu plano do ChatGPT está conectado",
   "577f5d059f15e57d": [
-    "Eligible usage in ",
+    "O uso elegível no ",
     {
       "i": 1,
       "v": "v"
     },
-    " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
+    " usa seu plano do ChatGPT. Gerencie o uso compartilhado e as configurações de créditos no ChatGPT."
   ],
   "9fab133b45263f32": [
     {
@@ -16552,12 +16555,12 @@
   "adb02e7b08c65a4a": "Continuar com o ChatGPT",
   "ad6392ce4488c5dc": "Usar o CLI existente",
   "6e7f6cc445b7f75d": [
-    "If sign-in doesn't return to ",
+    "Se o login não voltar ao ",
     {
       "i": 1,
       "v": "v"
     },
-    ", paste the URL from the final localhost page."
+    ", cole a URL da página final do localhost."
   ],
   "90f46dbf8782cfde": "Conectar",
   "2c2103f711ffceb5": "Tente entrar pelo navegador",
@@ -16809,20 +16812,22 @@
   "40335d08877bc746": "Aplicando…",
   "84fc63fcbcce915e": "Desativar o Tailscale HTTPS?",
   "10baee2f0ac427e3": [
+    "O ",
     {
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend without Tailscale Serve."
+    " vai reiniciar o backend local sem o Tailscale Serve."
   ],
   "336b538d6e55ed78": "Reiniciando…",
   "cd7ad8d91a063d09": "Configurar o Tailscale HTTPS?",
   "c9292292a93a3f96": [
+    "O ",
     {
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
+    " vai reiniciar o backend local com o Tailscale Serve ativado e pedir ao Tailscale para encaminhar o tráfego HTTPS para este backend."
   ],
   "2a0148ea9068a814": "Porta HTTPS",
   "7f4f2ba57d3d1c76": "Informe uma porta de 1 a 65535.",
@@ -17719,11 +17724,12 @@
   "ba861fd9cbf4595e": "Conecte um ambiente para alterar os atalhos de teclado.",
   "d2579ef5c9a5da83": "Esta conexão pode ver os atalhos de teclado, mas não alterá-los.",
   "13439a67b22b9ac0": [
+    "O ",
     {
       "i": 1,
       "v": "v"
     },
-    " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
+    " ainda não reconhece esta condição. Ela pode ser salva, mas talvez não corresponda a menos que o runtime a forneça."
   ],
   "be1f3ea0fa490562": "O atalho correspondente mais recente vence quando as duas condições se aplicam.",
   "bc73d7a0c9ccc021": "Corrija a expressão acima para continuar editando visualmente.",
@@ -17989,13 +17995,12 @@
   "a70037f5ab490816": ["Link da ", ["store"]],
   "cdcdc54a444a3636": "Escaneie com a câmera do celular.",
   "9f8068384ecd7d78": [
-    "We do not recommend managing multiple ",
+    "Não recomendamos gerenciar várias contas ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in",
-    " ",
+    " no ",
     {
       "i": 2,
       "v": "v"
@@ -18005,7 +18010,7 @@
     {
       "t": "a",
       "i": 3,
-      "c": "More info"
+      "c": "Mais informações"
     }
   ],
   "a68df2eecaa3c599": [
@@ -19811,7 +19816,7 @@
   "7c4ba57761477cff": "Não foi possível permitir a captura de texto do app",
   "f39eb68f8fe1edc6": "Não foi possível verificar este atalho.",
   "33de3826e1268c6a": "Pressione seu atalho. Esc cancela.",
-  "8a46f4484277f65e": [["app"], " already uses this for \"", ["command"], "\"."],
+  "8a46f4484277f65e": ["O ", ["app"], " já usa este atalho para \"", ["command"], "\"."],
   "eb34ce091b425e55": "Verificando atalho…",
   "8babdbdd84de9c84": "Pronto para salvar.",
   "3f6cbae9912730a2": "Tente um atalho como Ctrl+Shift+2.",
@@ -19919,12 +19924,12 @@
   "96f626130ea0ccc5": "A captura precisa de atenção. Volte para verificar o acesso.",
   "435b1ca4e061c17d": "Não foi possível concluir esta etapa. Tente novamente ou veja Avançado para obter ajuda.",
   "90f80d9ae7023d5b": [
-    "Included with ",
+    "Incluído no ",
     {
       "i": 1,
       "v": "v"
     },
-    ". No download needed."
+    ". Não é preciso baixar nada."
   ],
   "e67452f247cc5272": "Desativar extensão",
   "199401965e68b97b": "Remover assistente de captura",

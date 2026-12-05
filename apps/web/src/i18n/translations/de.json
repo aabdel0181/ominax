@@ -12075,12 +12075,12 @@
   "6ea64dac7a097177": [["step"], " von ", ["total"]],
   "8ad71d41ce8a808e": "Installationsfortschritt des Relay-Clients",
   "c1110b613c5b5af5": [
-    "Keep ",
+    "Lass ",
     {
       "i": 1,
       "v": "v"
     },
-    " open while the relay client is installed."
+    " geöffnet, während der Relay-Client installiert wird."
   ],
   "0932e0330e2f409d": "Verwalteter Relay-Client",
   "741450c3663fdc99": [
@@ -12088,13 +12088,13 @@
       "i": 1,
       "v": "v"
     },
-    " will download and install version",
+    " lädt Version",
     " ",
     {
       "i": 2,
       "v": "v"
     },
-    " locally."
+    " herunter und installiert sie lokal."
   ],
   "f042fc0f38af7e57": "Herunterladen und installieren",
   "07aba5247a9f1d38": [
@@ -12141,7 +12141,7 @@
   "525b4957642458df": "Diese SSH-Verifizierungsabfrage ist abgelaufen. Versuche erneut, dich zu verbinden.",
   "f76ea65218a25f9f": "SSH-Verifizierung erforderlich",
   "c7a00ff4bff9c78e": [
-    "Enter the password or verification code required by",
+    "Gib das Passwort oder den Verifizierungscode ein, den",
     " ",
     {
       "t": "code",
@@ -12151,17 +12151,17 @@
         "v": "v"
       }
     },
-    ". ",
+    " verlangt. ",
     {
       "i": 3,
       "v": "v"
     },
-    " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
+    " gibt deine Antwort an den lokalen SSH-Prozess weiter und hält sie im Arbeitsspeicher, um sie für diesen Host wiederzuverwenden. ",
     {
       "i": 4,
       "v": "v"
     },
-    " does not write it to disk."
+    " schreibt sie nicht auf die Festplatte."
   ],
   "1c26f62937f27d39": "SSH-Schlüssel können ein Passwort ersetzen, aber dein Server kann trotzdem einen Verifizierungscode verlangen.",
   "542ef10ed251b050": "Zeitüberschreitung beim Faltbefehl.",
@@ -13758,15 +13758,15 @@
       {
         "one": [
           ["app"],
-          " removed ",
+          " hat ",
           ["count"],
-          " hidden character. Read the prompt before you send it."
+          " verstecktes Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
         ],
         "other": [
           ["app"],
-          " removed ",
+          " hat ",
           ["count"],
-          " hidden characters. Read the prompt before you send it."
+          " versteckte Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
         ]
       }
     ]
@@ -16217,30 +16217,29 @@
   ],
   "33e46d95a6e43975": "Ich habe es beendet",
   "c065692885db9064": [
-    "Let ",
     {
       "i": 1,
       "v": "v"
     },
-    " read ",
+    " die Cookies von ",
     {
       "i": 2,
       "v": "v"
     },
-    "’s cookies"
+    " lesen lassen"
   ],
   "b8d11acf1c59abcf": [
-    "To import cookies from ",
+    "Um Cookies aus ",
     {
       "i": 1,
       "v": "v"
     },
-    ", ",
+    " zu importieren, braucht ",
     {
       "i": 2,
       "v": "v"
     },
-    " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    " Festplattenvollzugriff. Aktiviere ihn in den Systemeinstellungen und kehre dann zurück, um den Import abzuschließen. Nach dem Import kannst du ihn wieder entziehen."
   ],
   "defcbc970d66a405": [
     "Aus ",
@@ -16316,12 +16315,12 @@
   "8e69f303e7e62311": "Drücke dein Tastenkürzel. Esc bricht ab.",
   "8ab8ef3dc5c9ccbe": "Nur diese Änderungen werden gespeichert. Wir behalten eine Sicherung.",
   "35504dfc10536dbe": [
-    "Allow ",
+    "Erlaube ",
     {
       "i": 1,
       "v": "v"
     },
-    " to read your desktop settings. You'll review any changes here before saving."
+    ", deine Desktop-Einstellungen zu lesen. Du prüfst alle Änderungen hier, bevor sie gespeichert werden."
   ],
   "0f3ce8b38a3b806f": "Fehlerbehebung",
   "b472a7b2482b54bf": "Einstellungsdatei",
@@ -16330,7 +16329,7 @@
       "i": 1,
       "v": "v"
     },
-    " also reads any files included by this file."
+    " liest auch alle Dateien, die diese Datei einbindet."
   ],
   "527020f2ae8b43af": [
     "Verknüpft mit ",
@@ -16345,18 +16344,18 @@
   "efa55bbb1d3aa45e": "Änderungen prüfen",
   "3e02b74615e20d82": "Manuelle Einrichtung",
   "446be3e29b668121": [
-    "Turn capture off in ",
+    "Deaktiviere die Aufnahme in ",
     {
       "i": 1,
       "v": "v"
     },
-    " to stop it. Remove the shortcut from",
-    " ",
+    ", um sie zu beenden. Entferne das Tastenkürzel aus ",
     {
       "i": 2,
       "v": "v"
     },
-    " to free up the keys."
+    ", ",
+    "um die Tasten freizugeben."
   ],
   "4bf700ad94c0c486": "Ich habe das Tastenkürzel hinzugefügt",
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
@@ -16367,12 +16366,12 @@
   "182883a609f139c2": "Mit ChatGPT fortfahren",
   "6b9b6ebc5d641bc1": "Dein ChatGPT-Abo ist verbunden",
   "577f5d059f15e57d": [
-    "Eligible usage in ",
+    "Berechtigte Nutzung in ",
     {
       "i": 1,
       "v": "v"
     },
-    " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
+    " läuft über dein ChatGPT-Abo. Verwalte deine geteilte Nutzung und Guthabeneinstellungen in ChatGPT."
   ],
   "9fab133b45263f32": [
     {
@@ -16579,12 +16578,12 @@
   "adb02e7b08c65a4a": "Mit ChatGPT fortfahren",
   "ad6392ce4488c5dc": "Vorhandene CLI verwenden",
   "6e7f6cc445b7f75d": [
-    "If sign-in doesn't return to ",
+    "Wenn die Anmeldung nicht zu ",
     {
       "i": 1,
       "v": "v"
     },
-    ", paste the URL from the final localhost page."
+    " zurückkehrt, füge die URL der letzten localhost-Seite ein."
   ],
   "90f46dbf8782cfde": "Verbinden",
   "2c2103f711ffceb5": "Anmeldung im Browser versuchen",
@@ -16839,7 +16838,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend without Tailscale Serve."
+    " startet das lokale Backend ohne Tailscale Serve neu."
   ],
   "336b538d6e55ed78": "Wird neu gestartet…",
   "cd7ad8d91a063d09": "Tailscale HTTPS einrichten?",
@@ -16848,7 +16847,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
+    " startet das lokale Backend mit aktiviertem Tailscale Serve neu und bittet Tailscale, HTTPS-Verkehr an dieses Backend weiterzuleiten."
   ],
   "2a0148ea9068a814": "HTTPS-Port",
   "7f4f2ba57d3d1c76": "Gib einen Port von 1 bis 65535 ein.",
@@ -17760,7 +17759,7 @@
       "i": 1,
       "v": "v"
     },
-    " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
+    " erkennt diese Bedingung noch nicht. Sie kann trotzdem gespeichert werden, greift aber möglicherweise nicht, sofern die Laufzeit sie nicht bereitstellt."
   ],
   "be1f3ea0fa490562": "Wenn beide Bedingungen zutreffen können, gewinnt die zuletzt passende Zuweisung.",
   "bc73d7a0c9ccc021": "Korrigiere den Ausdruck oben, um visuell weiterzubearbeiten.",
@@ -18022,23 +18021,22 @@
   "a70037f5ab490816": [["store"], "-Link"],
   "cdcdc54a444a3636": "Mit der Kamera deines Smartphones scannen.",
   "9f8068384ecd7d78": [
-    "We do not recommend managing multiple ",
+    "Wir raten davon ab, mehrere ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in",
-    " ",
+    "-Konten in ",
     {
       "i": 2,
       "v": "v"
     },
-    ".",
+    " zu verwalten.",
     " ",
     {
       "t": "a",
       "i": 3,
-      "c": "More info"
+      "c": "Mehr Infos"
     }
   ],
   "a68df2eecaa3c599": [
@@ -19833,7 +19831,7 @@
   "7c4ba57761477cff": "Textaufnahme aus Apps konnte nicht erlaubt werden",
   "f39eb68f8fe1edc6": "Dieses Tastenkürzel konnte nicht geprüft werden.",
   "33de3826e1268c6a": "Drücke dein Tastenkürzel. Esc bricht ab.",
-  "8a46f4484277f65e": [["app"], " already uses this for \"", ["command"], "\"."],
+  "8a46f4484277f65e": [["app"], " verwendet das bereits für „", ["command"], "“."],
   "eb34ce091b425e55": "Tastenkürzel wird geprüft…",
   "8babdbdd84de9c84": "Bereit zum Speichern.",
   "3f6cbae9912730a2": "Versuch ein Tastenkürzel wie Ctrl+Shift+2.",
@@ -19941,12 +19939,12 @@
   "96f626130ea0ccc5": "Aufnahme erfordert Aufmerksamkeit. Geh zurück, um den Zugriff zu prüfen.",
   "435b1ca4e061c17d": "Dieser Schritt konnte nicht abgeschlossen werden. Versuch es erneut oder sieh unter „Erweitert“ nach Hilfe.",
   "90f80d9ae7023d5b": [
-    "Included with ",
+    "In ",
     {
       "i": 1,
       "v": "v"
     },
-    ". No download needed."
+    " enthalten. Kein Download nötig."
   ],
   "e67452f247cc5272": "Erweiterung deaktivieren",
   "199401965e68b97b": "Aufnahme-Hilfsprogramm entfernen",

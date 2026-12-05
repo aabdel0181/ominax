@@ -11882,12 +11882,12 @@
   "6ea64dac7a097177": [["step"], " av ", ["total"]],
   "8ad71d41ce8a808e": "Förlopp för installationen av reläklienten",
   "c1110b613c5b5af5": [
-    "Keep ",
+    "Håll ",
     {
       "i": 1,
       "v": "v"
     },
-    " open while the relay client is installed."
+    " öppet medan reläklienten installeras."
   ],
   "0932e0330e2f409d": "Hanterad reläklient",
   "741450c3663fdc99": [
@@ -11895,13 +11895,13 @@
       "i": 1,
       "v": "v"
     },
-    " will download and install version",
+    " laddar ned och installerar version",
     " ",
     {
       "i": 2,
       "v": "v"
     },
-    " locally."
+    " lokalt."
   ],
   "f042fc0f38af7e57": "Ladda ned och installera",
   "07aba5247a9f1d38": [
@@ -11948,7 +11948,7 @@
   "525b4957642458df": "Den här SSH-verifieringsfrågan har gått ut. Försök ansluta igen.",
   "f76ea65218a25f9f": "SSH-verifiering krävs",
   "c7a00ff4bff9c78e": [
-    "Enter the password or verification code required by",
+    "Ange lösenordet eller verifieringskoden som krävs av",
     " ",
     {
       "t": "code",
@@ -11963,12 +11963,12 @@
       "i": 3,
       "v": "v"
     },
-    " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
+    " skickar ditt svar till den lokala SSH-processen och behåller det i minnet för att återanvända det för den här värden. ",
     {
       "i": 4,
       "v": "v"
     },
-    " does not write it to disk."
+    " skriver det inte till disk."
   ],
   "1c26f62937f27d39": "SSH-nycklar kan ersätta ett lösenord, men servern kan fortfarande kräva en verifieringskod.",
   "542ef10ed251b050": "Vikkommandot fick timeout.",
@@ -13542,15 +13542,15 @@
       {
         "one": [
           ["app"],
-          " removed ",
+          " tog bort ",
           ["count"],
-          " hidden character. Read the prompt before you send it."
+          " dolt tecken. Läs prompten innan du skickar den."
         ],
         "other": [
           ["app"],
-          " removed ",
+          " tog bort ",
           ["count"],
-          " hidden characters. Read the prompt before you send it."
+          " dolda tecken. Läs prompten innan du skickar den."
         ]
       }
     ]
@@ -16067,30 +16067,29 @@
   ],
   "33e46d95a6e43975": "Jag har avslutat den",
   "c065692885db9064": [
-    "Let ",
+    "Låt ",
     {
       "i": 1,
       "v": "v"
     },
-    " read ",
+    " läsa cookies från ",
     {
       "i": 2,
       "v": "v"
-    },
-    "’s cookies"
+    }
   ],
   "b8d11acf1c59abcf": [
-    "To import cookies from ",
+    "För att importera cookies från ",
     {
       "i": 1,
       "v": "v"
     },
-    ", ",
+    " behöver ",
     {
       "i": 2,
       "v": "v"
     },
-    " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    " Full skivåtkomst. Aktivera det i Systeminställningar och kom sedan tillbaka för att slutföra importen. Du kan återkalla det igen när importen är klar."
   ],
   "defcbc970d66a405": [
     "Importera från ",
@@ -16160,12 +16159,12 @@
   "8e69f303e7e62311": "Tryck på ditt kortkommando. Esc avbryter.",
   "8ab8ef3dc5c9ccbe": "Bara de här ändringarna sparas. Vi behåller en säkerhetskopia.",
   "35504dfc10536dbe": [
-    "Allow ",
+    "Låt ",
     {
       "i": 1,
       "v": "v"
     },
-    " to read your desktop settings. You'll review any changes here before saving."
+    " läsa dina skrivbordsinställningar. Du granskar eventuella ändringar här innan de sparas."
   ],
   "0f3ce8b38a3b806f": "Felsökning",
   "b472a7b2482b54bf": "Inställningsfil",
@@ -16174,7 +16173,7 @@
       "i": 1,
       "v": "v"
     },
-    " also reads any files included by this file."
+    " läser också alla filer som den här filen inkluderar."
   ],
   "527020f2ae8b43af": [
     "Länkad till ",
@@ -16189,18 +16188,18 @@
   "efa55bbb1d3aa45e": "Granska ändringar",
   "3e02b74615e20d82": "Manuell konfiguration",
   "446be3e29b668121": [
-    "Turn capture off in ",
+    "Stäng av inspelning i ",
     {
       "i": 1,
       "v": "v"
     },
-    " to stop it. Remove the shortcut from",
-    " ",
+    " för att stoppa den. Ta bort kortkommandot från ",
     {
       "i": 2,
       "v": "v"
     },
-    " to free up the keys."
+    " ",
+    "för att frigöra tangenterna."
   ],
   "4bf700ad94c0c486": "Jag har lagt till kortkommandot",
   "cfbbe439fd61d6dd": "ChatGPT-konto att ansluta",
@@ -16211,12 +16210,12 @@
   "182883a609f139c2": "Fortsätt med ChatGPT",
   "6b9b6ebc5d641bc1": "Ditt ChatGPT-abonnemang är anslutet",
   "577f5d059f15e57d": [
-    "Eligible usage in ",
+    "Kvalificerad användning i ",
     {
       "i": 1,
       "v": "v"
     },
-    " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
+    " använder ditt ChatGPT-abonnemang. Hantera din delade användning och eventuella kreditinställningar i ChatGPT."
   ],
   "9fab133b45263f32": [
     {
@@ -16413,12 +16412,12 @@
   "adb02e7b08c65a4a": "Fortsätt med ChatGPT",
   "ad6392ce4488c5dc": "Använd befintligt CLI",
   "6e7f6cc445b7f75d": [
-    "If sign-in doesn't return to ",
+    "Om inloggningen inte återvänder till ",
     {
       "i": 1,
       "v": "v"
     },
-    ", paste the URL from the final localhost page."
+    ", klistra in URL:en från den sista localhost-sidan."
   ],
   "90f46dbf8782cfde": "Anslut",
   "2c2103f711ffceb5": "Prova att logga in i webbläsaren",
@@ -16666,7 +16665,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend without Tailscale Serve."
+    " startar om den lokala backenden utan Tailscale Serve."
   ],
   "336b538d6e55ed78": "Startar om…",
   "cd7ad8d91a063d09": "Konfigurera Tailscale HTTPS?",
@@ -16675,7 +16674,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
+    " startar om den lokala backenden med Tailscale Serve aktiverat och ber Tailscale att vidarebefordra HTTPS-trafik till den här backenden."
   ],
   "2a0148ea9068a814": "HTTPS-port",
   "7f4f2ba57d3d1c76": "Ange en port mellan 1 och 65535.",
@@ -17568,7 +17567,7 @@
       "i": 1,
       "v": "v"
     },
-    " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
+    " känner inte igen det här villkoret än. Det kan ändå sparas, men det kanske inte matchar om inte körmiljön tillhandahåller det."
   ],
   "be1f3ea0fa490562": "Den senaste matchande bindningen vinner när båda villkoren kan gälla.",
   "bc73d7a0c9ccc021": "Rätta uttrycket ovan för att fortsätta redigera visuellt.",
@@ -17823,13 +17822,12 @@
   "a70037f5ab490816": ["Länk till ", ["store"]],
   "cdcdc54a444a3636": "Skanna med telefonens kamera.",
   "9f8068384ecd7d78": [
-    "We do not recommend managing multiple ",
+    "Vi rekommenderar inte att du hanterar flera ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in",
-    " ",
+    "-konton i ",
     {
       "i": 2,
       "v": "v"
@@ -17839,7 +17837,7 @@
     {
       "t": "a",
       "i": 3,
-      "c": "More info"
+      "c": "Mer info"
     }
   ],
   "a68df2eecaa3c599": [
@@ -19639,7 +19637,7 @@
   "7c4ba57761477cff": "Kunde inte tillåta fångst av apptext",
   "f39eb68f8fe1edc6": "Kunde inte kontrollera kortkommandot.",
   "33de3826e1268c6a": "Tryck på ditt kortkommando. Esc avbryter.",
-  "8a46f4484277f65e": [["app"], " already uses this for \"", ["command"], "\"."],
+  "8a46f4484277f65e": [["app"], " använder redan detta för ”", ["command"], "”."],
   "eb34ce091b425e55": "Kontrollerar kortkommandot…",
   "8babdbdd84de9c84": "Redo att spara.",
   "3f6cbae9912730a2": "Prova ett kortkommando som Ctrl+Shift+2.",
@@ -19747,12 +19745,12 @@
   "96f626130ea0ccc5": "Skärmfångsten behöver åtgärdas. Gå tillbaka för att kontrollera åtkomsten.",
   "435b1ca4e061c17d": "Kunde inte slutföra det här steget. Försök igen eller se Avancerat för hjälp.",
   "90f80d9ae7023d5b": [
-    "Included with ",
+    "Ingår i ",
     {
       "i": 1,
       "v": "v"
     },
-    ". No download needed."
+    ". Ingen nedladdning behövs."
   ],
   "e67452f247cc5272": "Inaktivera tillägget",
   "199401965e68b97b": "Ta bort fångsthjälpen",

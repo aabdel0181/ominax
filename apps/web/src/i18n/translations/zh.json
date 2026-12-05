@@ -10980,12 +10980,12 @@
   "6ea64dac7a097177": ["第 ", ["step"], "/", ["total"], " 步"],
   "8ad71d41ce8a808e": "中继客户端安装进度",
   "c1110b613c5b5af5": [
-    "Keep ",
+    "安装中继客户端期间，请保持 ",
     {
       "i": 1,
       "v": "v"
     },
-    " open while the relay client is installed."
+    " 打开。"
   ],
   "0932e0330e2f409d": "托管中继客户端",
   "741450c3663fdc99": [
@@ -10993,13 +10993,13 @@
       "i": 1,
       "v": "v"
     },
-    " will download and install version",
+    " 将在本地下载并安装版本",
     " ",
     {
       "i": 2,
       "v": "v"
     },
-    " locally."
+    "。"
   ],
   "f042fc0f38af7e57": "下载并安装",
   "07aba5247a9f1d38": [
@@ -11046,7 +11046,7 @@
   "525b4957642458df": "此 SSH 验证提示已过期，请重新连接。",
   "f76ea65218a25f9f": "需要 SSH 验证",
   "c7a00ff4bff9c78e": [
-    "Enter the password or verification code required by",
+    "请输入",
     " ",
     {
       "t": "code",
@@ -11056,17 +11056,17 @@
         "v": "v"
       }
     },
-    ". ",
+    " 要求的密码或验证码。",
     {
       "i": 3,
       "v": "v"
     },
-    " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
+    " 会将你的回应传给本地 SSH 进程，并保存在内存中供此主机复用。",
     {
       "i": 4,
       "v": "v"
     },
-    " does not write it to disk."
+    " 不会将其写入磁盘。"
   ],
   "1c26f62937f27d39": "SSH 密钥可以替代密码，但你的服务器仍可能要求输入验证码。",
   "542ef10ed251b050": "折叠命令超时。",
@@ -12575,18 +12575,7 @@
       "count",
       "plural",
       {
-        "one": [
-          ["app"],
-          " removed ",
-          ["count"],
-          " hidden character. Read the prompt before you send it."
-        ],
-        "other": [
-          ["app"],
-          " removed ",
-          ["count"],
-          " hidden characters. Read the prompt before you send it."
-        ]
+        "other": [["app"], " 移除了 ", ["count"], " 个隐藏字符。发送前请阅读提示词。"]
       }
     ]
   ],
@@ -14939,30 +14928,30 @@
   ],
   "33e46d95a6e43975": "我已退出",
   "c065692885db9064": [
-    "Let ",
+    "允许 ",
     {
       "i": 1,
       "v": "v"
     },
-    " read ",
+    " 读取 ",
     {
       "i": 2,
       "v": "v"
     },
-    "’s cookies"
+    " 的 Cookie"
   ],
   "b8d11acf1c59abcf": [
-    "To import cookies from ",
+    "要从 ",
     {
       "i": 1,
       "v": "v"
     },
-    ", ",
+    " 导入 Cookie，",
     {
       "i": 2,
       "v": "v"
     },
-    " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    " 需要完全磁盘访问权限。请在系统设置中开启，然后返回完成导入。导入完成后你可以再次撤销。"
   ],
   "defcbc970d66a405": [
     "从 ",
@@ -15030,12 +15019,12 @@
   "8e69f303e7e62311": "请按下快捷键，按 Esc 取消。",
   "8ab8ef3dc5c9ccbe": "只会保存这些更改，并保留备份。",
   "35504dfc10536dbe": [
-    "Allow ",
+    "允许 ",
     {
       "i": 1,
       "v": "v"
     },
-    " to read your desktop settings. You'll review any changes here before saving."
+    " 读取桌面设置。保存前，你可以在此检查所有更改。"
   ],
   "0f3ce8b38a3b806f": "故障排查",
   "b472a7b2482b54bf": "设置文件",
@@ -15044,7 +15033,7 @@
       "i": 1,
       "v": "v"
     },
-    " also reads any files included by this file."
+    " 还会读取此文件引用的其他文件。"
   ],
   "527020f2ae8b43af": [
     "已链接到 ",
@@ -15059,18 +15048,18 @@
   "efa55bbb1d3aa45e": "查看更改",
   "3e02b74615e20d82": "手动设置",
   "446be3e29b668121": [
-    "Turn capture off in ",
+    "在 ",
     {
       "i": 1,
       "v": "v"
     },
-    " to stop it. Remove the shortcut from",
-    " ",
+    " 中关闭截图即可停止。从 ",
     {
       "i": 2,
       "v": "v"
     },
-    " to free up the keys."
+    " ",
+    "中移除快捷键以释放按键。"
   ],
   "4bf700ad94c0c486": "我已添加快捷键",
   "cfbbe439fd61d6dd": "要连接的 ChatGPT 账户",
@@ -15081,12 +15070,11 @@
   "182883a609f139c2": "使用 ChatGPT 继续",
   "6b9b6ebc5d641bc1": "已连接你的 ChatGPT 套餐",
   "577f5d059f15e57d": [
-    "Eligible usage in ",
     {
       "i": 1,
       "v": "v"
     },
-    " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
+    " 中符合条件的用量会计入你的 ChatGPT 套餐。请在 ChatGPT 中管理共享用量和额度设置。"
   ],
   "9fab133b45263f32": [
     {
@@ -15275,12 +15263,12 @@
   "adb02e7b08c65a4a": "使用 ChatGPT 继续",
   "ad6392ce4488c5dc": "使用现有 CLI",
   "6e7f6cc445b7f75d": [
-    "If sign-in doesn't return to ",
+    "如果登录后没有返回 ",
     {
       "i": 1,
       "v": "v"
     },
-    ", paste the URL from the final localhost page."
+    "，请粘贴最后一个 localhost 页面的 URL。"
   ],
   "90f46dbf8782cfde": "连接",
   "2c2103f711ffceb5": "尝试在浏览器中登录",
@@ -15520,7 +15508,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend without Tailscale Serve."
+    " 将重启本地后端，并停用 Tailscale Serve。"
   ],
   "336b538d6e55ed78": "正在重启…",
   "cd7ad8d91a063d09": "设置 Tailscale HTTPS？",
@@ -15529,7 +15517,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
+    " 将重启本地后端并启用 Tailscale Serve，由 Tailscale 将 HTTPS 流量代理到此后端。"
   ],
   "2a0148ea9068a814": "HTTPS 端口",
   "7f4f2ba57d3d1c76": "请输入 1 到 65535 之间的端口。",
@@ -16375,7 +16363,7 @@
       "i": 1,
       "v": "v"
     },
-    " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
+    " 尚不识别此条件。仍可保存，但只有运行时提供该条件时才可能匹配。"
   ],
   "be1f3ea0fa490562": "当两个条件都适用时，最近添加的匹配绑定优先。",
   "bc73d7a0c9ccc021": "请先修正上方表达式，再继续可视化编辑。",
@@ -16618,23 +16606,22 @@
   "a70037f5ab490816": [["store"], " 链接"],
   "cdcdc54a444a3636": "用手机相机扫描。",
   "9f8068384ecd7d78": [
-    "We do not recommend managing multiple ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " accounts in",
-    " ",
+    "我们不建议在 ",
     {
       "i": 2,
       "v": "v"
     },
-    ".",
+    " 中管理多个 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 账户。",
     " ",
     {
       "t": "a",
       "i": 3,
-      "c": "More info"
+      "c": "了解详情"
     }
   ],
   "a68df2eecaa3c599": [
@@ -18385,7 +18372,7 @@
   "7c4ba57761477cff": "无法允许获取应用文本",
   "f39eb68f8fe1edc6": "无法检查此快捷键。",
   "33de3826e1268c6a": "请按下快捷键，按 Esc 取消。",
-  "8a46f4484277f65e": [["app"], " already uses this for \"", ["command"], "\"."],
+  "8a46f4484277f65e": [["app"], " 已将此快捷键用于“", ["command"], "”。"],
   "eb34ce091b425e55": "正在检查快捷键…",
   "8babdbdd84de9c84": "可以保存。",
   "3f6cbae9912730a2": "请尝试 Ctrl+Shift+2 等快捷键。",
@@ -18487,12 +18474,12 @@
   "96f626130ea0ccc5": "截图需要处理，请返回检查权限。",
   "435b1ca4e061c17d": "无法完成此步骤。请重试，或展开“高级”查看帮助。",
   "90f80d9ae7023d5b": [
-    "Included with ",
+    "已随 ",
     {
       "i": 1,
       "v": "v"
     },
-    ". No download needed."
+    " 提供，无需下载。"
   ],
   "e67452f247cc5272": "停用扩展",
   "199401965e68b97b": "移除截图辅助程序",

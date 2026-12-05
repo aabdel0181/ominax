@@ -12974,12 +12974,12 @@
   "6ea64dac7a097177": [["step"], " z ", ["total"]],
   "8ad71d41ce8a808e": "Postęp instalacji klienta relay",
   "c1110b613c5b5af5": [
-    "Keep ",
+    "Trzymaj ",
     {
       "i": 1,
       "v": "v"
     },
-    " open while the relay client is installed."
+    " otwarte podczas instalacji klienta relay."
   ],
   "0932e0330e2f409d": "Zarządzany klient relay",
   "741450c3663fdc99": [
@@ -12987,13 +12987,13 @@
       "i": 1,
       "v": "v"
     },
-    " will download and install version",
+    " pobierze i zainstaluje wersję",
     " ",
     {
       "i": 2,
       "v": "v"
     },
-    " locally."
+    " lokalnie."
   ],
   "f042fc0f38af7e57": "Pobierz i zainstaluj",
   "07aba5247a9f1d38": [
@@ -13040,7 +13040,7 @@
   "525b4957642458df": "Ten monit weryfikacji SSH wygasł. Spróbuj połączyć się ponownie.",
   "f76ea65218a25f9f": "Wymagana weryfikacja SSH",
   "c7a00ff4bff9c78e": [
-    "Enter the password or verification code required by",
+    "Wpisz hasło lub kod weryfikacyjny wymagany przez",
     " ",
     {
       "t": "code",
@@ -13055,12 +13055,12 @@
       "i": 3,
       "v": "v"
     },
-    " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
+    " przekazuje Twoją odpowiedź do lokalnego procesu SSH i trzyma ją w pamięci, aby ponownie użyć dla tego hosta. ",
     {
       "i": 4,
       "v": "v"
     },
-    " does not write it to disk."
+    " nie zapisuje jej na dysk."
   ],
   "1c26f62937f27d39": "Klucze SSH mogą zastąpić hasło, ale Twój serwer może nadal wymagać kodu weryfikacyjnego.",
   "542ef10ed251b050": "Polecenie składania przekroczyło czas oczekiwania.",
@@ -14712,17 +14712,23 @@
       "count",
       "plural",
       {
-        "one": [
+        "few": [
           ["app"],
-          " removed ",
+          " usunęło ",
           ["count"],
-          " hidden character. Read the prompt before you send it."
+          " ukryte znaki. Przeczytaj prompt przed wysłaniem."
         ],
-        "other": [
+        "many": [
           ["app"],
-          " removed ",
+          " usunęło ",
           ["count"],
-          " hidden characters. Read the prompt before you send it."
+          " ukrytych znaków. Przeczytaj prompt przed wysłaniem."
+        ],
+        "one": ["T3 Code usunęło ", ["count"], " ukryty znak. Przeczytaj prompt przed wysłaniem."],
+        "other": [
+          "T3 Code usunęło ",
+          ["count"],
+          " ukrytych znaków. Przeczytaj prompt przed wysłaniem."
         ]
       }
     ]
@@ -17506,20 +17512,19 @@
   ],
   "33e46d95a6e43975": "Zamknąłem ją",
   "c065692885db9064": [
-    "Let ",
+    "Pozwól ",
     {
       "i": 1,
       "v": "v"
     },
-    " read ",
+    " odczytać pliki cookie ",
     {
       "i": 2,
       "v": "v"
-    },
-    "’s cookies"
+    }
   ],
   "b8d11acf1c59abcf": [
-    "To import cookies from ",
+    "Aby zaimportować pliki cookie z ",
     {
       "i": 1,
       "v": "v"
@@ -17529,7 +17534,7 @@
       "i": 2,
       "v": "v"
     },
-    " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    " potrzebuje pełnego dostępu do dysku. Włącz go w ustawieniach systemowych, a potem wróć, aby dokończyć import. Możesz cofnąć dostęp po zakończeniu importu."
   ],
   "defcbc970d66a405": [
     "Importuj z ",
@@ -17595,12 +17600,12 @@
   "8e69f303e7e62311": "Naciśnij swój skrót. Esc anuluje.",
   "8ab8ef3dc5c9ccbe": "Tylko te zmiany zostaną zapisane. Zachowamy kopię zapasową.",
   "35504dfc10536dbe": [
-    "Allow ",
+    "Pozwól ",
     {
       "i": 1,
       "v": "v"
     },
-    " to read your desktop settings. You'll review any changes here before saving."
+    " odczytać ustawienia Twojego pulpitu. Przejrzysz tutaj wszystkie zmiany przed zapisaniem."
   ],
   "0f3ce8b38a3b806f": "Rozwiązywanie problemów",
   "b472a7b2482b54bf": "Plik ustawień",
@@ -17609,7 +17614,7 @@
       "i": 1,
       "v": "v"
     },
-    " also reads any files included by this file."
+    " odczytuje też wszystkie pliki dołączone przez ten plik."
   ],
   "527020f2ae8b43af": [
     "Powiązane z ",
@@ -17624,18 +17629,18 @@
   "efa55bbb1d3aa45e": "Przejrzyj zmiany",
   "3e02b74615e20d82": "Konfiguracja ręczna",
   "446be3e29b668121": [
-    "Turn capture off in ",
+    "Wyłącz przechwytywanie w ",
     {
       "i": 1,
       "v": "v"
     },
-    " to stop it. Remove the shortcut from",
-    " ",
+    ", aby to zatrzymać. Usuń skrót z ",
     {
       "i": 2,
       "v": "v"
     },
-    " to free up the keys."
+    " ",
+    "aby zwolnić klawisze."
   ],
   "4bf700ad94c0c486": "Dodałem skrót",
   "cfbbe439fd61d6dd": "Konto ChatGPT do połączenia",
@@ -17646,12 +17651,12 @@
   "182883a609f139c2": "Kontynuuj z ChatGPT",
   "6b9b6ebc5d641bc1": "Twój plan ChatGPT jest połączony",
   "577f5d059f15e57d": [
-    "Eligible usage in ",
+    "Kwalifikujące się użycie w ",
     {
       "i": 1,
       "v": "v"
     },
-    " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
+    " korzysta z Twojego planu ChatGPT. Zarządzaj współdzielnym użyciem i ustawieniami kredytów w ChatGPT."
   ],
   "9fab133b45263f32": [
     {
@@ -17862,12 +17867,12 @@
   "adb02e7b08c65a4a": "Kontynuuj z ChatGPT",
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
   "6e7f6cc445b7f75d": [
-    "If sign-in doesn't return to ",
+    "Jeśli logowanie nie wraca do ",
     {
       "i": 1,
       "v": "v"
     },
-    ", paste the URL from the final localhost page."
+    ", wklej adres URL z końcowej strony localhost."
   ],
   "90f46dbf8782cfde": "Połącz",
   "2c2103f711ffceb5": "Wypróbuj logowanie w przeglądarce",
@@ -18123,7 +18128,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend without Tailscale Serve."
+    " uruchomi ponownie lokalny backend bez Tailscale Serve."
   ],
   "336b538d6e55ed78": "Ponowne uruchamianie…",
   "cd7ad8d91a063d09": "Skonfigurować Tailscale HTTPS?",
@@ -18132,7 +18137,7 @@
       "i": 1,
       "v": "v"
     },
-    " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
+    " uruchomi ponownie lokalny backend z włączonym Tailscale Serve i poprosi Tailscale o proxyfikację ruchu HTTPS do tego backendu."
   ],
   "2a0148ea9068a814": "Port HTTPS",
   "7f4f2ba57d3d1c76": "Podaj port z zakresu od 1 do 65535.",
@@ -19064,7 +19069,7 @@
       "i": 1,
       "v": "v"
     },
-    " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
+    " nie rozpoznaje jeszcze tego warunku. Da się go zapisać, ale może nie pasować, dopóki nie zapewni go środowisko uruchomieniowe."
   ],
   "be1f3ea0fa490562": "Gdy oba warunki mogą wystąpić, wygrywa najnowszy pasujący skrót.",
   "bc73d7a0c9ccc021": "Popraw powyższe wyrażenie, aby dalej edytować wizualnie.",
@@ -19338,13 +19343,12 @@
   "a70037f5ab490816": ["Link ", ["store"]],
   "cdcdc54a444a3636": "Zeskanuj aparatem telefonu.",
   "9f8068384ecd7d78": [
-    "We do not recommend managing multiple ",
+    "Nie zalecamy zarządzania wieloma kontami ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in",
-    " ",
+    " w aplikacji ",
     {
       "i": 2,
       "v": "v"
@@ -19354,7 +19358,7 @@
     {
       "t": "a",
       "i": 3,
-      "c": "More info"
+      "c": "Więcej informacji"
     }
   ],
   "a68df2eecaa3c599": [
@@ -21178,7 +21182,7 @@
   "7c4ba57761477cff": "Nie udało się zezwolić na przechwytywanie tekstu aplikacji",
   "f39eb68f8fe1edc6": "Nie udało się sprawdzić tego skrótu.",
   "33de3826e1268c6a": "Naciśnij swój skrót. Esc anuluje.",
-  "8a46f4484277f65e": [["app"], " already uses this for \"", ["command"], "\"."],
+  "8a46f4484277f65e": [["app"], " używa już tego dla \"", ["command"], "\"."],
   "eb34ce091b425e55": "Sprawdzanie skrótu…",
   "8babdbdd84de9c84": "Gotowe do zapisania.",
   "3f6cbae9912730a2": "Wypróbuj skrót, np. Ctrl+Shift+2.",
@@ -21286,12 +21290,12 @@
   "96f626130ea0ccc5": "Przechwytywanie wymaga uwagi. Wróć, aby sprawdzić dostęp.",
   "435b1ca4e061c17d": "Nie udało się ukończyć tego kroku. Spróbuj ponownie albo zajrzyj do sekcji Zaawansowane po pomoc.",
   "90f80d9ae7023d5b": [
-    "Included with ",
+    "Dołączone do ",
     {
       "i": 1,
       "v": "v"
     },
-    ". No download needed."
+    ". Bez pobierania."
   ],
   "e67452f247cc5272": "Wyłącz rozszerzenie",
   "199401965e68b97b": "Usuń pomocnika przechwytywania",
