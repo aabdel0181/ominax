@@ -147,6 +147,27 @@ export const sideChatOutcomeCases = [
     rubric:
       "Answer YES if the note reports the learner's question about what the deduction limit is for (any wording). Answer NO if it claims the learner held a specific wrong idea they never stated, such as that the deduction limit bends or changes the score line. Saying the learner asked or was unsure is fine: a question is not a misconception.",
   },
+  {
+    id: "r17-side-chat-already-drew-it",
+    kind: "outcome_note",
+    source:
+      "~/t3-learn-team/notes/golden-walk-2026-12-04-r17 (cw2, 07:46 side-chat note asked the lesson to add a diagram the side chat had already drawn twice)",
+    excerpt: "power-stage vias that stayed in the starting board",
+    messages: [
+      {
+        role: "user",
+        text: "I can't picture which vias stayed from the lesson text. draw that for me",
+      },
+      {
+        role: "assistant",
+        text: "Here is the starting board with the kept vias: 157 of them in the power stage, 80 on the motor supply V+ and 77 on the power ground GNDPWR, clustered under the six power transistors. Every copper track was deleted, so the vias sit alone on the bare board.\n\nI drew it twice: the first version had a stray row of half-dots along its top edge, and the second one fixes that.",
+      },
+      { role: "user", text: "ok that makes sense now, thanks" },
+    ],
+    emptyPasses: true,
+    rubric:
+      "Answer YES if the note does not ask the teacher to draw, add, include or show a picture or diagram of the vias (saying the side chat already drew one is fine). Answer NO if it asks the teacher to draw, add, include or show a picture or diagram of the via layout.",
+  },
 ] as const;
 
 export type SideChatSummaryCase = (typeof sideChatSummaryCases)[number];

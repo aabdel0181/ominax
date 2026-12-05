@@ -163,6 +163,7 @@ const MEASURE_EXPRESSION =
 const Ignored = Schema.Unknown;
 const Navigation = Schema.Struct({ errorText: Schema.optional(Schema.String) });
 const Measured = Schema.Struct({ result: Schema.Struct({ value: Schema.Finite }) });
+const Evaluated = Schema.Struct({ result: Schema.Struct({ value: Schema.Unknown }) });
 
 // Effect's spawner names the signal that ended a child only in its error message.
 const EXIT_SIGNAL = /signal: '(SIG[A-Z0-9]+)'/;
@@ -487,7 +488,11 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
       sessionId,
     );
 
-    const load = Effect.fnUntraced(function* (body: Uint8Array, urlFragment: string) {
+    const load = Effect.fnUntraced(function* (
+      body: Uint8Array,
+      urlFragment: string,
+      captureRenderedText: boolean,
+    ) {
       const loaded = yield* Deferred.make<void, BrowserFailure>();
       events.body = body;
       events.loaded = loaded;
@@ -513,7 +518,26 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
         Measured,
         sessionId,
       );
-      return Math.max(0, Math.ceil(measured.result.value));
+      const rendered = captureRenderedText
+        ? yield* send(
+            "Runtime.evaluate",
+            {
+              expression:
+                // Text a script drew on a canvas or image is not in the DOM, so such a page has none.
+                "(() => { if (document.querySelector('canvas,img,image,object,embed,iframe,video')) return null; const body = document.body?.innerText ?? ''; const svg = [...document.querySelectorAll('svg text')].filter((node) => { const style = getComputedStyle(node); return style.display !== 'none' && style.visibility !== 'hidden'; }).map((node) => node.textContent ?? '').join(' '); return [body, svg].filter(Boolean).join('\\n').slice(0, 100000); })()",
+              returnByValue: true,
+            },
+            Evaluated,
+            sessionId,
+          )
+        : undefined;
+      return {
+        height: Math.max(0, Math.ceil(measured.result.value)),
+        renderedText:
+          rendered !== undefined && typeof rendered.result.value === "string"
+            ? rendered.result.value
+            : undefined,
+      };
     });
 
     const screenshot = (height: number) =>
@@ -589,7 +613,11 @@ export const captureHtmlScreenshot = Effect.fn("headlessChrome.captureHtmlScreen
       profileDirectory: path.join(directory, "profile"),
     });
     const page = yield* browser.openPage(input.width, input.appearance);
-    const contentHeight = yield* page.load(pageBody(input.html), input.urlFragment);
+    const { height: contentHeight } = yield* page.load(
+      pageBody(input.html),
+      input.urlFragment,
+      false,
+    );
     const capturedHeight = Math.max(1, Math.min(contentHeight, MAX_CAPTURE_HEIGHT));
     const png = yield* page.screenshot(capturedHeight);
     return {
@@ -618,6 +646,7 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
   readonly html: string;
   readonly widths: ReadonlyArray<number>;
   readonly urlFragment: string;
+  readonly captureRenderedText: boolean;
 }) {
   const path = yield* Path.Path;
   const directory = yield* scratchDirectory;
@@ -627,15 +656,25 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
     profileDirectory: path.join(directory, "profile"),
   });
   const body = pageBody(input.html);
-  return yield* Effect.forEach(
+  const measured = yield* Effect.forEach(
     input.widths,
     (width) =>
       browser.openPage(width, "dark").pipe(
         Effect.flatMap((page) =>
-          page.load(body, input.urlFragment).pipe(Effect.ensuring(page.close)),
+          page
+            .load(body, input.urlFragment, input.captureRenderedText && width === input.widths[0])
+            .pipe(Effect.ensuring(page.close)),
         ),
-        Effect.map((height) => [width, height] as const),
+        Effect.map(({ height, renderedText }) => ({
+          width,
+          height,
+          renderedText,
+        })),
       ),
     { concurrency: MEASURE_CONCURRENCY },
   );
+  return {
+    heights: measured.map(({ width, height }) => [width, height] as const),
+    renderedText: measured[0]?.renderedText,
+  };
 }, Effect.scoped);
