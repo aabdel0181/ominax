@@ -490,8 +490,11 @@ it.effect("counts send_to_user text as the tutor's visible text", () => {
       .handle("question_card", card)
       .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
     yield* TestClock.adjust("1 second");
+    // Walk r17: the sent text used bare exp, so exp's plain meaning comes with this card.
     expect((yield* Fiber.join(accepted)).at(-1)?.result).toMatchObject({
-      questionCard: { reply: card.reply },
+      questionCard: {
+        reply: `${card.reply}\n\nexp: a calculator button: e (about 2.718) raised to the power of the number in brackets; each +1 in that number multiplies the result by about 2.72.`,
+      },
     });
 
     const copied = yield* toolkit

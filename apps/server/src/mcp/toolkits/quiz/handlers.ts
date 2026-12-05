@@ -24,6 +24,7 @@ import {
   statesAnswer,
   stripHtmlText,
   withTermMeanings,
+  withBareMathSymbols,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
@@ -261,8 +262,11 @@ const shownReply = (
     | undefined,
   card: LessonCard,
 ) => {
+  // Typeset after the glosses, so they still find F_N or T_max, and over the folded verdict too.
   const fold = (reply: string) =>
-    foldCardReply(reply, input.source, shown?.visibleSinceAnswer ? undefined : input.verdict);
+    withBareMathSymbols(
+      foldCardReply(reply, input.source, shown?.visibleSinceAnswer ? undefined : input.verdict),
+    );
   const reply = withoutShownParagraphs(input.reply, shown?.text ?? "");
   const withMeanings = fold(
     withTermMeanings({

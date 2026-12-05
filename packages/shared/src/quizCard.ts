@@ -687,7 +687,7 @@ export type ParsedCardAnswer =
     };
 
 export function parseCardAnswer(text: string): ParsedCardAnswer | undefined {
-  if (text.trim() === "I don't know." || text === CARD_SKIPPED)
+  if (text.trim() === "I don't know." || text === CARD_SKIPPED || text === CARD_REPLIED)
     return { kind: "skipped", label: text.trim() };
   if (text.startsWith("Quiz answer: I don't know.")) {
     return { kind: "quiz", answer: null, grade: "unknown" };
@@ -763,7 +763,13 @@ export function cardAnswerGraded(text: string) {
 }
 
 export function withCardGradeNote(text: string) {
-  if (withoutCardAnswerTag(text) === text) return text;
+  const answer = withoutCardAnswerTag(text);
+  if (answer === text) return text;
+  if (parseCardAnswer(answer) === undefined)
+    return text.replace(
+      CARD_ANSWER_TAG,
+      "\n\nThe card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card.$&",
+    );
   return text.replace(
     CARD_GRADE,
     "$& The card already shows the learner this grade; don't restate it.",
@@ -782,6 +788,7 @@ function epochMillis(value: unknown) {
 }
 
 const CARD_SKIPPED = "Skipped.";
+const CARD_REPLIED = "Replied in the chat.";
 
 export function answeredCardAnswers(
   messages: Iterable<{
@@ -811,7 +818,7 @@ export function answeredCardAnswers(
   const cutoff = chronological.slice(0, lastCard).findLastIndex(isFreeMessage);
   for (const message of chronological.slice(0, Math.max(cutoff, 0))) {
     const id = isCardReply(message) ? message.id!.slice(0, -":reply".length) : undefined;
-    if (id !== undefined && !answers.has(id)) answers.set(id, CARD_SKIPPED);
+    if (id !== undefined && !answers.has(id)) answers.set(id, CARD_REPLIED);
   }
   for (const id of closedCardIds) answers.set(id, CARD_SKIPPED);
   return answers;
@@ -871,12 +878,15 @@ export interface CardTerm {
 const MARKS = '[*_`$"\u201c\u201d]*';
 const wordLike = (term: string) =>
   /^[\p{Script=Latin}\p{N}]/u.test(term) && /[\p{Script=Latin}\p{N}]$/u.test(term);
+// Bare exp is maths only in lower case: not "the EXP column" or "Exp 3".
+const caseless = (term: string) => wordLike(term) && term !== "exp";
 // Plurals share a stem (logits, logit). Symbols match after kΩ's k or 10's 0, never inside μF.
 const termAt = (term: string) => {
   if (term === "<" || term === ">")
     return `(?<=[\\p{L}\\p{N}_)}][ \\t]+)${term}(?=[ \\t]+[-+−]?[\\p{L}\\p{N}_(])`;
   if (term === "°") return "°(?![CFK])";
-  if (term === "exp") return "(?<![\\p{L}\\p{N}_./\\\\-])exp(?=\\s*(?:\\\\left\\s*)?[({])";
+  if (term === "exp")
+    return "(?<![\\p{L}\\p{N}_./\\\\-])exp(?:(?=\\s*(?:\\\\left\\s*)?[({])|(?![\\p{L}\\p{N}_/-])(?!\\.\\s*\\d))";
   const stem = term.replace(/(?<=\p{L}{3})(?<![siu])s$/u, "");
   const escaped = stem.replace(/[\\^$.*+?()[\]{}|/]/gu, "\\$&");
   return wordLike(stem)
@@ -899,9 +909,15 @@ const definedAt = (at: string, flags: string, text: string, meaning: string) => 
     `${at}(?:\\([^)\\n]{0,20}\\)${MARKS}(?=\\s*[:\\u2013\\u2014]))?(?:\\s+\\p{L}+)?${MARKS}\\s*(?:\\(([^)\\n]{0,200})\\)|[:\\u2013\\u2014]\\s*([^.!?\\n]{0,200}))`,
     `g${flags}`,
   );
-  return [...text.matchAll(labels)].some((match) =>
-    [...stems(match[1] ?? match[2] ?? "")].some((stem) => wanted.has(stem)),
-  );
+  return [...text.matchAll(labels)].some((match) => {
+    // "top-p and top-k: two sampling settings" describes the pair, not top-k alone (walk r17).
+    const grouped =
+      match[2] !== undefined &&
+      /[\p{L}\p{N}-]+\s+(?:and|or)\s+$/u.test(
+        text.slice(Math.max(0, match.index - 80), match.index),
+      );
+    return !grouped && [...stems(match[1] ?? match[2] ?? "")].some((stem) => wanted.has(stem));
+  });
 };
 
 const TEX_CHARACTERS: Record<string, string> = {
@@ -953,8 +969,15 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   {
     term: "right angle",
     meaning: "a square corner, exactly 90°",
-    when: /90|°|degree|triangle|perpendicular|corner/iu,
+    when: /90|°|degree|triangle|perpendicular|corner|\b(?:surfaces?|lines?|sides?|forces?|ramps?)\b/iu,
   },
+  {
+    term: "parallel",
+    meaning: "running side by side in the same direction, never meeting, like train rails",
+    // Not lines, sides or rails: circuits run "in parallel" between supply rails.
+    when: /geometr|\bparallel lines\b|\b(?:ramps?|slopes?|inclines?|surfaces?|axis|axes|planes?)\b/iu,
+  },
+  { term: "÷", meaning: "divided by" },
   {
     term: "exp",
     meaning:
@@ -986,6 +1009,28 @@ const withoutCodeOrTags = (text: string) =>
     (span) => span.replace(/[^\n]/g, " "),
   );
 
+/** Wraps short bare symbols in math so card text renders their subscripts. */
+export function withBareMathSymbols(text: string) {
+  const protectedSpans: string[] = [];
+  const masked = text.replace(
+    /(`+)[\s\S]*?\1|(~{3,})[\s\S]*?\2|\$\$[^]*?\$\$|\\\[[^]*?\\\]|\\\([^]*?\\\)|\$[^$\n]+?\$|https?:\/\/[^\s)]+|(?<![\p{L}\p{N}_}\])])(?:[A-Za-z]:[\\/]|\/(?!\/)|\.\.?\/)[^\s)]+/gu,
+    (span) => {
+      const index = protectedSpans.push(span) - 1;
+      return `\u0000${index}\u0000`;
+    },
+  );
+  const wrapped = masked.replace(
+    /(?<![\p{L}\p{N}_.])([A-Zα-ωΑ-Ω]|[a-z](?=_(?:\{|[0-9]|[A-Za-z](?![\p{L}\p{N}_]))))_(\{[^{}\n]{1,20}\}|[A-Za-z0-9]+)(?![\p{L}\p{N}_]|\.\w)/gu,
+    // TeX subscripts one character unless braced: F_N, but T_{max}.
+    (_, symbol: string, subscript: string) =>
+      `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
+  );
+  return wrapped.replace(
+    /\u0000(\d+)\u0000/gu,
+    (_, index: string) => protectedSpans[Number(index)]!,
+  );
+}
+
 /**
  * Adds a listed term's meaning after its first undefined use in the reply, or on a line below it when
  * that use is in TeX or code or the term isn't in the reply. `around` is the text with the card;
@@ -1005,7 +1050,7 @@ export function withTermMeanings(input: {
     (symbol) =>
       // A sense word counts only with its sense's words nearby ("power distribution" is not a probability one).
       [
-        ...shown.matchAll(new RegExp(termAt(symbol.term), wordLike(symbol.term) ? "giu" : "gu")),
+        ...shown.matchAll(new RegExp(termAt(symbol.term), caseless(symbol.term) ? "giu" : "gu")),
       ].some(
         ({ index }) => symbol.when === undefined || symbol.when.test(sentenceAt(shown, index)),
       ) && !input.terms.some((listed) => lower(listed.term) === lower(symbol.term)),
@@ -1033,7 +1078,7 @@ export function withTermMeanings(input: {
     const names = [name, ...(named === null ? [] : [named[1]!, named[2]!])];
     const at = `(?:${names.map(termAt).join("|")})`;
     // Greek and symbol names keep their case: Ω is not ω, μ is not the micro sign µ.
-    const flags = names.some(wordLike) ? "iu" : "u";
+    const flags = names.some(caseless) ? "iu" : "u";
     const builtIn = symbols.some((symbol) => symbol.term === term);
     const text = builtIn ? originalProse : original;
     // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
@@ -1045,9 +1090,12 @@ export function withTermMeanings(input: {
         );
         return replyCoverage(plain, nearby.replace(new RegExp(at, `g${flags}`), " ")) >= 0.5;
       });
+    const glossName = /^[>#*_+-]/u.test(name) ? `\\${name}` : name;
     if (
       definedAt(at, flags, text, plain) ||
-      (builtIn && (text.includes(`${name}: ${plain}.`) || text.includes(`${name} (${plain})`))) ||
+      (builtIn &&
+        // An escaped gloss line ("\\>: …") still contains the bare one.
+        (text.includes(`${name}: ${plain}.`) || text.includes(`${name} (${plain})`))) ||
       new RegExp(`\\*{1,2}${at}\\*{1,2}`, flags).test(above) ||
       (!builtIn && meaningCoveredNearUse())
     )
@@ -1066,7 +1114,7 @@ export function withTermMeanings(input: {
       before.split("(").length > before.split(")").length ||
       /^\s*\(/u.test(input.reply.slice(end))
     ) {
-      lines.push(`${name}: ${plain}.`);
+      lines.push(`${glossName}: ${plain}.`);
       continue;
     }
     if (insertions.some((insertion) => insertion.at === end)) continue;
