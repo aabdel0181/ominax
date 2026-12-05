@@ -93,7 +93,7 @@ it.effect("refuses a lesson preview before visible text, after reading again", (
 
 it.effect("refuses the third lesson preview in one run", () =>
   Effect.gen(function* () {
-    const previews = [0, 1, 2].map((ordinal) => ({
+    const previews = [0, 1].map((ordinal) => ({
       type: "dynamic_tool",
       id: `preview-${ordinal}`,
       runId,

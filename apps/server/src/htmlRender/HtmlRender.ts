@@ -499,7 +499,7 @@ const make = Effect.gen(function* () {
     );
 
   const measure = Effect.fn("HtmlRender.measure")(
-    function* (html: string) {
+    function* (html: string, captureRenderedText: boolean) {
       const executable = yield* previewBrowser.installed;
       if (Option.isNone(executable)) return undefined;
       const heights = yield* launching(executable.value, (noSandbox) =>
@@ -509,6 +509,7 @@ const make = Effect.gen(function* () {
           html,
           widths: HTML_RENDER_MEASURE_WIDTHS,
           urlFragment: MEASURE_FRAGMENT,
+          captureRenderedText,
         }).pipe(Effect.provideContext(services)),
       ).pipe(
         Effect.timeoutOrElse({
@@ -530,12 +531,17 @@ const make = Effect.gen(function* () {
     ),
   );
 
-  const hasRenderableScript = (html: string) =>
+  // A static script-drawn page's text is checked against lesson cards; a page that animates or
+  // reacts to input changes after load, so its snapshot would be stale and it stays unreadable.
+  const staticScriptPage = (html: string) =>
     /<script\b[^>]*>[\s\S]*?<\/script>/iu.test(
       html.replace(
         /<script>\(function\(\)\{var s=document\.getElementById\("t3-theme"\)[\s\S]*?<\/script>/iu,
         "",
       ),
+    ) &&
+    !/setInterval|setTimeout|requestAnimationFrame|addEventListener|<(?:input|select|textarea|button)\b|\son[a-z]+\s*=/iu.test(
+      html,
     );
 
   const readPageFile = Effect.fn("HtmlRender.readPageFile")(function* (filePath: string) {
@@ -624,24 +630,20 @@ const make = Effect.gen(function* () {
       title: input.title.trim().slice(0, HTML_RENDER_MAX_TITLE_LENGTH) || "HTML",
       height: clampHtmlRenderHeight(input.height),
     };
-    const textPath = resolveAttachmentRelativePath({
-      attachmentsDir: config.attachmentsDir,
-      relativePath: `${attachmentId}.text`,
-    });
-    if (textPath === null) {
-      return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });
-    }
+    // Thread cleanup removes an attachment's `.txt` sidecar with it.
+    const textPath = `${filePath}.txt`;
+    const captureRenderedText = staticScriptPage(source);
     return yield* fileSystem.writeFileString(filePath, html).pipe(
       Effect.mapError((cause) => new HtmlRenderStoreError({ cause })),
       Effect.uninterruptible,
-      Effect.andThen(measure(html)),
+      Effect.andThen(measure(html, captureRenderedText)),
       Effect.andThen((measured) => {
+        // The text is optional: without it the picture is held, as before.
         const writeText =
-          hasRenderableScript(source) && measured?.renderedText !== undefined
-            ? fileSystem.writeFileString(textPath, measured.renderedText)
+          captureRenderedText && measured?.renderedText !== undefined
+            ? fileSystem.writeFileString(textPath, measured.renderedText).pipe(Effect.ignore)
             : Effect.void;
         return writeText.pipe(
-          Effect.mapError((cause) => new HtmlRenderStoreError({ cause })),
           Effect.andThen(() => {
             const reference: HtmlRenderReference = {
               ...baseReference,
@@ -694,7 +696,7 @@ const make = Effect.gen(function* () {
   ) {
     const filePath = resolveAttachmentRelativePath({
       attachmentsDir: config.attachmentsDir,
-      relativePath: `${attachmentId}.text`,
+      relativePath: `${attachmentId}.html.txt`,
     });
     if (filePath === null) {
       return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });

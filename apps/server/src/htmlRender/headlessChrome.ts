@@ -176,11 +176,6 @@ interface PageEvents {
   omittedConsoleMessages: number;
 }
 
-export interface MeasuredHtmlHeights {
-  readonly heights: ReadonlyArray<readonly [number, number]>;
-  readonly renderedText: string | undefined;
-}
-
 // CDP pipe uses fd 3 in, fd 4 out and NUL-delimited JSON.
 const launchBrowser = Effect.fnUntraced(function* (input: {
   readonly executable: string;
@@ -496,7 +491,7 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
     const load = Effect.fnUntraced(function* (
       body: Uint8Array,
       urlFragment: string,
-      captureRenderedText = true,
+      captureRenderedText: boolean,
     ) {
       const loaded = yield* Deferred.make<void, BrowserFailure>();
       events.body = body;
@@ -528,7 +523,8 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
             "Runtime.evaluate",
             {
               expression:
-                "(() => { const body = document.body?.innerText ?? ''; const svg = [...document.querySelectorAll('svg text')].filter((node) => { const style = getComputedStyle(node); return style.display !== 'none' && style.visibility !== 'hidden'; }).map((node) => node.textContent ?? '').join(' '); return [body, svg].filter(Boolean).join('\\n'); })()",
+                // Text a script drew on a canvas or image is not in the DOM, so such a page has none.
+                "(() => { if (document.querySelector('canvas,img,image,object,embed,iframe,video')) return null; const body = document.body?.innerText ?? ''; const svg = [...document.querySelectorAll('svg text')].filter((node) => { const style = getComputedStyle(node); return style.display !== 'none' && style.visibility !== 'hidden'; }).map((node) => node.textContent ?? '').join(' '); return [body, svg].filter(Boolean).join('\\n').slice(0, 100000); })()",
               returnByValue: true,
             },
             Evaluated,
@@ -650,6 +646,7 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
   readonly html: string;
   readonly widths: ReadonlyArray<number>;
   readonly urlFragment: string;
+  readonly captureRenderedText: boolean;
 }) {
   const path = yield* Path.Path;
   const directory = yield* scratchDirectory;
@@ -665,7 +662,7 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
       browser.openPage(width, "dark").pipe(
         Effect.flatMap((page) =>
           page
-            .load(body, input.urlFragment, width === input.widths[0])
+            .load(body, input.urlFragment, input.captureRenderedText && width === input.widths[0])
             .pipe(Effect.ensuring(page.close)),
         ),
         Effect.map(({ height, renderedText }) => ({
@@ -678,6 +675,6 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
   );
   return {
     heights: measured.map(({ width, height }) => [width, height] as const),
-    renderedText: measured.find(({ width }) => width === input.widths[0])?.renderedText,
-  } satisfies MeasuredHtmlHeights;
+    renderedText: measured[0]?.renderedText,
+  };
 }, Effect.scoped);

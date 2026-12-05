@@ -2541,7 +2541,8 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     if (sample.verdictPending) sample.visibleSinceAnswer = true;
   }
   // Held lesson text is committed as the call starts, and the server reads again before refusing.
-  if (lesson && name === "html_preview") {
+  // The server gates lesson threads only, not side chats.
+  if (lesson && testCase.id.startsWith("learn-") && name === "html_preview") {
     if (sample.shownSinceLastUser === 0 && sample.heldLessonText.length === 0) {
       return failed("Post your teaching text first (as text or with send_to_user), then preview.");
     }

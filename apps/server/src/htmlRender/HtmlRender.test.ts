@@ -351,6 +351,30 @@ describe("HtmlRender", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.live("stores no rendered text for canvas or timed script pages", (ctx) =>
+    Effect.gen(function* () {
+      const executable = (yield* HostProcess.Environment)[TEST_BROWSER_ENV];
+      if (!executable)
+        return yield* Effect.sync(() => ctx.skip(`Set ${TEST_BROWSER_ENV} to run this test.`));
+      const htmlRender = yield* HtmlRender.HtmlRender;
+      for (const html of [
+        "<!doctype html><body><script>const c = document.createElement('canvas'); document.body.append(c); c.getContext('2d').fillText('42', 9, 9);</script></body>",
+        "<!doctype html><body><p id='v'>v = 0</p><script>setTimeout(() => { document.getElementById('v').textContent = 'v = 12'; }, 500);</script></body>",
+      ]) {
+        const reference = yield* htmlRender.publish({
+          threadId: ThreadId.make("thread-script-no-text"),
+          html,
+          title: "Script",
+          height: 240,
+        });
+        const text = yield* htmlRender
+          .readPublishedText(reference.attachmentId)
+          .pipe(Effect.option);
+        expect(text._tag).toBe("None");
+      }
+    }).pipe(Effect.provide(layerHtmlRender(process.env[TEST_BROWSER_ENV] ?? undefined))),
+  );
+
   it.live("stores rendered text for script pages", (ctx) =>
     Effect.gen(function* () {
       const executable = (yield* HostProcess.Environment)[TEST_BROWSER_ENV];
