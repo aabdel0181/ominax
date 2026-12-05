@@ -12864,5 +12864,7 @@
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Kunde inte ändra ", ["fileName"]]
+  "634f59e0db44d6fa": ["Kunde inte ändra ", ["fileName"]],
+  "a16d36f67e8098cc": ["Kontrollerar ditt svar… ", ["duration"]],
+  "3662a4b2d063aae7": ["Skriver din nästa fråga… ", ["duration"]]
 }

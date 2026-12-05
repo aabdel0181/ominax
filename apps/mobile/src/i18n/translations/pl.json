@@ -14039,5 +14039,7 @@
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Nie udało się zmienić ", ["fileName"]]
+  "634f59e0db44d6fa": ["Nie udało się zmienić ", ["fileName"]],
+  "a16d36f67e8098cc": ["Sprawdzanie odpowiedzi… ", ["duration"]],
+  "3662a4b2d063aae7": ["Pisanie kolejnego pytania… ", ["duration"]]
 }

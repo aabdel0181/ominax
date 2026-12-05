@@ -13050,5 +13050,7 @@
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Impossible de modifier ", ["fileName"]]
+  "634f59e0db44d6fa": ["Impossible de modifier ", ["fileName"]],
+  "a16d36f67e8098cc": ["Vérification de votre réponse… ", ["duration"]],
+  "3662a4b2d063aae7": ["Rédaction de votre prochaine question… ", ["duration"]]
 }
