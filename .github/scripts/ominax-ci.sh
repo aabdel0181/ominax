@@ -86,7 +86,7 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
 \
       - name: Upload the tested tree\
         if: github.event_name == '\''pull_request'\''\
-        uses: actions/upload-artifact@v7\
+        uses: ./.github/actions/retry-upload-artifact\
         with:\
           name: ominax-tested-tree-${{ steps.tree.outputs.tree }}\
           path: ${{ runner.temp }}/tree\
@@ -112,7 +112,36 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
 
   /^        id: detect$/a\
         if: steps.tested.outputs.run == '\'''\''
+  /^            \/\.github\/actions\/ci-changes\/$/a\
+            /.github/actions/retry-upload-artifact/
 }
+# The box Wi-Fi drops for minutes, while the curl in ensure:electron retries for
+# seconds and upload-artifact not at all (REL-103). The Electron fetch tries
+# again after 30 s and 2 min, which still fits Build in its 15 min; uploads go
+# through retry-upload-artifact. Failure-only uploads stay as they are.
+s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait in 30 120 0; do vp run --filter @t3tools\/desktop ensure:electron \&\& exit 0; [ $wait = 0 ] || { echo "::warning::Electron fetch failed; retrying in ${wait}s."; sleep $wait; }; done; exit 1/
+/^  test_server:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
+# Check has no checkout for the retry action, so its required download gets one
+# retry after a minute instead.
+s/^      - name: Require transfer measurements$/&\
+        id: transfer\
+        continue-on-error: true/
+/^  check:$/,${
+  /^          path: \$\{\{ runner\.temp \}\}\/thread-transfer$/a\
+\
+      - name: Wait before retrying the transfer measurements\
+        if: steps.transfer.outcome == '\''failure'\''\
+        run: sleep 60\
+\
+      - name: Retry requiring transfer measurements\
+        if: steps.transfer.outcome == '\''failure'\''\
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\
+        with:\
+          name: thread-transfer-results\
+          path: ${{ runner.temp }}/thread-transfer
+}
+# The resumable release publish of the fork has its own node test (REL-107).
+s#^(        run: node --test .*\.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -181,6 +210,16 @@ count() { grep -c "$1" <<<"$generated" || true; }
   $(count "^        if: steps.tested.outputs.run == ''$") -eq 1 && $(count "needs.changes.outputs.lint != 'false'") -eq 1 &&
   $(count "needs.changes.outputs.test_server != 'false' }}$") -eq 1 ]] ||
   fail "tested-tree reuse not applied"
+[[ $(count 'do vp run --filter @t3tools/desktop ensure:electron &&') -eq 3 ]] ||
+  fail "Electron fetch retry not applied"
+[[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 2 ]] ||
+  fail "upload retries not applied"
+[[ $(count 'workflow-credentials.test.cjs .github/scripts/ominax-publish-release.test.cjs$') -eq 1 ]] ||
+  fail "publish test not added to the script tests"
+[[ $(count '^            /.github/actions/retry-upload-artifact/$') -eq 1 ]] ||
+  fail "retry action missing from the changes checkout"
+[[ $(count '^        id: transfer$') -eq 1 && $(count '^      - name: Retry requiring transfer measurements$') -eq 1 ]] ||
+  fail "transfer measurement retry not applied"
 # Any runner label, including one set through a matrix or an input.
 if grep -nE 'blacksmith-[0-9]+vcpu-' <<<"$generated" >&2; then
   fail "unmapped Blacksmith runner"
