@@ -1082,7 +1082,7 @@ it("goes to the source of a sent side-chat citation in the panel, not on its rou
 
 it("opens a file link from the side chat in the lesson's panel", async () => {
   setupSide1History();
-  state.visibleTurnItems = state.visibleTurnItems.map((entry) =>
+  state.visibleTurnItems = makeStreamingTimelineFixture().visibleTurnItems.map((entry) =>
     entry.item.type === "assistant_message" && entry.item.text === "Done"
       ? { ...entry, item: { ...entry.item, text: "See [notes](/lesson/notes.txt)." } }
       : entry,
