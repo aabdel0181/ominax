@@ -46,6 +46,7 @@ import { cn, randomUUID } from "../../lib/utils";
 import { releaseComposerDraftUploads } from "../../lib/composerDraftUploads";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import {
+  hostRightPanel,
   type SideChatSurface,
   sideChatSurfaceTopThreadId,
   useRightPanelStore,
@@ -141,6 +142,15 @@ export function SideChatPanel(props: {
   const mapShortcutLabel = shortcutLabelForCommand(keybindings, "sideChat.toggleMap");
   const navigate = useNavigate();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the lesson as host in the panel store, so the side chat's commit, PR and file links open in the lesson's panel
+  useEffect(
+    () =>
+      hostRightPanel(
+        scopeThreadRef(lessonRef.environmentId, ThreadId.make(surface.threadId)),
+        lessonRef,
+      ),
+    [lessonRef, surface.threadId],
+  );
 
   const shell = useQuietThreadShell(sideChatRef);
   const detailRef = shell === null ? null : sideChatRef;
