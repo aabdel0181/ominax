@@ -10256,7 +10256,7 @@
   ],
   "247271111f0b1553": ["Iniciar sesión en ", ["server"]],
   "03266c0790a8be16": ["Sesión iniciada en ", ["server"]],
-  "f52e87345a345e4a": [["server"], " necesita un inicio de sesión en T3 Code"],
+  "0a6cd6100791720a": [["server"], " necesita un inicio de sesión en ", ["app"]],
   "40444c5493b45927": "El agente necesita este inicio de sesión para usar el servidor. Lo terminarás en tu navegador.",
   "8aecbd38f1facf71": "Aprueba el acceso en tu navegador. Después abrirá una página que puede no cargar: copia la dirección de esa página y pégala aquí.",
   "2281dc87b05d4a4c": "Iniciando sesión…",

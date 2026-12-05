@@ -15,6 +15,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { parseCredentialDestination } from "./mcpUpstreamDestination.ts";
@@ -479,7 +480,10 @@ const make = Effect.gen(function* () {
     ).pipe(Effect.mapError(() => fail(server, `Couldn't reach ${server.name}'s sign-in server.`)));
     const clientId = stringOf(response.body?.client_id);
     if (clientId === undefined) {
-      return yield* fail(server, `${server.name} didn't register T3 Code as a client.`);
+      return yield* fail(
+        server,
+        `${server.name} didn't register ${T3_LEARN_PRODUCT_NAME} as a client.`,
+      );
     }
     return { clientId, issuedClientSecret: stringOf(response.body?.client_secret) };
   });

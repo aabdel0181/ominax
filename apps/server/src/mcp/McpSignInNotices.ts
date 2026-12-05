@@ -1,5 +1,6 @@
 import { CommandId, type ThreadId } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -73,7 +74,7 @@ const make = Effect.gen(function* () {
               type: "system_notice",
               message: requested
                 ? `Sign in to ${server} to finish setting it up.`
-                : `Sign in to ${server} in T3 Code for the agent to use it.`,
+                : `Sign in to ${server} in ${T3_LEARN_PRODUCT_NAME} for the agent to use it.`,
               mcpSignIn: requested ? { server, requested: true } : { server },
             },
           },
