@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Stable shortcut IDs and unique portal request tokens.
 // @effect-diagnostics globalTimers:off -- Bounded D-Bus calls and user-consent requests at the native boundary.
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as NodeCrypto from "node:crypto";
 import {
   DBusError,
@@ -163,7 +164,7 @@ export class PortalCaptureShortcut {
       throw new Error("Change the capture binding in your Hyprland config, then save it.");
     if (!this.hasSession || this.version < 2)
       throw new Error(
-        "Open your desktop's shortcut settings and allow T3 Code's capture shortcut.",
+        `Open your desktop's shortcut settings and allow ${T3_LEARN_PRODUCT_NAME}'s capture shortcut.`,
       );
     await this.call({
       destination: this.owner,
@@ -331,7 +332,7 @@ export class PortalCaptureShortcut {
             shortcutMessage:
               this.version >= 2
                 ? "Shortcut permission wasn't granted. Open shortcut permissions to allow it."
-                : "Shortcut permission wasn't granted. Allow T3 Code in your desktop's shortcut settings.",
+                : `Shortcut permission wasn't granted. Allow ${T3_LEARN_PRODUCT_NAME} in your desktop's shortcut settings.`,
           });
           return undefined;
         }

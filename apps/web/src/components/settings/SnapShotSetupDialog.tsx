@@ -1,3 +1,4 @@
+import { APP_BASE_NAME } from "~/branding";
 import { PermissionChecklist, PermissionContinueButton } from "../permissions/PermissionChecklist";
 import { usePermissionStatus } from "../permissions/usePermissionStatus";
 import {
@@ -20,7 +21,7 @@ import {
   captureSetupShortcutReady,
   type CaptureSetupStep,
 } from "./SnapShotSetupDialog.logic";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { Var, msg, T, useGT, useMessages } from "gt-react";
 
 const SETUP_STEPS = [
   { id: "access", label: msg({ context: "setup step: capture permissions" })`Access` },
@@ -30,9 +31,7 @@ const SETUP_STEPS = [
 const GNOME_ACCESS_COPY = {
   "not-installed": {
     title: msg("Install the extension"),
-    description: msg(
-      "The T3 Code GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.",
-    ),
+    description: msg`The ${{ app: APP_BASE_NAME }} GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.`,
   },
   "restart-required": {
     title: msg("Extension installed"),
@@ -48,7 +47,7 @@ const GNOME_ACCESS_COPY = {
   },
   disabled: {
     title: msg("Enable the extension"),
-    description: msg("Enable T3 Code SnapShots to start capturing windows."),
+    description: msg`Enable ${{ app: APP_BASE_NAME }} SnapShots to start capturing windows.`,
   },
   enabled: {
     title: msg("Capture is ready"),
@@ -60,7 +59,7 @@ const GNOME_ACCESS_COPY = {
   },
   error: {
     title: msg("Couldn't set up the extension"),
-    description: msg("Check T3 Code SnapShots in GNOME Extensions, then try again."),
+    description: msg`Check ${{ app: APP_BASE_NAME }} SnapShots in GNOME Extensions, then try again.`,
   },
 };
 
@@ -177,7 +176,7 @@ export function SnapShotSetupDialog({
                     helper?.status === "update-required"
                       ? gt`Update the capture helper`
                       : gt`Allow snapshots`,
-                  description: gt`T3 Code's capture helper lets you capture other apps and return to your draft. It's included with T3 Code.`,
+                  description: gt`${{ app: APP_BASE_NAME }}'s capture helper lets you capture other apps and return to your draft. It's included with ${{ app: APP_BASE_NAME }}.`,
                 }
           : backend === "niri"
             ? {
@@ -362,7 +361,9 @@ export function SnapShotSetupDialog({
                   ))}
                   {step === "access" && (backend === "gnome" || helperBackend) ? (
                     <p>
-                      <T>Included with T3 Code. No download needed.</T>
+                      <T>
+                        Included with <Var>{APP_BASE_NAME}</Var>. No download needed.
+                      </T>
                     </p>
                   ) : null}
                   {step === "access" && backend === "gnome" && extension?.status === "enabled" ? (

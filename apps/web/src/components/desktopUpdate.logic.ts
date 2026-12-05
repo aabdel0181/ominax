@@ -120,22 +120,16 @@ export function getArm64IntelBuildWarningDescription(
   const action = resolveDesktopUpdateButtonAction(state);
   if (action === "download") {
     return resolve(
-      msg(
-        "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
-      ),
+      msg`This Mac has Apple Silicon, but ${{ app: APP_BASE_NAME }} is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.`,
     );
   }
   if (action === "install") {
     return resolve(
-      msg(
-        "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
-      ),
+      msg`This Mac has Apple Silicon, but ${{ app: APP_BASE_NAME }} is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.`,
     );
   }
   return resolve(
-    msg(
-      "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
-    ),
+    msg`This Mac has Apple Silicon, but ${{ app: APP_BASE_NAME }} is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.`,
   );
 }
 

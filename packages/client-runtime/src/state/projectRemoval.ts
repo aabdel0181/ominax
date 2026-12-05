@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { isListedThreadLineage, isSideChatThread } from "@t3tools/contracts";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
@@ -74,14 +75,12 @@ export function planProjectRemoval<
     ...(threadCount > 0
       ? [
           resolve(
-            msg(
-              "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
-            ),
+            msg`Those threads and any archived threads are deleted from ${{ app: T3_LEARN_PRODUCT_NAME }}. Provider sessions are kept.`,
           ),
         ]
       : [
           resolve(
-            msg("Any archived threads are deleted from T3 Code. Provider sessions are kept."),
+            msg`Any archived threads are deleted from ${{ app: T3_LEARN_PRODUCT_NAME }}. Provider sessions are kept.`,
           ),
         ]),
     isWholeGroup && !hasOtherMembers

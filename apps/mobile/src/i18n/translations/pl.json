@@ -3323,8 +3323,10 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Ten klient wymaga nowszego serwera. Zaktualizuj T3 Code na ",
+  "b76fccc785b533a4": [
+    "Ten klient wymaga nowszego serwera. Zaktualizuj ",
+    ["app"],
+    " na ",
     ["host"],
     ", aby się połączyć."
   ],
@@ -3481,7 +3483,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code na ", ["host"], " był zbyt zajęty, żeby odpowiedzieć."],
+  "0638e2fdf195635e": [["app"], " na ", ["host"], " był zbyt zajęty, żeby odpowiedzieć."],
   "8abbb805af80b2a5": "Dane parowania są nieprawidłowe.",
   "f0d1a3ad1f6a872f": [
     "Ten adres prowadzi do ",
@@ -3492,12 +3494,14 @@
   "78b74c9039fcde9a": "Edytować można tylko środowiska z zapisanym bearer.",
   "3aebd53b885b54da": "Zapisane poświadczenie bearer jest niedostępne.",
   "91944040850cf263": "Etykieta środowiska nie może być pusta.",
-  "b621c5f18bf15dbe": [
-    "Zaktualizuj T3 Code na ",
+  "021aee2d03f02b60": [
+    "Zaktualizuj ",
+    ["app"],
+    " na ",
     ["host"],
     " ręcznie; nie może zaktualizować się sam."
   ],
-  "eb5348123c451d7e": [["host"], " nie wrócił na zgodnej wersji T3 Code."],
+  "fb08f0bdd13a22fd": [["host"], " nie wrócił na zgodnej wersji ", ["app"], "."],
   "967e098b5f1cd486": "Dostępny",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Łączenie...",
@@ -3643,7 +3647,11 @@
   "95690dfe04bff138": ["Relay napotkał błąd wewnętrzny (", ["reason"], ")."],
   "451052f59781a678": "Relay przekroczył limit czasu przed zakończeniem żądania (HTTP 504). Spróbuj ponownie za kilka minut. Jeśli problem się powtarza, skopiuj identyfikator trace'a przy zgłaszaniu.",
   "cd1b7f7fe4209f60": ["Relay zwrócił nieoczekiwany HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Był offline przez jakiś czas, więc jego tunel T3 Connect został usunięty. Uruchom T3 Code na tym komputerze i zaktualizuj go do najnowszej wersji, aby połączyć ponownie.",
+  "a0c5abeed598a4a1": [
+    "Był offline przez jakiś czas, więc jego tunel T3 Connect został usunięty. Uruchom ",
+    ["app"],
+    " na tym komputerze i zaktualizuj go do najnowszej wersji, aby połączyć ponownie."
+  ],
   "2047a3b7ca77f365": "Nie udało się wczytać klucza dowodu DPoP relaya.",
   "9516251633488486": "Przekroczono limit czasu wymiany tokena dostępu DPoP relaya.",
   "1860144bdea16f13": "Przekroczono limit czasu wypisywania środowisk relaya.",
@@ -3741,8 +3749,8 @@
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
   "2682ac8c9cb59733": "Nie udało się wysłać. Dotknij, aby spróbować ponownie.",
   "e8e07f50232cd188": "0 bajtów",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -4038,12 +4046,24 @@
   "94e485621988ab44": ["Ścieżka: ", ["path"]],
   "ff56417bdb195448": ["Środowisko: ", ["environment"]],
   "d4c2ae84e841347e": ["To usuwa ", ["count"], " zgrupowanych wpisów projektów."],
-  "883dcb0264d65bf1": "Te wątki i wszystkie zarchiwizowane wątki zostają usunięte z T3 Code. Sesje dostawców są zachowane.",
-  "f8991a490732b907": "Wszystkie zarchiwizowane wątki zostają usunięte z T3 Code. Sesje dostawców są zachowane.",
+  "1c853be86d1e9335": [
+    "Te wątki i wszystkie zarchiwizowane wątki zostają usunięte z ",
+    ["app"],
+    ". Sesje dostawców są zachowane."
+  ],
+  "66defefc19b0d639": [
+    "Wszystkie zarchiwizowane wątki zostają usunięte z ",
+    ["app"],
+    ". Sesje dostawców są zachowane."
+  ],
   "bebcd316dae945d9": "To usuwa tylko wpisy projektów, a nie pliki na dysku.",
   "35dbd4fa0d95b57e": "Inne wpisy w tym zgrupowanym projekcie pozostają bez zmian.",
   "0e54bead1984a4c7": "Tej akcji nie można cofnąć.",
-  "fc2ffe5f298d89fa": "Ta sesja środowiska nie jest już ważna (invalid_credential). Odśwież stronę albo wyjdź i otwórz ponownie T3 Code.",
+  "edaa72448549949d": [
+    "Ta sesja środowiska nie jest już ważna (invalid_credential). Odśwież stronę albo wyjdź i otwórz ponownie ",
+    ["app"],
+    "."
+  ],
   "f35ed412353e4761": "Środowisko nie odpowiedziało na żądanie PR.",
   "fbd8f6c6e68baa18": "Środowisko zostało usunięte.",
   "d08ccb18ce9f350f": "Połączenie HTTP środowiska nie jest gotowe.",
@@ -4307,7 +4327,11 @@
   "86fd5e56fce46f08": "Skonfigurowany hook",
   "983f531acc51c3c2": "Dlaczego pojawiło się to pytanie?",
   "2f74dfe54d8347e3": "Pełny dostęp pomija zatwierdzenia, ale reguła pytania we własnych ustawieniach agenta pasuje do tej akcji, więc nadal pyta. Usuń lub zawęź tę regułę, aby zatrzymać te monity.",
-  "ec72bcb7a2beb08b": "Pełny dostęp pomija zatwierdzenia, ale agent nadal zatrzymuje się na kilka własnych sprawdzeń bezpieczeństwa, których żadne ustawienie nie może pominąć, np. usunięcie, którego ścieżki nie może zweryfikować. T3 Code nie może ich wyłączyć, więc sprawdź żądanie i zatwierdź je, jeśli tego oczekujesz.",
+  "2ba4a35b55198dfd": [
+    "Pełny dostęp pomija zatwierdzenia, ale agent nadal zatrzymuje się na kilka własnych sprawdzeń bezpieczeństwa, których żadne ustawienie nie może pominąć, np. usunięcie, którego ścieżki nie może zweryfikować. ",
+    ["app"],
+    " nie może ich wyłączyć, więc sprawdź żądanie i zatwierdź je, jeśli tego oczekujesz."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -4555,6 +4579,18 @@
         "many": ["Przeczytano ", ["count"], " plików"],
         "one": ["Przeczytano ", ["count"], " plik"],
         "other": ["Przeczytano ", ["count"], " plików"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano zmienić ", ["count"], " pliki"],
+        "many": ["Próbowano zmienić ", ["count"], " plików"],
+        "one": ["Próbowano zmienić ", ["count"], " plik"],
+        "other": ["Próbowano zmienić ", ["count"], " plików"]
       }
     ]
   ],
@@ -6268,15 +6304,21 @@
   "b6696b946a92478c": [["name"], " (konfiguracja, przy dokończeniu)"],
   "28876a1af0f91aaf": [["name"], " (konfiguracja)"],
   "88cabe9d3d76aa3c": [["name"], " (przy dokończeniu)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "Ten prompt ma więcej niż ",
     ["maxLength"],
-    " znaków, więc T3 Code go nie otworzyło."
+    " znaków, więc ",
+    ["app"],
+    " go nie otworzyło."
   ],
-  "6c259b0d84925fb1": "Ten prompt zawierał tylko ukryte znaki, więc może być złośliwy. T3 Code go nie otworzyło.",
-  "5ce2e1997e265e92": "Ten link wskazuje pull request, którego T3 Code nie może odczytać.",
+  "c344e331cdb7752b": [
+    "Ten prompt zawierał tylko ukryte znaki, więc może być złośliwy. ",
+    ["app"],
+    " go nie otworzyło."
+  ],
+  "93018ce06562aa10": ["Ten link wskazuje pull request, którego ", ["app"], " nie może odczytać."],
   "7e2a2a42f64ae9aa": "Ten link nie ma promptu.",
-  "a1c2c8fb58478ef7": "Ten link wskazuje repozytorium, którego T3 Code nie może odczytać.",
+  "0308169e82db484f": ["Ten link wskazuje repozytorium, którego ", ["app"], " nie może odczytać."],
   "9460f0d1b9e0461e": [
     "Po zatrzymaniu ",
     ["environment"],
@@ -6803,6 +6845,19 @@
   "571efb12978c1c17": ["Kontekst skompaktowany po ", ["age"], " bezczynności"],
   "c2c58c0234355f79": "Subagent",
   "812f4df4864ba0f4": "Polecenie",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Nie udało się zmienić ", ["count"], " plików"],
+        "many": ["Nie udało się zmienić ", ["count"], " plików"],
+        "one": ["Nie udało się zmienić ", ["count"], " pliku"],
+        "other": ["Nie udało się zmienić ", ["count"], " plików"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Nie udało się zmienić ", ["fileName"]],
   "2f7cc468e7ae06d8": ["Zmieniono ", ["fileName"]],
   "d4471bc42477dbff": "Przeszukano sieć",
   "9e804a6f336ca577": "Zażądano zatwierdzenia",
@@ -8325,11 +8380,6 @@
   "4999654db9f660b2": "Wróć do dokumentu",
   "5957c075ecbc3906": "Podgląd nie powiódł się",
   "c93f1b3dfbe58a92": "Za duży, aby przeglądać tutaj",
-  "c1d2d725cc63205d": [
-    "Przeglądanie działa do ",
-    ["size"],
-    ". Zapisz ZIP, aby otworzyć go w innej aplikacji."
-  ],
   "ea130b171ebcb8cd": "Pobieranie anulowane",
   "bde787813659d239": "ZIP nie został pobrany. Spróbuj ponownie, aby wyświetlić listę jego plików.",
   "b401dc3c2f7e61bb": "Nie udało się pobrać tego ZIP-a",
@@ -8349,6 +8399,11 @@
     " na tym połączeniu."
   ],
   "38c6c6f018794713": "Pobieranie ZIP-a, aby można było wyświetlić listę jego plików.",
+  "c1d2d725cc63205d": [
+    "Przeglądanie działa do ",
+    ["size"],
+    ". Zapisz ZIP, aby otworzyć go w innej aplikacji."
+  ],
   "d54c1e5dcbd19298": "Filtruj pliki w ZIP-ie",
   "1b3dad9b33723237": [
     [
@@ -12256,6 +12311,8 @@
   "3931dd33281646aa": "Uruchamianie zadania…",
   "1e4799a24780496c": "Kopiuj link do promptu",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
+  "a16d36f67e8098cc": ["Sprawdzanie odpowiedzi… ", ["duration"]],
+  "3662a4b2d063aae7": ["Pisanie kolejnego pytania… ", ["duration"]],
   "a2195e7a986c1341": "Oczekujące",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Kopiuj wiadomość",
@@ -14014,32 +14071,5 @@
   "729aee320c60dae6": "Ukryj wszystko",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Wywołania narzędzi na czacie",
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
-  "5c77c39ac18de9b7": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Próbowano zmienić ", ["count"], " pliki"],
-        "many": ["Próbowano zmienić ", ["count"], " plików"],
-        "one": ["Próbowano zmienić ", ["count"], " plik"],
-        "other": ["Próbowano zmienić ", ["count"], " plików"]
-      }
-    ]
-  ],
-  "fe951c4e4af589ec": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Nie udało się zmienić ", ["count"], " plików"],
-        "many": ["Nie udało się zmienić ", ["count"], " plików"],
-        "one": ["Nie udało się zmienić ", ["count"], " pliku"],
-        "other": ["Nie udało się zmienić ", ["count"], " plików"]
-      }
-    ]
-  ],
-  "634f59e0db44d6fa": ["Nie udało się zmienić ", ["fileName"]],
-  "a16d36f67e8098cc": ["Sprawdzanie odpowiedzi… ", ["duration"]],
-  "3662a4b2d063aae7": ["Pisanie kolejnego pytania… ", ["duration"]]
+  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
 }

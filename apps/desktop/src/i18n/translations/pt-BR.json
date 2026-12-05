@@ -46,9 +46,17 @@
     ["logDir"]
   ],
   "4f12f349194f1c68": "O backend do WSL continua indisponível",
-  "1f0546c43b56fda7": "O T3 Code vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
+  "9849139077027e9d": [
+    "O ",
+    ["app"],
+    " vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar."
+  ],
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
-  "c3833e8fb4e7d79b": "Usando o backend do Windows para que o T3 Code possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida.",
+  "d1b4b439c7bb4723": [
+    "Usando o backend do Windows para que o ",
+    ["app"],
+    " possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida."
+  ],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],

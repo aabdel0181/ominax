@@ -651,7 +651,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   for (const [agentVersion, expected] of [
-    ["1.4.5", "does not work with this T3 Code release"],
+    ["1.4.5", "does not work with this OminaX release"],
     // 1.5.0 offers Claude and GPT only to allowlisted editors such as Zed.
     ["1.5.0", "only serves allowlisted editors, not T3 Code"],
   ] as const) {
