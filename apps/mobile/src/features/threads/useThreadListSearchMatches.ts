@@ -73,6 +73,7 @@ export function useThreadListSearchMatches(input: {
       ? {}
       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(input.projectRefs) }),
     ...(environmentLabels === undefined ? {} : { environmentLabels }),
+    excludeSideChats: true,
   });
   const rankedKeys = useMemo(() => {
     if (search.matches.length === 0) return [];

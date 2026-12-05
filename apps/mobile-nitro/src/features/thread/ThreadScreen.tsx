@@ -937,6 +937,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       runlessWorkStartedAt !== null,
       feedCache,
       { toolCallVisibility, revealedMessageId: null },
+      false,
       m,
       locale,
     );

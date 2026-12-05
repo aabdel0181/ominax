@@ -1250,7 +1250,7 @@ function WebhookScheduleDetails(props: {
   const connection = useAtomValue(environmentSession.preparedConnectionValueAtom(environmentId));
   const httpBaseUrl = connection._tag === "Some" ? connection.value.httpBaseUrl : null;
   const webhook = task?.schedule.type === "webhook" ? task.webhook : undefined;
-  const resolved = webhook ? webhookAddress(webhook, httpBaseUrl, m) : null;
+  const resolved = webhook ? webhookAddress(webhook, httpBaseUrl, false, m) : null;
   const rotate = async (id: ScheduledTask["id"]) => {
     const choice = await showAlert(
       m(msg("Rotate URL?")),

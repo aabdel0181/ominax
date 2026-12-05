@@ -353,6 +353,7 @@ describe("HtmlRender", () => {
           html,
           title: "Script",
           height: 240,
+          localImages: false,
         });
         const text = yield* htmlRender
           .readPublishedText(reference.attachmentId)
@@ -373,6 +374,7 @@ describe("HtmlRender", () => {
         html: "<!doctype html><body><script>document.body.innerHTML = '<p>Rendered answer</p><svg><text>SVG label</text></svg>';</script></body>",
         title: "Script",
         height: 240,
+        localImages: false,
       });
       expect(yield* htmlRender.readPublishedText(reference.attachmentId)).toContain(
         "Rendered answer",
