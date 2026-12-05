@@ -3844,7 +3844,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ) {
         continue;
       }
-      // Done or Stop drops an unread steer; say so, as the adapter does for steers it still held.
+      // Finishing (Done or auto-finish) or Stop drops an unread steer; say so, as the adapter does.
       const done = thread.sideChat?.done != null;
       if (done || (yield* projectionStore.hasRunInterruptRequest(threadId, run.id))) {
         const now = yield* DateTime.now;
@@ -3881,7 +3881,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               type: "system_notice" as const,
               status: "completed" as const,
               title: "Steer delivery not confirmed",
-              message: `The agent did not confirm reading your steer before ${done ? "Done" : "Stop"}. It may not have been delivered. Resend it if needed: "${message.text}"`,
+              message: `The agent did not confirm reading your steer before ${done ? "the side chat finished" : "Stop"}. It may not have been delivered. Resend it if needed: "${message.text}"`,
               startedAt: now,
               completedAt: now,
               updatedAt: now,
