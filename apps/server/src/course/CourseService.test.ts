@@ -84,7 +84,7 @@ describe("CourseService", () => {
         assert.strictEqual(before.problemSets[0]?.text, "Problem");
         assert.strictEqual(
           before.problemSets[0]?.note,
-          "Units 2 (Integration) used by this set's worked examples come after the learner's position (unit 1). Before assigning a problem, name in one line which problems need a method from them, and teach that method first (briefly, from course_read) before the problem's card.",
+          "Units 2 (Integration) used by this set's worked examples come after the learner's position (unit 1). Before assigning a problem, name in one line which problems need a method from them, teach just that step briefly (from course_read), then assign that problem's card in this same turn; do not replace it with a practice card.",
         );
         const listed = yield* service.problems({ courseId: course.id });
         assert.strictEqual(listed.problemSets[0]?.note, before.problemSets[0]?.note);
