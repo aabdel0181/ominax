@@ -2749,8 +2749,10 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Ce client nécessite un serveur plus récent. Mettez à jour T3 Code sur ",
+  "b76fccc785b533a4": [
+    "Ce client nécessite un serveur plus récent. Mettez à jour ",
+    ["app"],
+    " sur ",
     ["host"],
     " pour vous connecter."
   ],
@@ -2911,7 +2913,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code sur ", ["host"], " était trop occupé pour répondre."],
+  "0638e2fdf195635e": [["app"], " sur ", ["host"], " était trop occupé pour répondre."],
   "8abbb805af80b2a5": "Les informations d’appairage ne sont pas valides.",
   "f0d1a3ad1f6a872f": [
     "Cette adresse mène à ",
@@ -2922,12 +2924,14 @@
   "78b74c9039fcde9a": "Seuls les environnements bearer enregistrés peuvent être modifiés.",
   "3aebd53b885b54da": "Les identifiants bearer enregistrés ne sont pas disponibles.",
   "91944040850cf263": "Le libellé de l’environnement ne peut pas être vide.",
-  "b621c5f18bf15dbe": [
-    "Mettez à jour T3 Code sur ",
+  "021aee2d03f02b60": [
+    "Mettez à jour ",
+    ["app"],
+    " sur ",
     ["host"],
     " manuellement ; il ne peut pas se mettre à jour seul."
   ],
-  "eb5348123c451d7e": [["host"], " n’est pas revenu sur une version compatible de T3 Code."],
+  "fb08f0bdd13a22fd": [["host"], " n’est pas revenu sur une version compatible de ", ["app"], "."],
   "967e098b5f1cd486": "Disponible",
   "7ca97056e5a14fad": "Hors ligne",
   "e5178e2feb17b236": "Connexion...",
@@ -3089,7 +3093,11 @@
   "95690dfe04bff138": ["Le relais a rencontré une erreur interne (", ["reason"], ")."],
   "451052f59781a678": "Le relais a expiré avant de terminer la requête (HTTP 504). Réessayez dans quelques minutes. Si l’échec persiste, copiez l’ID de trace lorsque vous le signalez.",
   "cd1b7f7fe4209f60": ["Le relais a renvoyé un HTTP ", ["status"], " inattendu."],
-  "9aaa21da01497d8d": "Hors ligne depuis un moment, son tunnel T3 Connect a donc été supprimé. Lancez T3 Code sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
+  "a0c5abeed598a4a1": [
+    "Hors ligne depuis un moment, son tunnel T3 Connect a donc été supprimé. Lancez ",
+    ["app"],
+    " sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter."
+  ],
   "2047a3b7ca77f365": "Impossible de charger la clé de preuve DPoP du relais.",
   "9516251633488486": "Délai dépassé pour l’échange du jeton d’accès DPoP du relais.",
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
@@ -3187,8 +3195,8 @@
   "e64a058cde21bcdc": "Mettez à jour le client et le serveur vers des versions compatibles.",
   "2682ac8c9cb59733": "Échec de l’envoi. Touchez pour réessayer.",
   "e8e07f50232cd188": "0 octet",
-  "afdd4f7405c2b82b": [["size"], " Mo"],
   "355422b3b11276a5": [["size"], " Ko"],
+  "afdd4f7405c2b82b": [["size"], " Mo"],
   "de748d475a22455f": [["count"], " Mo"],
   "6cb5e268412dbce5": [["count"], " Ko"],
   "8393d630bdc22274": [
@@ -3477,12 +3485,24 @@
   "94e485621988ab44": ["Chemin : ", ["path"]],
   "ff56417bdb195448": ["Environnement : ", ["environment"]],
   "d4c2ae84e841347e": ["Cela retire ", ["count"], " entrées de projet regroupées."],
-  "883dcb0264d65bf1": "Ces fils et tous les fils archivés sont supprimés de T3 Code. Les sessions du fournisseur sont conservées.",
-  "f8991a490732b907": "Tous les fils archivés sont supprimés de T3 Code. Les sessions du fournisseur sont conservées.",
+  "1c853be86d1e9335": [
+    "Ces fils et tous les fils archivés sont supprimés de ",
+    ["app"],
+    ". Les sessions du fournisseur sont conservées."
+  ],
+  "66defefc19b0d639": [
+    "Tous les fils archivés sont supprimés de ",
+    ["app"],
+    ". Les sessions du fournisseur sont conservées."
+  ],
   "bebcd316dae945d9": "Cela retire uniquement les entrées de projet, pas les fichiers sur le disque.",
   "35dbd4fa0d95b57e": "Les autres entrées de ce projet regroupé ne sont pas affectées.",
   "0e54bead1984a4c7": "Cette action est irréversible.",
-  "fc2ffe5f298d89fa": "Cette session d’environnement n’est plus valide (invalid_credential). Actualisez la page ou quittez et rouvrez T3 Code.",
+  "edaa72448549949d": [
+    "Cette session d’environnement n’est plus valide (invalid_credential). Actualisez la page ou quittez et rouvrez ",
+    ["app"],
+    "."
+  ],
   "f35ed412353e4761": "L’environnement n’a pas répondu à la requête de PR.",
   "fbd8f6c6e68baa18": "L’environnement a été supprimé.",
   "d08ccb18ce9f350f": "La connexion HTTP de l’environnement n’est pas prête.",
@@ -3722,7 +3742,11 @@
   "86fd5e56fce46f08": "Hook configuré",
   "983f531acc51c3c2": "Pourquoi cette question ?",
   "2f74dfe54d8347e3": "L’accès complet ignore les approbations, mais une règle « ask » dans les paramètres de l’agent correspond à cette action ; il demande donc quand même. Supprimez ou restreignez cette règle pour ne plus voir ces demandes.",
-  "ec72bcb7a2beb08b": "L’accès complet ignore les approbations, mais l’agent s’arrête quand même pour quelques contrôles de sécurité qui lui sont propres et qu’aucun paramètre ne peut ignorer, comme une suppression dont il ne peut pas vérifier le chemin. T3 Code ne peut pas les désactiver ; vérifiez donc la demande et approuvez-la si elle correspond à ce que vous attendez.",
+  "2ba4a35b55198dfd": [
+    "L’accès complet ignore les approbations, mais l’agent s’arrête quand même pour quelques contrôles de sécurité qui lui sont propres et qu’aucun paramètre ne peut ignorer, comme une suppression dont il ne peut pas vérifier le chemin. ",
+    ["app"],
+    " ne peut pas les désactiver ; vérifiez donc la demande et approuvez-la si elle correspond à ce que vous attendez."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -3962,6 +3986,16 @@
       {
         "one": [["count"], " fichier lu"],
         "other": [["count"], " fichiers lus"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de modification de ", ["count"], " fichier"],
+        "other": ["Tentative de modification de ", ["count"], " fichiers"]
       }
     ]
   ],
@@ -6196,6 +6230,17 @@
   "571efb12978c1c17": ["Contexte compacté après ", ["age"], " d’inactivité"],
   "c2c58c0234355f79": "Sous-agent",
   "812f4df4864ba0f4": "Commande",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Impossible de modifier ", ["count"], " fichier"],
+        "other": ["Impossible de modifier ", ["count"], " fichiers"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Impossible de modifier ", ["fileName"]],
   "2f7cc468e7ae06d8": [["fileName"], " modifié"],
   "d4471bc42477dbff": "Recherche web effectuée",
   "9e804a6f336ca577": "Approbation demandée",
@@ -7517,11 +7562,6 @@
   "4999654db9f660b2": "Retour au document",
   "5957c075ecbc3906": "Échec de l’aperçu",
   "c93f1b3dfbe58a92": "Trop volumineux pour être parcouru ici",
-  "c1d2d725cc63205d": [
-    "Le parcours fonctionne jusqu’à ",
-    ["size"],
-    ". Enregistrez le ZIP pour l’ouvrir dans une autre app."
-  ],
   "ea130b171ebcb8cd": "Téléchargement annulé",
   "bde787813659d239": "Le ZIP n’a pas été téléchargé. Réessayez pour lister ses fichiers.",
   "b401dc3c2f7e61bb": "Impossible de télécharger ce ZIP",
@@ -7541,6 +7581,11 @@
     " avec cette connexion."
   ],
   "38c6c6f018794713": "Téléchargement du ZIP pour lister ses fichiers.",
+  "c1d2d725cc63205d": [
+    "Le parcours fonctionne jusqu’à ",
+    ["size"],
+    ". Enregistrez le ZIP pour l’ouvrir dans une autre app."
+  ],
   "d54c1e5dcbd19298": "Filtrer les fichiers du ZIP",
   "1b3dad9b33723237": [
     [
@@ -11303,6 +11348,8 @@
   "3931dd33281646aa": "Démarrage de la tâche…",
   "1e4799a24780496c": "Copier le lien du prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " jetons"],
+  "a16d36f67e8098cc": ["Vérification de votre réponse… ", ["duration"]],
+  "3662a4b2d063aae7": ["Rédaction de votre prochaine question… ", ["duration"]],
   "a2195e7a986c1341": "En attente",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Copier le message",
@@ -13029,28 +13076,5 @@
   "729aee320c60dae6": "Tout masquer",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Appels d’outils dans la discussion",
-  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
-  "5c77c39ac18de9b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentative de modification de ", ["count"], " fichier"],
-        "other": ["Tentative de modification de ", ["count"], " fichiers"]
-      }
-    ]
-  ],
-  "fe951c4e4af589ec": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Impossible de modifier ", ["count"], " fichier"],
-        "other": ["Impossible de modifier ", ["count"], " fichiers"]
-      }
-    ]
-  ],
-  "634f59e0db44d6fa": ["Impossible de modifier ", ["fileName"]],
-  "a16d36f67e8098cc": ["Vérification de votre réponse… ", ["duration"]],
-  "3662a4b2d063aae7": ["Rédaction de votre prochaine question… ", ["duration"]]
+  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
 }

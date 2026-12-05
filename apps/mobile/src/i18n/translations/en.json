@@ -2704,8 +2704,10 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "This client requires a newer server. Update T3 Code on ",
+  "b76fccc785b533a4": [
+    "This client requires a newer server. Update ",
+    ["app"],
+    " on ",
     ["host"],
     " to connect."
   ],
@@ -2852,7 +2854,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code on ", ["host"], " was too busy to answer."],
+  "0638e2fdf195635e": [["app"], " on ", ["host"], " was too busy to answer."],
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
@@ -2863,8 +2865,8 @@
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
   "91944040850cf263": "Environment label cannot be empty.",
-  "b621c5f18bf15dbe": ["Update T3 Code on ", ["host"], " manually; it cannot update itself."],
-  "eb5348123c451d7e": [["host"], " did not come back on a compatible T3 Code version."],
+  "021aee2d03f02b60": ["Update ", ["app"], " on ", ["host"], " manually; it cannot update itself."],
+  "fb08f0bdd13a22fd": [["host"], " did not come back on a compatible ", ["app"], " version."],
   "967e098b5f1cd486": "Available",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Connecting...",
@@ -2990,7 +2992,11 @@
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Offline for a while, so its T3 Connect tunnel was removed. Start T3 Code on that computer and update it to the latest version to reconnect.",
+  "a0c5abeed598a4a1": [
+    "Offline for a while, so its T3 Connect tunnel was removed. Start ",
+    ["app"],
+    " on that computer and update it to the latest version to reconnect."
+  ],
   "2047a3b7ca77f365": "Could not load relay DPoP proof key.",
   "9516251633488486": "Relay DPoP access token exchange timed out.",
   "1860144bdea16f13": "Relay environment listing timed out.",
@@ -3085,8 +3091,8 @@
   "e64a058cde21bcdc": "Update the client and server to compatible versions.",
   "2682ac8c9cb59733": "Upload failed. Tap to retry.",
   "e8e07f50232cd188": "0 bytes",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -3363,12 +3369,24 @@
   "94e485621988ab44": ["Path: ", ["path"]],
   "ff56417bdb195448": ["Environment: ", ["environment"]],
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
-  "883dcb0264d65bf1": "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
-  "f8991a490732b907": "Any archived threads are deleted from T3 Code. Provider sessions are kept.",
+  "1c853be86d1e9335": [
+    "Those threads and any archived threads are deleted from ",
+    ["app"],
+    ". Provider sessions are kept."
+  ],
+  "66defefc19b0d639": [
+    "Any archived threads are deleted from ",
+    ["app"],
+    ". Provider sessions are kept."
+  ],
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
-  "fc2ffe5f298d89fa": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T3 Code.",
+  "edaa72448549949d": [
+    "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen ",
+    ["app"],
+    "."
+  ],
   "f35ed412353e4761": "The environment did not respond to the PR request.",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
@@ -3608,7 +3626,11 @@
   "86fd5e56fce46f08": "Configured hook",
   "983f531acc51c3c2": "Why am I being asked this?",
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-  "ec72bcb7a2beb08b": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.",
+  "2ba4a35b55198dfd": [
+    "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. ",
+    ["app"],
+    " can't turn these off, so check the request and approve it if it's what you expect."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -3830,6 +3852,16 @@
       {
         "one": ["Read ", ["count"], " file"],
         "other": ["Read ", ["count"], " files"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to change ", ["count"], " file"],
+        "other": ["Tried to change ", ["count"], " files"]
       }
     ]
   ],
@@ -6031,6 +6063,17 @@
   "571efb12978c1c17": ["Context compacted after ", ["age"], " idle"],
   "c2c58c0234355f79": "Subagent",
   "812f4df4864ba0f4": "Command",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Couldn't change ", ["count"], " file"],
+        "other": ["Couldn't change ", ["count"], " files"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Couldn't change ", ["fileName"]],
   "2f7cc468e7ae06d8": ["Changed ", ["fileName"]],
   "d4471bc42477dbff": "Searched the web",
   "9e804a6f336ca577": "Approval requested",
@@ -7319,11 +7362,6 @@
   "4999654db9f660b2": "Back to document",
   "5957c075ecbc3906": "Preview failed",
   "c93f1b3dfbe58a92": "Too large to browse here",
-  "c1d2d725cc63205d": [
-    "Browsing works up to ",
-    ["size"],
-    ". Save the ZIP to open it in another app."
-  ],
   "ea130b171ebcb8cd": "Download cancelled",
   "bde787813659d239": "The ZIP wasn't downloaded. Try again to list its files.",
   "b401dc3c2f7e61bb": "Couldn't download this ZIP",
@@ -7343,6 +7381,11 @@
     " on this connection."
   ],
   "38c6c6f018794713": "Downloading the ZIP so its files can be listed.",
+  "c1d2d725cc63205d": [
+    "Browsing works up to ",
+    ["size"],
+    ". Save the ZIP to open it in another app."
+  ],
   "d54c1e5dcbd19298": "Filter files in ZIP",
   "1b3dad9b33723237": [
     [
@@ -11058,6 +11101,8 @@
   "3931dd33281646aa": "Starting the task…",
   "1e4799a24780496c": "Copy prompt link",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
+  "a16d36f67e8098cc": ["Checking your answer… ", ["duration"]],
+  "3662a4b2d063aae7": ["Writing your next question… ", ["duration"]],
   "a2195e7a986c1341": "Pending",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Copy message",
@@ -12768,28 +12813,5 @@
   "729aee320c60dae6": "Hide all",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool calls in chat",
-  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
-  "5c77c39ac18de9b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to change ", ["count"], " file"],
-        "other": ["Tried to change ", ["count"], " files"]
-      }
-    ]
-  ],
-  "fe951c4e4af589ec": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Couldn't change ", ["count"], " file"],
-        "other": ["Couldn't change ", ["count"], " files"]
-      }
-    ]
-  ],
-  "634f59e0db44d6fa": ["Couldn't change ", ["fileName"]],
-  "a16d36f67e8098cc": ["Checking your answer… ", ["duration"]],
-  "3662a4b2d063aae7": ["Writing your next question… ", ["duration"]]
+  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show."
 }

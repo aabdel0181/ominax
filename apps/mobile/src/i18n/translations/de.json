@@ -2755,8 +2755,10 @@
     ["host"],
     " zu verbinden."
   ],
-  "c74f5d4944999841": [
-    "Dieser Client benötigt einen neueren Server. Aktualisiere T3 Code auf ",
+  "b76fccc785b533a4": [
+    "Dieser Client benötigt einen neueren Server. Aktualisiere ",
+    ["app"],
+    " auf ",
     ["host"],
     ", um dich zu verbinden."
   ],
@@ -2923,7 +2925,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code auf ", ["host"], " war zu beschäftigt, um zu antworten."],
+  "0638e2fdf195635e": [["app"], " auf ", ["host"], " war zu beschäftigt, um zu antworten."],
   "8abbb805af80b2a5": "Die Kopplungsdaten sind ungültig.",
   "f0d1a3ad1f6a872f": [
     "Diese Adresse führt zu ",
@@ -2934,14 +2936,18 @@
   "78b74c9039fcde9a": "Nur gespeicherte Bearer-Umgebungen können bearbeitet werden.",
   "3aebd53b885b54da": "Die gespeicherten Bearer-Zugangsdaten sind nicht verfügbar.",
   "91944040850cf263": "Die Bezeichnung der Umgebung darf nicht leer sein.",
-  "b621c5f18bf15dbe": [
-    "Aktualisiere T3 Code auf ",
+  "021aee2d03f02b60": [
+    "Aktualisiere ",
+    ["app"],
+    " auf ",
     ["host"],
     " manuell; es kann sich nicht selbst aktualisieren."
   ],
-  "eb5348123c451d7e": [
+  "fb08f0bdd13a22fd": [
     ["host"],
-    " ist nicht mit einer kompatiblen T3-Code-Version zurückgekommen."
+    " ist nicht mit einer kompatiblen ",
+    ["app"],
+    "-Version zurückgekommen."
   ],
   "967e098b5f1cd486": "Verfügbar",
   "7ca97056e5a14fad": "Offline",
@@ -3100,7 +3106,11 @@
   "95690dfe04bff138": ["Im Relay ist ein interner Fehler aufgetreten (", ["reason"], ")."],
   "451052f59781a678": "Zeitüberschreitung des Relays vor Abschluss der Anfrage (HTTP 504). Versuche es in ein paar Minuten erneut. Wenn es weiter fehlschlägt, kopiere beim Melden die Trace-ID.",
   "cd1b7f7fe4209f60": ["Das Relay hat unerwartet HTTP ", ["status"], " zurückgegeben."],
-  "9aaa21da01497d8d": "Eine Weile offline, daher wurde der T3-Connect-Tunnel entfernt. Starte T3 Code auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen.",
+  "a0c5abeed598a4a1": [
+    "Eine Weile offline, daher wurde der T3-Connect-Tunnel entfernt. Starte ",
+    ["app"],
+    " auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen."
+  ],
   "2047a3b7ca77f365": "Der DPoP-Nachweisschlüssel des Relays konnte nicht geladen werden.",
   "9516251633488486": "Zeitüberschreitung beim Austausch des DPoP-Zugriffstokens des Relays.",
   "1860144bdea16f13": "Zeitüberschreitung beim Auflisten der Relay-Umgebungen.",
@@ -3198,8 +3208,8 @@
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
   "2682ac8c9cb59733": "Upload fehlgeschlagen. Zum Wiederholen tippen.",
   "e8e07f50232cd188": "0 Byte",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -3495,12 +3505,24 @@
   "94e485621988ab44": ["Pfad: ", ["path"]],
   "ff56417bdb195448": ["Umgebung: ", ["environment"]],
   "d4c2ae84e841347e": ["Dadurch werden ", ["count"], " gruppierte Projekteinträge entfernt."],
-  "883dcb0264d65bf1": "Diese Threads und alle archivierten Threads werden aus T3 Code gelöscht. Anbietersitzungen bleiben erhalten.",
-  "f8991a490732b907": "Alle archivierten Threads werden aus T3 Code gelöscht. Anbietersitzungen bleiben erhalten.",
+  "1c853be86d1e9335": [
+    "Diese Threads und alle archivierten Threads werden aus ",
+    ["app"],
+    " gelöscht. Anbietersitzungen bleiben erhalten."
+  ],
+  "66defefc19b0d639": [
+    "Alle archivierten Threads werden aus ",
+    ["app"],
+    " gelöscht. Anbietersitzungen bleiben erhalten."
+  ],
   "bebcd316dae945d9": "Dadurch werden nur die Projekteinträge entfernt, nicht die Dateien auf der Festplatte.",
   "35dbd4fa0d95b57e": "Andere Einträge in diesem gruppierten Projekt sind nicht betroffen.",
   "0e54bead1984a4c7": "Diese Aktion kann nicht rückgängig gemacht werden.",
-  "fc2ffe5f298d89fa": "Diese Umgebungssitzung ist nicht mehr gültig (invalid_credential). Lade die Seite neu oder beende T3 Code und öffne es erneut.",
+  "edaa72448549949d": [
+    "Diese Umgebungssitzung ist nicht mehr gültig (invalid_credential). Lade die Seite neu oder beende ",
+    ["app"],
+    " und öffne es erneut."
+  ],
   "f35ed412353e4761": "Die Umgebung hat nicht auf die PR-Anfrage geantwortet.",
   "fbd8f6c6e68baa18": "Die Umgebung wurde entfernt.",
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
@@ -3740,7 +3762,11 @@
   "86fd5e56fce46f08": "Konfigurierter Hook",
   "983f531acc51c3c2": "Warum werde ich das gefragt?",
   "2f74dfe54d8347e3": "Vollzugriff überspringt Genehmigungen, aber eine Nachfrageregel in den Einstellungen des Agenten trifft auf diese Aktion zu, daher fragt er trotzdem. Entferne diese Regel oder schränke sie ein, um diese Nachfragen zu beenden.",
-  "ec72bcb7a2beb08b": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. T3 Code kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
+  "2ba4a35b55198dfd": [
+    "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. ",
+    ["app"],
+    " kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -3976,6 +4002,16 @@
       {
         "one": [["count"], " Datei gelesen"],
         "other": [["count"], " Dateien gelesen"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Änderung von ", ["count"], " Datei versucht"],
+        "other": ["Änderung von ", ["count"], " Dateien versucht"]
       }
     ]
   ],
@@ -6224,6 +6260,17 @@
   "571efb12978c1c17": ["Kontext nach ", ["age"], " Inaktivität komprimiert"],
   "c2c58c0234355f79": "Subagent",
   "812f4df4864ba0f4": "Befehl",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Konnte ", ["count"], " Datei nicht ändern"],
+        "other": ["Konnte ", ["count"], " Dateien nicht ändern"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Konnte ", ["fileName"], " nicht ändern"],
   "2f7cc468e7ae06d8": [["fileName"], " geändert"],
   "d4471bc42477dbff": "Im Web gesucht",
   "9e804a6f336ca577": "Genehmigung angefordert",
@@ -7543,11 +7590,6 @@
   "4999654db9f660b2": "Zurück zum Dokument",
   "5957c075ecbc3906": "Vorschau fehlgeschlagen",
   "c93f1b3dfbe58a92": "Zu groß zum Durchsuchen",
-  "c1d2d725cc63205d": [
-    "Durchsuchen funktioniert bis ",
-    ["size"],
-    ". Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen."
-  ],
   "ea130b171ebcb8cd": "Download abgebrochen",
   "bde787813659d239": "Die ZIP-Datei wurde nicht heruntergeladen. Versuch es erneut, um ihre Dateien aufzulisten.",
   "b401dc3c2f7e61bb": "Diese ZIP-Datei konnte nicht heruntergeladen werden",
@@ -7570,6 +7612,11 @@
     " bei dieser Verbindung."
   ],
   "38c6c6f018794713": "Die ZIP-Datei wird heruntergeladen, damit ihre Dateien aufgelistet werden können.",
+  "c1d2d725cc63205d": [
+    "Durchsuchen funktioniert bis ",
+    ["size"],
+    ". Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen."
+  ],
   "d54c1e5dcbd19298": "Dateien in der ZIP-Datei filtern",
   "1b3dad9b33723237": [
     [
@@ -11302,6 +11349,8 @@
   "3931dd33281646aa": "Aufgabe wird gestartet…",
   "1e4799a24780496c": "Prompt-Link kopieren",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " Tokens"],
+  "a16d36f67e8098cc": ["Deine Antwort wird geprüft… ", ["duration"]],
+  "3662a4b2d063aae7": ["Deine nächste Frage wird geschrieben… ", ["duration"]],
   "a2195e7a986c1341": "Ausstehend",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Nachricht kopieren",
@@ -13027,28 +13076,5 @@
   "729aee320c60dae6": "Alle ausblenden",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool-Aufrufe im Chat",
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
-  "5c77c39ac18de9b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Änderung von ", ["count"], " Datei versucht"],
-        "other": ["Änderung von ", ["count"], " Dateien versucht"]
-      }
-    ]
-  ],
-  "fe951c4e4af589ec": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Konnte ", ["count"], " Datei nicht ändern"],
-        "other": ["Konnte ", ["count"], " Dateien nicht ändern"]
-      }
-    ]
-  ],
-  "634f59e0db44d6fa": ["Konnte ", ["fileName"], " nicht ändern"],
-  "a16d36f67e8098cc": ["Deine Antwort wird geprüft… ", ["duration"]],
-  "3662a4b2d063aae7": ["Deine nächste Frage wird geschrieben… ", ["duration"]]
+  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
 }

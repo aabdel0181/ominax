@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import type { ServerEventLoopStall } from "@t3tools/contracts";
 import { mFallback, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -33,6 +34,8 @@ export function hostFreezeNotice(
               },
             )}).`,
           )
-        : resolve(msg`T3 Code on ${{ host: hostLabel }} was too busy to answer.`),
+        : resolve(
+            msg`${{ app: T3_LEARN_PRODUCT_NAME }} on ${{ host: hostLabel }} was too busy to answer.`,
+          ),
   };
 }

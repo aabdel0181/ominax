@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { msg } from "gt-i18n";
 import { MarkedText, translatableMessage } from "../errors/translatable.ts";
 import {
@@ -116,7 +117,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg`Update T3 Code on ${{ host: descriptor.label }} manually; it cannot update itself.`,
+          msg`Update ${{ app: T3_LEARN_PRODUCT_NAME }} on ${{ host: descriptor.label }} manually; it cannot update itself.`,
         ),
       });
     }
@@ -239,7 +240,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg`${{ host: descriptor.label }} did not come back on a compatible T3 Code version.`,
+          msg`${{ host: descriptor.label }} did not come back on a compatible ${{ app: T3_LEARN_PRODUCT_NAME }} version.`,
         ),
       });
     }

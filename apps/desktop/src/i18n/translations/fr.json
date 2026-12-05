@@ -50,9 +50,16 @@
     ["logDir"]
   ],
   "4f12f349194f1c68": "Le backend WSL est toujours indisponible",
-  "1f0546c43b56fda7": "T3 Code utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
+  "9849139077027e9d": [
+    ["app"],
+    " utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app."
+  ],
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
-  "c3833e8fb4e7d79b": "Retour au backend Windows pour que T3 Code puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
+  "d1b4b439c7bb4723": [
+    "Retour au backend Windows pour que ",
+    ["app"],
+    " puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée."
+  ],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],

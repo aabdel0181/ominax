@@ -2740,8 +2740,10 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Este cliente necesita un servidor más reciente. Actualiza T3 Code en ",
+  "b76fccc785b533a4": [
+    "Este cliente necesita un servidor más reciente. Actualiza ",
+    ["app"],
+    " en ",
     ["host"],
     " para conectarte."
   ],
@@ -2894,7 +2896,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code en ", ["host"], " estaba demasiado ocupado para responder."],
+  "0638e2fdf195635e": [["app"], " en ", ["host"], " estaba demasiado ocupado para responder."],
   "8abbb805af80b2a5": "Los datos de emparejamiento no son válidos.",
   "f0d1a3ad1f6a872f": [
     "Esa dirección lleva a ",
@@ -2905,12 +2907,14 @@
   "78b74c9039fcde9a": "Solo se pueden editar los entornos bearer guardados.",
   "3aebd53b885b54da": "La credencial bearer guardada no está disponible.",
   "91944040850cf263": "La etiqueta del entorno no puede estar vacía.",
-  "b621c5f18bf15dbe": [
-    "Actualiza T3 Code en ",
+  "021aee2d03f02b60": [
+    "Actualiza ",
+    ["app"],
+    " en ",
     ["host"],
     " manualmente; no puede actualizarse solo."
   ],
-  "eb5348123c451d7e": [["host"], " no volvió con una versión compatible de T3 Code."],
+  "fb08f0bdd13a22fd": [["host"], " no volvió con una versión compatible de ", ["app"], "."],
   "967e098b5f1cd486": "Disponible",
   "7ca97056e5a14fad": "Sin conexión",
   "e5178e2feb17b236": "Conectando...",
@@ -3056,7 +3060,11 @@
   "95690dfe04bff138": ["El relay encontró un error interno (", ["reason"], ")."],
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "cd1b7f7fe4209f60": ["El relay devolvió un HTTP ", ["status"], " inesperado."],
-  "9aaa21da01497d8d": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de T3 Connect. Inicia T3 Code en ese equipo y actualízalo a la última versión para volver a conectar.",
+  "a0c5abeed598a4a1": [
+    "Estuvo sin conexión un tiempo, así que se eliminó su túnel de T3 Connect. Inicia ",
+    ["app"],
+    " en ese equipo y actualízalo a la última versión para volver a conectar."
+  ],
   "2047a3b7ca77f365": "No se pudo cargar la clave de prueba DPoP del relay.",
   "9516251633488486": "Se agotó el tiempo del intercambio del token de acceso DPoP del relay.",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
@@ -3154,8 +3162,8 @@
   "e64a058cde21bcdc": "Actualiza el cliente y el servidor a versiones compatibles.",
   "2682ac8c9cb59733": "Error al subir. Toca para reintentar.",
   "e8e07f50232cd188": "0 bytes",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " KB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " KB"],
   "8393d630bdc22274": [
@@ -3444,12 +3452,24 @@
   "94e485621988ab44": ["Ruta: ", ["path"]],
   "ff56417bdb195448": ["Entorno: ", ["environment"]],
   "d4c2ae84e841347e": ["Esto quita ", ["count"], " entradas de proyecto agrupadas."],
-  "883dcb0264d65bf1": "Esos hilos y los hilos archivados se eliminan de T3 Code. Las sesiones del proveedor se conservan.",
-  "f8991a490732b907": "Los hilos archivados se eliminan de T3 Code. Las sesiones del proveedor se conservan.",
+  "1c853be86d1e9335": [
+    "Esos hilos y los hilos archivados se eliminan de ",
+    ["app"],
+    ". Las sesiones del proveedor se conservan."
+  ],
+  "66defefc19b0d639": [
+    "Los hilos archivados se eliminan de ",
+    ["app"],
+    ". Las sesiones del proveedor se conservan."
+  ],
   "bebcd316dae945d9": "Esto solo quita las entradas del proyecto, no los archivos del disco.",
   "35dbd4fa0d95b57e": "Las demás entradas de este proyecto agrupado no se ven afectadas.",
   "0e54bead1984a4c7": "Esta acción no se puede deshacer.",
-  "fc2ffe5f298d89fa": "Esta sesión del entorno ya no es válida (invalid_credential). Actualiza la página o cierra y vuelve a abrir T3 Code.",
+  "edaa72448549949d": [
+    "Esta sesión del entorno ya no es válida (invalid_credential). Actualiza la página o cierra y vuelve a abrir ",
+    ["app"],
+    "."
+  ],
   "f35ed412353e4761": "El entorno no respondió a la solicitud de la PR.",
   "fbd8f6c6e68baa18": "Se eliminó el entorno.",
   "d08ccb18ce9f350f": "La conexión HTTP del entorno no está lista.",
@@ -3689,7 +3709,11 @@
   "86fd5e56fce46f08": "Hook configurado",
   "983f531acc51c3c2": "¿Por qué se me pregunta esto?",
   "2f74dfe54d8347e3": "El acceso completo omite las aprobaciones, pero una regla de preguntar en los ajustes del propio agente coincide con esta acción, así que sigue preguntando. Quita o restringe esa regla para dejar de ver estas solicitudes.",
-  "ec72bcb7a2beb08b": "El acceso completo omite las aprobaciones, pero el agente sigue deteniéndose en algunas comprobaciones de seguridad propias que ningún ajuste puede omitir, como una eliminación cuya ruta no puede verificar. T3 Code no puede desactivarlas, así que revisa la solicitud y apruébala si es lo que esperas.",
+  "2ba4a35b55198dfd": [
+    "El acceso completo omite las aprobaciones, pero el agente sigue deteniéndose en algunas comprobaciones de seguridad propias que ningún ajuste puede omitir, como una eliminación cuya ruta no puede verificar. ",
+    ["app"],
+    " no puede desactivarlas, así que revisa la solicitud y apruébala si es lo que esperas."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -3929,6 +3953,16 @@
       {
         "one": ["Se leyó ", ["count"], " archivo"],
         "other": ["Se leyeron ", ["count"], " archivos"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se intentó cambiar ", ["count"], " archivo"],
+        "other": ["Se intentó cambiar ", ["count"], " archivos"]
       }
     ]
   ],
@@ -6157,6 +6191,17 @@
   "571efb12978c1c17": ["Contexto compactado tras ", ["age"], " de inactividad"],
   "c2c58c0234355f79": "Subagente",
   "812f4df4864ba0f4": "Comando",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["No se pudo cambiar ", ["count"], " archivo"],
+        "other": ["No se pudo cambiar ", ["count"], " archivos"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["No se pudo cambiar ", ["fileName"]],
   "2f7cc468e7ae06d8": ["Se cambió ", ["fileName"]],
   "d4471bc42477dbff": "Se buscó en la web",
   "9e804a6f336ca577": "Aprobación solicitada",
@@ -7472,11 +7517,6 @@
   "4999654db9f660b2": "Volver al documento",
   "5957c075ecbc3906": "Falló la vista previa",
   "c93f1b3dfbe58a92": "Demasiado grande para explorarlo aquí",
-  "c1d2d725cc63205d": [
-    "Se puede explorar hasta ",
-    ["size"],
-    ". Guarda el ZIP para abrirlo en otra app."
-  ],
   "ea130b171ebcb8cd": "Descarga cancelada",
   "bde787813659d239": "No se descargó el ZIP. Inténtalo de nuevo para listar sus archivos.",
   "b401dc3c2f7e61bb": "No se pudo descargar este ZIP",
@@ -7496,6 +7536,11 @@
     " con esta conexión."
   ],
   "38c6c6f018794713": "Descargando el ZIP para listar sus archivos.",
+  "c1d2d725cc63205d": [
+    "Se puede explorar hasta ",
+    ["size"],
+    ". Guarda el ZIP para abrirlo en otra app."
+  ],
   "d54c1e5dcbd19298": "Filtrar archivos del ZIP",
   "1b3dad9b33723237": [
     [
@@ -11249,6 +11294,8 @@
   "3931dd33281646aa": "Iniciando la tarea…",
   "1e4799a24780496c": "Copiar enlace del prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
+  "a16d36f67e8098cc": ["Comprobando tu respuesta… ", ["duration"]],
+  "3662a4b2d063aae7": ["Escribiendo tu siguiente pregunta… ", ["duration"]],
   "a2195e7a986c1341": "Pendiente",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Copiar mensaje",
@@ -12976,28 +13023,5 @@
   "729aee320c60dae6": "Ocultar todo",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Llamadas a herramientas en el chat",
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
-  "5c77c39ac18de9b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se intentó cambiar ", ["count"], " archivo"],
-        "other": ["Se intentó cambiar ", ["count"], " archivos"]
-      }
-    ]
-  ],
-  "fe951c4e4af589ec": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["No se pudo cambiar ", ["count"], " archivo"],
-        "other": ["No se pudo cambiar ", ["count"], " archivos"]
-      }
-    ]
-  ],
-  "634f59e0db44d6fa": ["No se pudo cambiar ", ["fileName"]],
-  "a16d36f67e8098cc": ["Comprobando tu respuesta… ", ["duration"]],
-  "3662a4b2d063aae7": ["Escribiendo tu siguiente pregunta… ", ["duration"]]
+  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
 }

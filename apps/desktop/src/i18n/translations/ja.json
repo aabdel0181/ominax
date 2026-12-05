@@ -48,9 +48,15 @@
     ["logDir"]
   ],
   "4f12f349194f1c68": "WSL バックエンドはまだ利用できません",
-  "1f0546c43b56fda7": "今回の起動では Windows バックエンドを使用し、次回アプリの起動時に WSL を再試行します。",
+  "9849139077027e9d": [
+    ["app"],
+    " will use the Windows backend for this launch and retry WSL the next time the app starts."
+  ],
   "1d2cdba7f33a334f": "WSL バックエンドを起動できませんでした",
-  "c3833e8fb4e7d79b": "T3 Code を開けるように Windows バックエンドに切り替えます。WSL ディストリビューションを修正したら、設定 > 共有とアクセスで WSL バックエンドを再度有効にしてください。",
+  "d1b4b439c7bb4723": [
+    ["app"],
+    " を開けるように Windows バックエンドに切り替えます。WSL ディストリビューションを修正したら、設定 > 共有とアクセスで WSL バックエンドを再度有効にしてください。"
+  ],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],

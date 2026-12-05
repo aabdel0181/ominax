@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -175,7 +176,7 @@ export const triageCommand = Command.make("triage", {
   model: modelFlag,
 }).pipe(
   Command.withDescription(
-    "Investigate a T3 Code problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
+    `Investigate a ${T3_LEARN_PRODUCT_NAME} problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.`,
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
