@@ -510,7 +510,7 @@ describe("side chat Done", () => {
             (item) =>
               item.type === "system_notice" &&
               item.title === "Steer delivery not confirmed" &&
-              item.message.includes("before Done"),
+              item.message.includes("before the side chat finished"),
           ),
         );
       }).pipe(Effect.provide(harness.layer));
