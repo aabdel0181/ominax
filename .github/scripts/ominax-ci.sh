@@ -140,6 +140,8 @@ s/^      - name: Require transfer measurements$/&\
           name: thread-transfer-results\
           path: ${{ runner.temp }}/thread-transfer
 }
+# The resumable release publish of the fork has its own node test (REL-107).
+s#^(        run: node --test \.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -212,6 +214,8 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Electron fetch retry not applied"
 [[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 2 ]] ||
   fail "upload retries not applied"
+[[ $(count 'workflow-credentials.test.cjs .github/scripts/ominax-publish-release.test.cjs$') -eq 1 ]] ||
+  fail "publish test not added to the script tests"
 [[ $(count '^            /.github/actions/retry-upload-artifact/$') -eq 1 ]] ||
   fail "retry action missing from the changes checkout"
 [[ $(count '^        id: transfer$') -eq 1 && $(count '^      - name: Retry requiring transfer measurements$') -eq 1 ]] ||
