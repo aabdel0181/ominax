@@ -3920,6 +3920,7 @@ export default function ChatView(props: ChatViewProps) {
                     serverProjection?.thread.lesson !== undefined ||
                     activeThreadShell?.source.sideChat !== undefined
                   }
+                  lessonThread={isLessonThread && serverProjection?.thread.lesson !== undefined}
                   pendingApprovals={pendingApprovals}
                   heldApprovalRequestIds={heldApprovalRequestIds}
                   respondingRequestIds={respondingRequestIds}

@@ -11171,6 +11171,8 @@
   ],
   "91aadfc843c600de": "Google-Konto bestätigen",
   "a2aaca7ff8310186": "Chat öffnen",
+  "3662a4b2d063aae7": ["Deine nächste Frage wird geschrieben… ", ["duration"]],
+  "a16d36f67e8098cc": ["Deine Antwort wird geprüft… ", ["duration"]],
   "3a02a2fef4bc8115": "Aktivität",
   "2e3883e61e916493": "Bild",
   "ba2e438fdf4bed98": "Tool-Aufrufe",

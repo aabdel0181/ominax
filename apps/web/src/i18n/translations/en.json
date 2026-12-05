@@ -10860,6 +10860,8 @@
   ],
   "91aadfc843c600de": "Verify Google account",
   "a2aaca7ff8310186": "Open chat",
+  "3662a4b2d063aae7": ["Writing your next question… ", ["duration"]],
+  "a16d36f67e8098cc": ["Checking your answer… ", ["duration"]],
   "3a02a2fef4bc8115": "Activity",
   "2e3883e61e916493": "image",
   "ba2e438fdf4bed98": "Tool calls",

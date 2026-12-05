@@ -12996,5 +12996,7 @@
       }
     ]
   ],
-  "634f59e0db44d6fa": ["Não foi possível alterar ", ["fileName"]]
+  "634f59e0db44d6fa": ["Não foi possível alterar ", ["fileName"]],
+  "a16d36f67e8098cc": ["Verificando sua resposta… ", ["duration"]],
+  "3662a4b2d063aae7": ["Escrevendo sua próxima pergunta… ", ["duration"]]
 }

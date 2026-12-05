@@ -42,6 +42,7 @@ import {
   timelineRowHistoryEndOrdinal,
   workEntryDisplayLabel,
   workEntryReadOutput,
+  isLessonCardAnswerRun,
 } from "./MessagesTimeline.logic";
 import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 
@@ -6152,4 +6153,32 @@ it("updates cached rows whose spacing or setup handoff changed without new conte
     cached,
   );
   expect(next.result).toEqual([{ ...setup, embedded: true }, settledWorking]);
+});
+
+describe("isLessonCardAnswerRun", () => {
+  const answer = {
+    kind: "message",
+    message: { role: "user", runId: "run-2", text: "Because it slows.\n\n(card card-1)" },
+  } as unknown as TimelineEntry;
+  const question = {
+    kind: "message",
+    message: { role: "user", runId: "run-3", text: "What is drag?" },
+  } as unknown as TimelineEntry;
+  const run = (runId: string, completedAt: string | null) =>
+    ({
+      runId,
+      status: completedAt === null ? "running" : "completed",
+      startedAt: "2026-12-04T10:00:00Z",
+      completedAt,
+      turnEnded: completedAt !== null,
+    }) as never;
+
+  it("labels only a live lesson run started by a card answer", () => {
+    expect(isLessonCardAnswerRun([answer], run("run-2", null), null, true)).toBe(true);
+    expect(isLessonCardAnswerRun([answer], run("run-2", "2026-12-04T10:01:00Z"), null, true)).toBe(
+      false,
+    );
+    expect(isLessonCardAnswerRun([answer, question], run("run-3", null), null, true)).toBe(false);
+    expect(isLessonCardAnswerRun([answer], run("run-2", null), null, false)).toBe(false);
+  });
 });
