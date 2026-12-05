@@ -238,6 +238,17 @@ jobs:
             ~/.cache/electron-builder/7zip@*/7zip-linux-*.tar.gz
           key: electron-builder-linux-tools-${{ inputs.arch }}-${{ hashFiles('node_modules/.pnpm/app-builder-lib@*/node_modules/app-builder-lib/out/toolsets/linux.js', 'node_modules/.pnpm/app-builder-lib@*/node_modules/app-builder-lib/out/toolsets/7zip.js') }}
 
+      # Windows builds fetch NSIS, its resources and the same 7-Zip from GitHub
+      # releases the same way; a DNS blip there failed a release (REL-103).
+      - name: Cache Windows packaging tool archives
+        if: inputs.platform == 'win'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/electron-builder/nsis-*/nsis-*.7z
+            ~/.cache/electron-builder/7zip@*/7zip-linux-*.tar.gz
+          key: electron-builder-win-tools-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/app-builder-lib@*/node_modules/app-builder-lib/out/toolsets/windows.js', 'node_modules/.pnpm/app-builder-lib@*/node_modules/app-builder-lib/out/toolsets/7zip.js') }}
+
       - name: Ensure Rosetta for macOS x64 bytecode generation
         if: inputs.platform == 'mac' && inputs.arch == 'x64'
         shell: bash
@@ -255,7 +266,7 @@ jobs:
 
       - name: Download relay client tracing config
         if: inputs.relay_client_tracing
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: ./.github/actions/retry-download-artifact
         with:
           name: relay-client-tracing-config
           path: ${{ runner.temp }}/relay-client-tracing
@@ -276,7 +287,7 @@ jobs:
       # ancestor of its paths), so extracting into `apps` restores
       # apps/server/dist and apps/desktop/dist-electron at their build paths.
       - name: Download JS bundle
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: ./.github/actions/retry-download-artifact
         with:
           name: js-bundle
           path: apps
@@ -502,7 +513,7 @@ jobs:
       # macOS uploads its archive after "Await CLI notarization" instead.
       - name: Upload CLI archive
         if: inputs.cli_archive && inputs.platform != 'mac'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: cli-${{ inputs.platform }}-${{ inputs.arch }}
           path: release-cli/*
@@ -588,7 +599,7 @@ jobs:
       # which can lag that API by seconds and report the artifact missing.
       - name: Download Linux CLI archive for WSL
         if: inputs.platform == 'win'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: ./.github/actions/retry-download-artifact
         with:
           name: cli-linux-${{ inputs.arch }}
           path: wsl-runtime
@@ -711,7 +722,7 @@ jobs:
 
       - name: Upload notarized CLI archive
         if: inputs.cli_archive && inputs.platform == 'mac'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: cli-${{ inputs.platform }}-${{ inputs.arch }}
           path: release-cli/*
@@ -792,7 +803,7 @@ jobs:
 
       - name: Upload verification inputs
         if: inputs.verify_runner != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: verify-${{ inputs.platform }}-${{ inputs.arch }}
           path: verify/*
@@ -859,7 +870,7 @@ jobs:
           cp "$source_path" "$target_dir/$binary_name"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: desktop-${{ inputs.platform }}-${{ inputs.arch }}
           path: release-publish/*
@@ -868,7 +879,7 @@ jobs:
           compression-level: 0
 
       - name: Upload resource monitor
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: resource-monitor-${{ inputs.resource_key }}
           path: resource-monitor-publish/${{ inputs.resource_key }}/*
@@ -881,14 +892,39 @@ jobs:
     runs-on: ${{ inputs.verify_runner }}
     timeout-minutes: 15
     steps:
+      # No checkout here for retry-download-artifact, so each download gets one
+      # retry after a wait instead (REL-103).
       - name: Download verification inputs
+        id: verify_inputs
+        continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: verify-${{ inputs.platform }}-${{ inputs.arch }}
           path: verify
 
       - name: Download CLI archive
+        id: cli_archive
         if: inputs.cli_archive
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cli-${{ inputs.platform }}-${{ inputs.arch }}
+          path: release-cli
+
+      - name: Wait before retrying downloads
+        if: steps.verify_inputs.outcome == 'failure' || steps.cli_archive.outcome == 'failure'
+        shell: bash
+        run: sleep 120
+
+      - name: Retry downloading verification inputs
+        if: steps.verify_inputs.outcome == 'failure'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verify-${{ inputs.platform }}-${{ inputs.arch }}
+          path: verify
+
+      - name: Retry downloading CLI archive
+        if: steps.cli_archive.outcome == 'failure'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cli-${{ inputs.platform }}-${{ inputs.arch }}
