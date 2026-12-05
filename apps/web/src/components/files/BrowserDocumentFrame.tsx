@@ -356,16 +356,19 @@ export function HtmlRenderDocument({
   readonly askPending?: boolean | undefined;
   readonly src: string;
   readonly title: string;
+  readonly frameRef?: React.RefObject<HTMLIFrameElement | null>;
   readonly className?: string;
   readonly threadRef?: ScopedThreadRef | undefined;
   readonly onContentHeight?: (height: number) => void;
+  readonly onUnhandledEscape?: () => void;
   /** Keeps the page's scrollIntoView calls from scrolling the host, for frames inline in the chat. */
   readonly containScroll?: boolean | undefined;
   /** Reports fullscreen changes so virtualized rows can stay mounted. */
   readonly onFullscreenChange?: ((fullscreen: boolean) => void) | undefined;
 }) {
   const theme = useHtmlRenderTheme();
-  const frameRef = useRef<HTMLIFrameElement>(null);
+  const internalFrameRef = useRef<HTMLIFrameElement>(null);
+  const frameRef = props.frameRef ?? internalFrameRef;
   const [src] = useState(
     () =>
       `${props.src.split("#", 1)[0]}${htmlRenderThemeFragment(theme)}${props.containScroll ? HTML_RENDER_CONTAIN_SCROLL_FRAGMENT : ""}`,
@@ -498,7 +501,16 @@ export function HtmlRenderDocument({
       setSelection(undefined);
       return;
     }
-    if (document.activeElement !== frame || navigator.userActivation?.isActive === false) return;
+    if (document.activeElement !== frame) return;
+    const key = readHtmlRenderKeyDown(event.data);
+    // Escape does not grant transient user activation.
+    if (key?.key === "Escape") {
+      // The first Escape dismisses the Ask toolbar; the page's bridge clears the selection on keyup.
+      if (selection !== undefined) setSelection(undefined);
+      else if (expandedImage === null) props.onUnhandledEscape?.();
+      return;
+    }
+    if (navigator.userActivation?.isActive === false) return;
     if (selected !== undefined) {
       if (!props.onAskInSideChat) {
         setSelection(undefined);
@@ -533,7 +545,6 @@ export function HtmlRenderDocument({
       frame.contentWindow?.postMessage(htmlRenderResult(linkRequest.id), "*");
       return;
     }
-    const key = readHtmlRenderKeyDown(event.data);
     if (key !== undefined) {
       if (isShortcut(key)) {
         frame.dispatchEvent(
@@ -566,7 +577,7 @@ export function HtmlRenderDocument({
       window.removeEventListener("scroll", dismiss, true);
       window.removeEventListener("resize", dismiss);
     };
-  }, []);
+  }, [frameRef]);
   const tooLong = (selection?.text.length ?? 0) > SIDE_CHAT_EXCERPT_MAX_CHARS;
   return (
     <>
@@ -608,10 +619,15 @@ export function HtmlRenderDocument({
         sandbox="allow-scripts allow-forms"
         // Lets a page's video or image viewer take the screen.
         allow="fullscreen"
-        loading="lazy"
-        onLoad={() => {
+        loading={props.onUnhandledEscape === undefined ? "lazy" : "eager"}
+        onLoad={(event) => {
           setLoaded(true);
           setSelection(undefined);
+          const frame = event.currentTarget;
+          // A navigation can leave the frame element focused while keys still go to the old document.
+          if (props.onUnhandledEscape !== undefined && document.activeElement === frame) {
+            frame.contentWindow?.focus();
+          }
           // Covers a theme change that landed while the page was loading.
           postTheme();
           postShortcuts();

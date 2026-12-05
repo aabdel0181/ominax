@@ -486,7 +486,9 @@ const make = Effect.gen(function* () {
     "ManagedProjectFolders.createNamedProject",
   )(function* (input) {
     const workspaceRoot = yield* claimNamedFolder(input.name, input.root);
-    const removeFolder = fileSystem.remove(workspaceRoot, { recursive: true }).pipe(Effect.ignore);
+    const removeFolder = fileSystem
+      .remove(workspaceRoot, { recursive: true })
+      .pipe(Effect.ignoreCause);
     // Lesson folders are plain, unless the data dir sits in a work tree they would inherit.
     const plainFolder = input.root === "lessons" && Option.isSome(yield* scratchRoot);
     const prepared = yield* Effect.all([
@@ -505,10 +507,12 @@ const make = Effect.gen(function* () {
     ]).pipe(Effect.onExit((exit) => (Exit.isSuccess(exit) ? Effect.void : removeFolder)));
     const [commitError, projectId] = prepared;
     const commandId = CommandId.make(`named-project:${projectId}`);
-    const removeIfUnowned = projects.getByWorkspaceRoot(workspaceRoot).pipe(
-      Effect.flatMap((owner) => (Option.isNone(owner) ? removeFolder : Effect.void)),
-      Effect.ignore,
-    );
+    const removeIfUnowned = projects
+      .getByWorkspaceRoot(workspaceRoot, { includeDeleted: true })
+      .pipe(
+        Effect.flatMap((owner) => (Option.isNone(owner) ? removeFolder : Effect.void)),
+        Effect.ignoreCause,
+      );
     const project = yield* projects
       .create({
         commandId,
@@ -518,9 +522,15 @@ const make = Effect.gen(function* () {
         ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
       })
       .pipe(
-        // Re-check ownership before deleting rejected creations; interruption after commit or conflicts can leave an owner.
-        Effect.tapError((error) =>
-          error._tag === "ProjectConflictError" ? Effect.void : removeIfUnowned,
+        // Re-check ownership (deleted projects included) before removing the folder; interruption after commit can leave an owner.
+        Effect.onExit((exit) =>
+          Exit.isSuccess(exit) ||
+          Option.exists(
+            Cause.findErrorOption(exit.cause),
+            (error) => error._tag === "ProjectConflictError",
+          )
+            ? Effect.void
+            : removeIfUnowned,
         ),
         // A concurrent call with the same projectId may commit first, leaving this folder unowned.
         Effect.tap(() => (input.projectId === undefined ? Effect.void : removeIfUnowned)),

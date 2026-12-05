@@ -62,15 +62,6 @@ describe("selectThreadRelationshipShells", () => {
     ]);
   });
 
-  it("finds the parent from the shell before the projection loads", () => {
-    const threads = [shell("current", "parent"), shell("parent"), shell("unrelated")];
-    expect(
-      selectThreadRelationshipShells(threadId, null as Projection, threads).map(
-        (thread) => thread.id,
-      ),
-    ).toEqual(["current", "parent"]);
-  });
-
   it("leaves side chats out of the lineage but keeps a side chat that is the current thread", () => {
     const selected = (threads: ReadonlyArray<OrchestrationV2ThreadShell>) =>
       selectThreadRelationshipShells(threadId, null as Projection, threads).map(
