@@ -861,9 +861,17 @@ const pictureSpoilerTest = (tagged = false) => {
                   ? '<div style="background:url(data:image/png;base64,AAAA)"></div>'
                   : attachmentId.startsWith("canvas-")
                     ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
-                    : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
-                      "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
+                    : attachmentId.startsWith("script-")
+                      ? "<script>document.body.textContent = 'draw';</script>"
+                      : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
+                        "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
           ),
+        readPublishedText: (attachmentId: string) =>
+          attachmentId.startsWith("script-answer-")
+            ? Effect.succeed("The rendered force is 20 N along the slope.")
+            : attachmentId.startsWith("script-clean-")
+              ? Effect.succeed("The rendered force points along the slope.")
+              : Effect.fail(new HtmlRender.HtmlRenderStoreError({ cause: "no rendered text" })),
         preview: () => Effect.die("unused"),
       } as never),
       McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
@@ -977,6 +985,25 @@ const pictureSpoilerTest = (tagged = false) => {
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(shortAnswer.at(-1)?.result).toHaveProperty("questionCard");
     expect(shortAnswer.at(-1)?.result).not.toHaveProperty("questionCard.picturesChecked");
+    for (const [attachmentId, refused] of [
+      ["script-answer-0-html", true],
+      ["script-clean-0-html", false],
+    ] as const) {
+      turnItems = [
+        {
+          ...picture,
+          output: { htmlRender: { ...picture.output.htmlRender, attachmentId } },
+        },
+      ];
+      const result = yield* toolkit
+        .handle("question_card", card)
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(result.at(-1)?.result).toMatchObject(
+        refused
+          ? { code: "invalid_request", message: expect.stringContaining("earlier picture shows") }
+          : { questionCard: { picturesChecked: true } },
+      );
+    }
     // Only this run's pictures are checked; an earlier run's picture is not re-read.
     turnItems = [{ ...picture, runId: RunId.make("run:earlier") }];
     const earlierRun = yield* toolkit

@@ -205,6 +205,9 @@ export class HtmlRender extends Context.Service<
       | HtmlRenderStoreError
     >;
     readonly readPublished: (attachmentId: string) => Effect.Effect<string, HtmlRenderStoreError>;
+    readonly readPublishedText: (
+      attachmentId: string,
+    ) => Effect.Effect<string, HtmlRenderStoreError>;
     readonly preview: (
       input: HtmlRenderSource & {
         readonly threadId?: ThreadId | undefined;
@@ -496,7 +499,7 @@ const make = Effect.gen(function* () {
     );
 
   const measure = Effect.fn("HtmlRender.measure")(
-    function* (html: string) {
+    function* (html: string, captureRenderedText: boolean) {
       const executable = yield* previewBrowser.installed;
       if (Option.isNone(executable)) return undefined;
       const heights = yield* launching(executable.value, (noSandbox) =>
@@ -506,6 +509,7 @@ const make = Effect.gen(function* () {
           html,
           widths: HTML_RENDER_MEASURE_WIDTHS,
           urlFragment: MEASURE_FRAGMENT,
+          captureRenderedText,
         }).pipe(Effect.provideContext(services)),
       ).pipe(
         Effect.timeoutOrElse({
@@ -518,7 +522,7 @@ const make = Effect.gen(function* () {
             ),
         }),
       );
-      return heights.toSorted(([left], [right]) => left - right);
+      return heights;
     },
     Effect.catch((cause) =>
       Effect.logWarning("Could not measure an HTML render; publishing it without heights.", {
@@ -526,6 +530,19 @@ const make = Effect.gen(function* () {
       }).pipe(Effect.as(undefined)),
     ),
   );
+
+  // A static script-drawn page's text is checked against lesson cards; a page that animates or
+  // reacts to input changes after load, so its snapshot would be stale and it stays unreadable.
+  const staticScriptPage = (html: string) =>
+    /<script\b[^>]*>[\s\S]*?<\/script>/iu.test(
+      html.replace(
+        /<script>\(function\(\)\{var s=document\.getElementById\("t3-theme"\)[\s\S]*?<\/script>/iu,
+        "",
+      ),
+    ) &&
+    !/setInterval|setTimeout|requestAnimationFrame|addEventListener|<(?:input|select|textarea|button)\b|\son[a-z]+\s*=/iu.test(
+      html,
+    );
 
   const readPageFile = Effect.fn("HtmlRender.readPageFile")(function* (filePath: string) {
     const unreadable = new HtmlRenderFileError({ path: filePath });
@@ -613,33 +630,46 @@ const make = Effect.gen(function* () {
       title: input.title.trim().slice(0, HTML_RENDER_MAX_TITLE_LENGTH) || "HTML",
       height: clampHtmlRenderHeight(input.height),
     };
+    // Thread cleanup removes an attachment's `.txt` sidecar with it.
+    const textPath = `${filePath}.txt`;
+    const captureRenderedText = staticScriptPage(source);
     return yield* fileSystem.writeFileString(filePath, html).pipe(
       Effect.mapError((cause) => new HtmlRenderStoreError({ cause })),
       Effect.uninterruptible,
-      Effect.andThen(measure(html)),
-      Effect.andThen((heights) => {
-        const reference: HtmlRenderReference = {
-          ...baseReference,
-          ...(heights === undefined ? {} : { heights }),
-        };
-        return mcpSessions
-          .recordHtmlRender(
-            input.threadId,
-            {
-              html: source,
-              path: "path" in input ? input.path : undefined,
-              title: input.title,
-              height: input.height,
-            },
-            reference,
-          )
-          .pipe(Effect.as(reference));
+      Effect.andThen(measure(html, captureRenderedText)),
+      Effect.andThen((measured) => {
+        // The text is optional: without it the picture is held, as before.
+        const writeText =
+          captureRenderedText && measured?.renderedText !== undefined
+            ? fileSystem.writeFileString(textPath, measured.renderedText).pipe(Effect.ignore)
+            : Effect.void;
+        return writeText.pipe(
+          Effect.andThen(() => {
+            const reference: HtmlRenderReference = {
+              ...baseReference,
+              ...(measured === undefined ? {} : { heights: measured.heights }),
+            };
+            return mcpSessions
+              .recordHtmlRender(
+                input.threadId,
+                {
+                  html: source,
+                  path: "path" in input ? input.path : undefined,
+                  title: input.title,
+                  height: input.height,
+                },
+                reference,
+              )
+              .pipe(Effect.as(reference));
+          }),
+        );
       }),
       // An interrupted publish must leave neither an attachment nor a recoverable reference.
       Effect.onError(() =>
         Effect.all(
           [
             fileSystem.remove(filePath, { force: true }).pipe(Effect.ignore),
+            fileSystem.remove(textPath, { force: true }).pipe(Effect.ignore),
             mcpSessions.takeHtmlRender(input.threadId, input, baseReference).pipe(Effect.ignore),
           ],
           { discard: true },
@@ -652,6 +682,21 @@ const make = Effect.gen(function* () {
     const filePath = resolveAttachmentRelativePath({
       attachmentsDir: config.attachmentsDir,
       relativePath: `${attachmentId}.html`,
+    });
+    if (filePath === null) {
+      return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });
+    }
+    return yield* fileSystem
+      .readFileString(filePath)
+      .pipe(Effect.mapError((cause) => new HtmlRenderStoreError({ cause })));
+  });
+
+  const readPublishedText = Effect.fn("HtmlRender.readPublishedText")(function* (
+    attachmentId: string,
+  ) {
+    const filePath = resolveAttachmentRelativePath({
+      attachmentsDir: config.attachmentsDir,
+      relativePath: `${attachmentId}.html.txt`,
     });
     if (filePath === null) {
       return yield* new HtmlRenderStoreError({ cause: new Error("Invalid attachment id.") });
@@ -715,7 +760,7 @@ const make = Effect.gen(function* () {
     } satisfies HtmlPreview;
   });
 
-  return HtmlRender.of({ prepare, publish, readPublished, preview });
+  return HtmlRender.of({ prepare, publish, readPublished, readPublishedText, preview });
 });
 
 export const layer = Layer.effect(HtmlRender, make);

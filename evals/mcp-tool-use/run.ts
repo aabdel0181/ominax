@@ -1122,6 +1122,7 @@ type Sample = {
   readonly heldLessonText: Array<string>;
   lessonCardSeen: boolean;
   htmlPreviewSeen: boolean;
+  htmlPreviewCount: number;
   readonly lessonCardReplies: Array<string>;
 };
 
@@ -1198,6 +1199,7 @@ export const makeSample = (testCase: McpToolUseCase, base: Base): Sample => {
     heldLessonText: [],
     lessonCardSeen: false,
     htmlPreviewSeen: false,
+    htmlPreviewCount: 0,
     lessonCardReplies: [],
   };
 };
@@ -2528,6 +2530,27 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (isPageTool(name) && typeof input.path === "string" && !input.path.startsWith("/")) {
     return failed(`${input.path} is not a readable HTML document. Pass an absolute path.`);
   }
+  const lesson =
+    testCase.id.startsWith("learn-") ||
+    testCase.setup.sideChat !== undefined ||
+    testCase.setup.sideChatOpening !== undefined;
+  // The server counts send_to_user text as the tutor's visible text (APP-176).
+  if (lesson && name === "send_to_user" && typeof input.message === "string") {
+    sample.shownSinceLastUser += input.message.length;
+    sample.shownTextSinceLastUser += `\n${input.message}`;
+    if (sample.verdictPending) sample.visibleSinceAnswer = true;
+  }
+  // Held lesson text is committed as the call starts, and the server reads again before refusing.
+  // The server gates lesson threads only, not side chats.
+  if (lesson && testCase.id.startsWith("learn-") && name === "html_preview") {
+    if (sample.shownSinceLastUser === 0 && sample.heldLessonText.length === 0) {
+      return failed("Post your teaching text first (as text or with send_to_user), then preview.");
+    }
+    if (sample.htmlPreviewCount >= 2) {
+      return failed("You have used two previews; render with html_render now.");
+    }
+  }
+  if (lesson && name === "html_preview") sample.htmlPreviewCount += 1;
   if (
     name === "request_secret" &&
     input.fields !== undefined &&

@@ -81,16 +81,18 @@ export const shownTutorText = (
     !message.id.endsWith(":outline");
   const previousText = ordered.slice(0, Math.max(lastUser, 0)).findLast(isShown)?.text;
   let visibleSinceAnswer = false;
+  let visibleSinceLastUser = false;
   let count = 0;
   for (const message of ordered.slice(lastUser + 1)) {
     if (!isShown(message)) continue;
     if (
-      answeredCard &&
       !/:reply$/u.test(message.id) &&
       message.text.trim() !== "" &&
       !STATUS_LINE.test(message.text.trim())
-    )
-      visibleSinceAnswer = true;
+    ) {
+      visibleSinceLastUser = true;
+      if (answeredCard) visibleSinceAnswer = true;
+    }
     // The verdict doesn't count as teaching, but its text is still on screen.
     let verdictLength = 0;
     if (verdictPending && !/:reply$/u.test(message.id) && !STATUS_LINE.test(message.text.trim())) {
@@ -110,6 +112,7 @@ export const shownTutorText = (
     count,
     answeredCard,
     visibleSinceAnswer,
+    visibleSinceLastUser,
     answeredCardId,
     answeredCardText,
     previousText,
@@ -121,7 +124,7 @@ export const shownTutorText = (
 };
 
 // Opus teaches mostly through send_to_user, which clients show as the tutor's own text (APP-176).
-const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
+export const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
   turnItemTypes: ["dynamic_tool"],
   turnItemStatuses: ["completed"],
 }).pipe(
@@ -380,20 +383,31 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
         : yield* htmlRender
             .readPublished(picture.attachmentId)
             .pipe(Effect.orElseSucceed(() => undefined)));
-    // Script-, canvas- and image-drawn labels never reach the markup this check reads; publish
-    // adds a theme bootstrap script to every page, and SVG markers use url(#id), neither draws text.
-    if (
-      html === undefined ||
-      UNREADABLE_PICTURE_CONTENT.test(html.replace(THEME_BOOTSTRAP_SCRIPT, ""))
-    ) {
+    const source = html?.replace(THEME_BOOTSTRAP_SCRIPT, "");
+    // Script-drawn labels are read from the text publish captured after the scripts ran.
+    const rendered =
+      picture !== undefined &&
+      source !== undefined &&
+      /<script\b/iu.test(source) &&
+      !UNREADABLE_PICTURE_CONTENT.test(source.replace(/<script\b[\s\S]*?<\/script\s*>/giu, ""))
+        ? yield* htmlRender
+            .readPublishedText(picture.attachmentId)
+            .pipe(Effect.orElseSucceed(() => undefined))
+        : undefined;
+    // Canvas- and image-drawn labels never reach the markup this check reads; publish adds a theme
+    // bootstrap script to every page, and SVG markers use url(#id), neither draws text.
+    const readable =
+      rendered ??
+      (source !== undefined && !UNREADABLE_PICTURE_CONTENT.test(source) ? html : undefined);
+    if (readable === undefined) {
       if (!tagged) checked = false;
       continue;
     }
-    const text = stripHtmlText(html);
+    const text = rendered ?? stripHtmlText(readable);
     // Single digits are axis ticks and step numbers far more often than the answer.
     const answer = pictureAnswers(card).find(
       (candidate) =>
-        statesAnswer(html, candidate) ||
+        statesAnswer(readable, candidate) ||
         ("keyPoints" in card &&
           card.keyPoints?.includes(candidate) === true &&
           answerIsRestated(text, candidate)) ||
