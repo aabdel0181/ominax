@@ -38,7 +38,7 @@ export function lessonAnswerProgressText(
     ? Math.max(0, Math.floor((toServerClock(environmentId, nowMs) - startedAtMs) / 1000))
     : 0;
   const duration = formatWorkingTimerNow(startIso, environmentId, nowMs, resolve);
-  return lessonAnswerProgressStage({ elapsedSeconds, lesson: true, cardAnswer: true }) === "writing"
+  return lessonAnswerProgressStage(elapsedSeconds) === "writing"
     ? resolve(msg`Writing your next question… ${{ duration }}`)
     : resolve(msg`Checking your answer… ${{ duration }}`);
 }

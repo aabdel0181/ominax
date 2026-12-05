@@ -1926,17 +1926,11 @@ function RunFoldWorking(props: {
   const gt = useGT();
   const messages = useMessages();
   const duration = seconds > 0 ? formatDuration(seconds * 1_000, messages) : gt`${{ seconds: 0 }}s`;
-  const stage = lessonAnswerProgressStage({
-    elapsedSeconds: seconds,
-    lesson: true,
-    cardAnswer: props.lessonCardAnswer,
-  });
-  const label =
-    stage === "checking"
+  const label = !props.lessonCardAnswer
+    ? gt`Working for ${{ duration }}`
+    : lessonAnswerProgressStage(seconds) === "checking"
       ? messages(msg`Checking your answer… ${{ duration }}`)
-      : stage === "writing"
-        ? messages(msg`Writing your next question… ${{ duration }}`)
-        : gt`Working for ${{ duration }}`;
+      : messages(msg`Writing your next question… ${{ duration }}`);
   return (
     <View
       className="min-h-11 min-w-0 flex-1 flex-row items-center"
@@ -2266,7 +2260,6 @@ function renderFeedEntry(
         label={entry.label}
         providerStartingLabel={entry.providerStartingLabel}
         providerStartingDriver={entry.providerStartingDriver}
-        lessonCardAnswer={Boolean(entry.lessonCardAnswer)}
       />
     );
   }

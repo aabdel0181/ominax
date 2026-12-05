@@ -968,9 +968,12 @@ function deriveUnsettledRunId(
 
 export function isLessonCardAnswerRun(
   entries: ReadonlyArray<TimelineEntry>,
-  runId: RunId | null,
+  latestRun: TimelineLatestRun | null,
+  runningRunId: RunId | null,
   lesson: boolean,
 ): boolean {
+  // A settled run, or a card answer still waiting for its run, keeps the ordinary rows.
+  const runId = deriveUnsettledRunId(latestRun, runningRunId);
   return (
     lesson &&
     runId !== null &&

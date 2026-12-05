@@ -1221,7 +1221,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
       isWorking && toolCallVisibility === "zen" ? liveAnswerPreview(timelineEntries, lesson) : null,
     lessonCardAnswerRun: isLessonCardAnswerRun(
       timelineEntries,
-      runningRunId ?? latestRun?.runId ?? null,
+      latestRun ?? null,
+      runningRunId ?? null,
       lessonThread,
     ),
   };

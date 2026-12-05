@@ -724,13 +724,9 @@ export function cardAnswerId(text: string): string | undefined {
   return CARD_ANSWER_TAG.exec(text)?.[1];
 }
 
-export function lessonAnswerProgressStage(input: {
-  readonly elapsedSeconds: number;
-  readonly lesson: boolean;
-  readonly cardAnswer: boolean;
-}): "checking" | "writing" | null {
-  if (!input.lesson || !input.cardAnswer) return null;
-  return input.elapsedSeconds < 10 ? "checking" : "writing";
+/** The lesson progress label after a card answer: checking at once, writing from 10 s. */
+export function lessonAnswerProgressStage(elapsedSeconds: number): "checking" | "writing" {
+  return elapsedSeconds < 10 ? "checking" : "writing";
 }
 
 export function cardAnswerMessage(text: string, cardId: string) {

@@ -39,17 +39,10 @@ import {
 } from "./quizCard.ts";
 
 describe("lessonAnswerProgressStage", () => {
-  it.each([
-    [9, true, true, "checking"],
-    [10, true, true, "writing"],
-    [10, false, true, null],
-    [10, true, false, null],
-  ] as const)(
-    "returns the stage for %s seconds, lesson=%s, cardAnswer=%s",
-    (elapsedSeconds, lesson, cardAnswer, expected) => {
-      expect(lessonAnswerProgressStage({ elapsedSeconds, lesson, cardAnswer })).toBe(expected);
-    },
-  );
+  it("checks the answer for 10 s, then writes the next question", () => {
+    expect(lessonAnswerProgressStage(9)).toBe("checking");
+    expect(lessonAnswerProgressStage(10)).toBe("writing");
+  });
 });
 
 const card: QuizCard = {

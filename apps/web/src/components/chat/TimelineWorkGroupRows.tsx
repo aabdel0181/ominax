@@ -343,10 +343,14 @@ function ExpandedWorkGroupEntries({
 const workEntryKey = (entry: TimelineWorkEntry) => entry.id;
 
 export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "working" }> }) {
-  const { isCompacting, isPreparingWorktree, backgroundWorktreeSetup, sideChatWaitLabel } =
-    use(TimelineRowActivityCtx);
+  const {
+    isCompacting,
+    isPreparingWorktree,
+    backgroundWorktreeSetup,
+    sideChatWaitLabel,
+    lessonCardAnswerRun,
+  } = use(TimelineRowActivityCtx);
   const compacting = row.compacting === true || isCompacting;
-  const lessonCardAnswerRun = use(TimelineRowActivityCtx).lessonCardAnswerRun;
   // The side-chat wait is plain text: it can last up to 15s and must not repaint.
   const shimmer = sideChatWaitLabel === null && (isPreparingWorktree || compacting);
   const label = sideChatWaitLabel ? (

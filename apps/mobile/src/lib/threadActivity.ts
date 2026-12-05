@@ -1978,8 +1978,10 @@ export function deriveThreadFeedPresentation(
   const { toolCallVisibility, revealedMessageId } = display;
   const isWorking = activeWorkStartedAt !== null && latestRun?.status !== "preparing";
   const activeRunId = unsettledRunId(latestRun);
+  // A card answer still waiting for its run keeps the ordinary rows.
   const lessonCardAnswerRun =
     lessonThread &&
+    activeRunId !== null &&
     feed.some(
       (entry) =>
         entry.type === "message" &&
@@ -2267,7 +2269,7 @@ export function deriveThreadFeedPresentation(
           ? latestRun?.providerStartingLabel
           : resolve(latestRun.providerStartingLabelMsg),
         latestRun?.providerStarting?.driver,
-        lessonCardAnswerRun,
+        lessonCardAnswerRun && (zen || liveFold !== null),
       ),
     );
   }

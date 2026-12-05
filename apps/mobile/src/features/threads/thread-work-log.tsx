@@ -1658,10 +1658,8 @@ export function ThreadThinkingRow(props: {
   readonly providerStartingLabel?: string | undefined;
   /** The starting provider, whose logo replaces the thinking icon. */
   readonly providerStartingDriver?: string | undefined;
-  readonly lessonCardAnswer: boolean;
 }) {
   const gt = useGT();
-  if (props.lessonCardAnswer) return null;
   const label = props.providerStartingLabel ?? props.label ?? gt`Thinking`;
   const driver = props.providerStartingDriver;
   return (
