@@ -16255,6 +16255,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ),
   );
 
+  /** The live side chats nested under side chat `threadId`, parents before their children. */
+  const nestedSideChatIds = Effect.fn("Orchestrator.nestedSideChatIds")(function* (
+    threadId: ThreadId,
+  ) {
+    const thread = yield* findThread(threadId);
+    if (thread?.sideChat === undefined) return [];
+    return sideChatDescendants(yield* readSideChatTree(thread), threadId)
+      .map((descendant) => descendant.thread.id)
+      .toReversed();
+  });
+
   /**
    * Ends one side chat for `command`. A side chat that has user messages gets its note written in
    * the background; an empty one, or any one when discarding, is deleted. `depth`, how far it sits
@@ -19192,9 +19203,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ? threadDispatch.withDeletionLock(cascade)
         : cascade;
     }
-    // Discard, or Done on an empty side chat, deletes threads like thread.delete.
+    // Discard, or Done on an empty side chat, deletes threads like thread.delete, nested side
+    // chats too, so it holds their locks as well: a session attach checks deletion under them.
     if (command.type === "thread.side_chat.done")
-      return yield* threadDispatch.withDeletionLock(withParentLock(dispatch));
+      return yield* threadDispatch.withDeletionLock(
+        withParentLock(
+          threadDispatch.withLock(
+            command.threadId,
+            nestedSideChatIds(command.threadId).pipe(
+              Effect.flatMap((nestedIds) =>
+                // reduceRight takes the first id's lock first, so parents lock before children.
+                nestedIds.reduceRight(
+                  (locked, nestedId) => threadDispatch.withLock(nestedId, locked),
+                  dispatchWithReceiptEffect(command),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
     // Taken before the lineage read, so a message whose read yields keeps its
     // place ahead of later messages to the same thread.
     const message =

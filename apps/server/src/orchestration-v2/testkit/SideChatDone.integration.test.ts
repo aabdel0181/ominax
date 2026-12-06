@@ -17,6 +17,7 @@ import * as EventSink from "../EventSink.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as EffectWorker from "../EffectWorker.ts";
 import { SIDE_CHAT_OUTCOME_EXCERPT_HEADER } from "../sideChat/notes.ts";
+import * as ThreadCommandExecutor from "../ThreadCommandExecutor.ts";
 import {
   makeSideChatHarness,
   SIDE_CHAT_HARNESS_REPLY,
@@ -150,8 +151,16 @@ describe("side chat Done", () => {
         const space = yield* harness.openSideChat({ parentThreadId: lesson, label: SPACE });
         yield* harness.send(space, SPACE_QUESTION);
         const box = yield* harness.openSideChat({ parentThreadId: space, label: "Box" });
+        const hold = { reached: yield* Deferred.make<void>(), gate: yield* Deferred.make<void>() };
+        harness.holdAttachmentRead(box, hold);
 
-        yield* harness.finish(space, { discard: true });
+        const discard = yield* harness.finish(space, { discard: true }).pipe(Effect.forkChild);
+        yield* Deferred.await(hold.reached);
+        // A provider session attach checks for deletion under only this lock.
+        const locks = yield* ThreadCommandExecutor.ThreadCommandExecutor;
+        assert.include(yield* locks.activeKeys, box);
+        yield* Deferred.succeed(hold.gate, undefined);
+        yield* Fiber.join(discard);
 
         assert.isNull(yield* orchestrator.getThreadShell(space));
         assert.isNull(yield* orchestrator.getThreadShell(box));

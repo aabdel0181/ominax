@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { DEFAULT_SERVER_SETTINGS, McpServerName } from "@t3tools/contracts";
 
-import { gatewayStillAllows } from "./mcpGatewayPolicy.ts";
+import { gatewayCandidate, gatewayStillAllows } from "./mcpGatewayPolicy.ts";
 
 const settingsWith = (url: string, authorization: string) => ({
   ...DEFAULT_SERVER_SETTINGS,
@@ -43,4 +43,16 @@ it("allows a route whose config is the configured one with its references expand
   assert.isFalse(
     gatewayStillAllows(settingsWith("${NOTES_URL}", "Token ${TOKEN}"), thread, routed),
   );
+});
+
+it("never routes or signs in a lesson or a side chat (APP-137)", () => {
+  const settings = settingsWith("https://notes.example/mcp", "Bearer abc123");
+  assert.isTrue(gatewayStillAllows(settings, { projectId: null }, routed));
+  for (const thread of [
+    { projectId: null, tags: ["lesson"] },
+    { projectId: null, sideChat: { lessonThreadId: "lesson" } },
+  ]) {
+    assert.isFalse(gatewayStillAllows(settings, thread, routed));
+    assert.isUndefined(gatewayCandidate(settings, thread, "notes"));
+  }
 });
