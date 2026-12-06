@@ -6879,13 +6879,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       return yield* refuse("A side chat cannot start another side chat.");
     }
     // No source run is required: only the highlighted reply itself must be finished.
-    const messages = mergeSideChatMessages({
-      ...anchorProjection,
-      turnItems: anchorProjection.turnItems.filter(
-        (item): item is Extract<typeof item, { readonly type: "dynamic_tool" }> =>
-          item.type === "dynamic_tool",
-      ),
-    });
+    const messages = mergeSideChatMessages(anchorProjection);
     const message = messages.find((candidate) => candidate.id === command.anchor.messageId);
     if (message === undefined || message.role !== "assistant") {
       return yield* refuse(

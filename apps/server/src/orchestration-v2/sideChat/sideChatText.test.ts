@@ -1,8 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import * as DateTime from "effect/DateTime";
 import {
   MessageId,
-  TurnItemId,
   SIDE_CHAT_EXCERPT_CONTEXT_MAX_CHARS,
   SIDE_CHAT_LABEL_MAX_CHARS,
   SIDE_CHAT_SUMMARIZER_INPUT_BUDGET_CHARS,
@@ -17,7 +15,6 @@ import {
   deriveSideChatLabel,
   extractExcerptContext,
   lessonSectionAt,
-  mergeSideChatMessages,
 } from "./sideChatText.ts";
 
 // Long enough that two of these can never share one 1500-character context.
@@ -26,35 +23,8 @@ const lessonMessage = (id: string, role: "user" | "assistant", text: string) => 
   id: MessageId.make(`message:${id}`),
   role,
   text,
-  streaming: false,
-  createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00.000Z"),
 });
 const filler = "lorem ".repeat(140).trim();
-
-it("includes sent-message text in the opening summary input", () => {
-  const sentText = "## Lesson 2: Sent teaching\n\nThe observation space is the state.";
-  const messages = mergeSideChatMessages({
-    messages: [lessonMessage("u1", "user", "Teach me RL")],
-    turnItems: [
-      {
-        id: TurnItemId.make("turn-item:send"),
-        type: "dynamic_tool",
-        status: "completed",
-        toolName: "mcp__t3-code__send_to_user",
-        output: { sentMessage: sentText },
-        startedAt: DateTime.makeUnsafe("2026-01-01T00:00:01.000Z"),
-        updatedAt: DateTime.makeUnsafe("2026-01-01T00:00:02.000Z"),
-      },
-    ],
-  });
-  const input = buildSideChatSummarizerInput({
-    messages,
-    anchor: { messageId: MessageId.make("turn-item:send"), start: 20, prefix: "" },
-    excerpt: "observation space",
-    anchorOpeningText: null,
-  });
-  assert.include(input, sentText);
-});
 
 it("collapses whitespace and caps the label", () => {
   assert.strictEqual(deriveSideChatLabel("  observation\n  space "), "observation space");

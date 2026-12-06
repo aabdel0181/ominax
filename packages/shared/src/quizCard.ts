@@ -354,7 +354,7 @@ export function foldCardReply(reply: string, source: string, verdict?: string) {
 /** Remove a graded card's repeated opening verdict from tutor text. */
 export function stripLeadingCardGrade(text: string) {
   const match =
-    /^\s*(?:[*_~`]*)(?:that['’]s\s+right|your\s+(?:working|reasoning|answer)\s+is\s+(?:exactly\s+)?(?:right|correct|spot\s+on)|(?:exactly\s+right|spot\s+on|not\s+quite|partly\s+right|right|correct|wrong|incorrect))(?:[*_~`]*)\s*(?:(?:,?\s+(?:and|but)\b)|(?:[,.!?…:;—–]+|-(?=\s)))(?:[*_~`]*)\s*([\s\S]*)$/iu.exec(
+    /^\s*(?:[*_~`]*)(?:that['’]s\s+right|your\s+(?:working|reasoning|answer)\s+is\s+(?:exactly\s+)?(?:right|correct|spot\s+on)|(?:exactly\s+right|spot\s+on|not\s+quite|partly\s+right|right|correct|wrong|incorrect))(?:[*_~`]*)\s*(?:(?:,\s+(?:and|but)\b)|(?:[,.!?…:;—–]+|-(?=\s)))(?:[*_~`]*)\s*([\s\S]*)$/iu.exec(
       text,
     );
   const remainder = match?.[1]?.trimStart();

@@ -52,9 +52,7 @@ export function shouldNudgeLessonCard(input: {
     readonly deletedAt: unknown;
   };
   readonly completedRun: Pick<OrchestrationV2Run, "id" | "userMessageId">;
-  readonly runs: ReadonlyArray<
-    Pick<OrchestrationV2Run, "status"> & Partial<Pick<OrchestrationV2Run, "id" | "userMessageId">>
-  >;
+  readonly runs: ReadonlyArray<Pick<OrchestrationV2Run, "status" | "id" | "userMessageId">>;
   readonly messages: ReadonlyArray<NudgeMessage>;
   readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
 }): boolean {
@@ -62,9 +60,10 @@ export function shouldNudgeLessonCard(input: {
   const started = messages.find((message) => message.id === completedRun.userMessageId);
   // The tutor ended again after the learner answered the nudge's own card: that end is on purpose.
   const answeredCard = started && cardAnswerId(started.text);
-  const answeredCardRunId = messages.find(
-    (message) => answeredCard !== undefined && message.id === `${answeredCard}:reply`,
-  )?.runId;
+  const answeredCardRunId =
+    answeredCard === undefined
+      ? undefined
+      : messages.find((message) => message.id === `${answeredCard}:reply`)?.runId;
   const answeredCardFromNudge = runs.some(
     (run) =>
       run.id === answeredCardRunId &&

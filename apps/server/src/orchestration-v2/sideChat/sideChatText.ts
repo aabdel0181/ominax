@@ -30,12 +30,7 @@ export function mergeSideChatMessages(input: {
     readonly streaming: boolean;
     readonly createdAt: DateTime.Utc;
   }>;
-  readonly turnItems: ReadonlyArray<
-    Pick<
-      Extract<OrchestrationV2TurnItem, { readonly type: "dynamic_tool" }>,
-      "id" | "type" | "status" | "toolName" | "output" | "startedAt" | "updatedAt"
-    >
-  >;
+  readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
 }): ReadonlyArray<{
   readonly id: MessageId;
   readonly role: "user" | "assistant";

@@ -139,13 +139,7 @@ const make = Effect.gen(function* () {
         turnItemStatuses: ["completed"],
       },
     );
-    const messages = mergeSideChatMessages({
-      ...anchorRecords,
-      turnItems: anchorRecords.turnItems.filter(
-        (item): item is Extract<typeof item, { readonly type: "dynamic_tool" }> =>
-          item.type === "dynamic_tool",
-      ),
-    }).filter((message) => !message.streaming);
+    const messages = mergeSideChatMessages(anchorRecords).filter((message) => !message.streaming);
     // A rollback or edit removed the highlighted reply; falling back keeps the side chat usable.
     if (!messages.some((message) => message.id === anchor.messageId)) {
       return { status: "fallback", text: null } satisfies OpeningResult;

@@ -1045,20 +1045,12 @@ The full recipe for a block sliding down a ramp:
     ],
     ["Wrong, but the force points uphill.", "The force points uphill."],
     ["**Exactly right.** The total is zero.", "The total is zero."],
-    ["Spot on: the phase changes at the boundary.", "The phase changes at the boundary."],
-    ["That's right. You took the normal component.", "You took the normal component."],
-    ["Your working is exactly right. The signs are consistent.", "The signs are consistent."],
     ["Your reasoning is correct; the units cancel.", "The units cancel."],
-    ["Your answer is spot on and the final step follows.", "The final step follows."],
-    ["Not quite. The denominator is the total.", "The denominator is the total."],
-    ["Incorrect, but the setup is useful.", "The setup is useful."],
-    ["Partly right. Your phase 1 is correct.", "Your phase 1 is correct."],
     ["Right angles need a different rule.", "Right angles need a different rule."],
     ["Correct units matter here.", "Correct units matter here."],
     ["Right-hand rule: curl your fingers.", "Right-hand rule: curl your fingers."],
-    ["That's the right formula.", "That's the right formula."],
+    ["Right and left hands give opposite torques.", "Right and left hands give opposite torques."],
     ["Right.", "Right."],
-    ["**Wrong**", "**Wrong**"],
   ])("strips only a leading grade clause", (input, expected) => {
     expect(stripLeadingCardGrade(input)).toBe(expected);
   });

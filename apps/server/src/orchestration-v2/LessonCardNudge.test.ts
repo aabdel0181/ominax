@@ -58,7 +58,7 @@ describe("shouldNudgeLessonCard", () => {
       ),
     ).toBe(false);
     expect(shouldNudgeLessonCard(input({ thread: { ...thread, lesson: undefined } }))).toBe(false);
-    expect(shouldNudgeLessonCard(input({ runs: [run, { status: "queued" }] }))).toBe(false);
+    expect(shouldNudgeLessonCard(input({ runs: [run, { ...run, status: "queued" }] }))).toBe(false);
   });
 
   // APP-176b: an opening turn posted two cards; answering the newer one left the older one open.
