@@ -1,5 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { hostRequestCode } from "@t3tools/shared/hostRequest";
+import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import * as RelayClient from "@t3tools/shared/relayClient";
 import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
@@ -169,7 +170,7 @@ const describeStatus = (record: HostEnrollment.LocalHostRequest) => {
     case "expired":
     case "failed":
       return `${record.status[0]!.toUpperCase()}${record.status.slice(1)}. ${
-        record.lastError ?? "Run `t3 connect --for <email>` to ask again."
+        record.lastError ?? `Run \`${T3_LEARN_COMMAND} connect --for <email>\` to ask again.`
       }`;
   }
 };
@@ -253,6 +254,8 @@ const requestCancelCommand = Command.make("cancel", {
 );
 
 export const connectRequestCommand = Command.make("request").pipe(
-  Command.withDescription("Check or cancel a request made with `t3 connect --for`."),
+  Command.withDescription(
+    `Check or cancel a request made with \`${T3_LEARN_COMMAND} connect --for\`.`,
+  ),
   Command.withSubcommands([requestStatusCommand, requestCancelCommand]),
 );
