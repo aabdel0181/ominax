@@ -58,6 +58,10 @@ type WhenToken =
   | { type: "rparen" };
 
 export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
+  // The server keeps these fork-only defaults off keybindings.json and merges them back first,
+  // so they lead the list to keep the resolved order equal to the defaults.
+  { key: "mod+alt+s", command: "sideChat.askSelection", when: "!terminalFocus" },
+  { key: "mod+alt+g", command: "sideChat.toggleMap", when: "!terminalFocus" },
   { key: "mod+b", command: "sidebar.toggle" },
   { key: "f6", command: "workspace.focusNext" },
   { key: "shift+f6", command: "workspace.focusPrevious" },
@@ -138,8 +142,6 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+g", command: "composer.branch", when: "!terminalFocus" },
   { key: "mod+shift+l", command: "composer.previousWorktree", when: "!terminalFocus" },
   { key: "mod+shift+k", command: "pullRequest.copyNumber", when: "!terminalFocus" },
-  { key: "mod+alt+s", command: "sideChat.askSelection", when: "!terminalFocus" },
-  { key: "mod+alt+g", command: "sideChat.toggleMap", when: "!terminalFocus" },
   { key: "mod+shift+arrowup", command: "modelPicker.previousProvider", when: "modelPickerOpen" },
   { key: "mod+shift+arrowdown", command: "modelPicker.nextProvider", when: "modelPickerOpen" },
   { key: "mod+o", command: "editor.openFavorite" },
