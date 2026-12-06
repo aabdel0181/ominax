@@ -1,9 +1,4 @@
-import {
-  CommandId,
-  type OrchestrationV2ConversationMessage,
-  type OrchestrationV2SideChat,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, type OrchestrationV2SideChat, type ThreadId } from "@t3tools/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A deterministic digest is required for the in-memory cache key.
 import * as NodeCrypto from "node:crypto";
 import * as Cause from "effect/Cause";
@@ -19,7 +14,7 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import * as ThreadManagementService from "../ThreadManagementService.ts";
-import { buildSideChatSummarizerInput } from "./sideChatText.ts";
+import { buildSideChatSummarizerInput, mergeSideChatMessages } from "./sideChatText.ts";
 import { makeWriteSideChatText } from "./writeSideChatText.ts";
 
 export class SideChatOpeningService extends Context.Service<
@@ -41,10 +36,6 @@ interface OpeningResult {
   readonly status: "ready" | "fallback" | "failed";
   readonly text: string | null;
 }
-
-type SummarizerMessage = OrchestrationV2ConversationMessage & {
-  readonly role: "user" | "assistant";
-};
 
 const OPENING_SUMMARY_PROMPT_VERSION = "conversation-summary-v2";
 const OPENING_SUMMARY_CACHE_MAX_ENTRIES = 64;
@@ -139,12 +130,16 @@ const make = Effect.gen(function* () {
     sideChat: OrchestrationV2SideChat,
   ) {
     const { anchor } = sideChat;
-    const anchorRecords = yield* threads.getThreadRecords(anchor.threadId, ["messages"], {
-      messageRoles: ["user", "assistant"],
-    });
-    const messages = anchorRecords.messages.filter(
-      (message): message is SummarizerMessage => !message.streaming && message.role !== "system",
+    const anchorRecords = yield* threads.getThreadRecords(
+      anchor.threadId,
+      ["messages", "turnItems"],
+      {
+        messageRoles: ["user", "assistant"],
+        turnItemTypes: ["dynamic_tool"],
+        turnItemStatuses: ["completed"],
+      },
     );
+    const messages = mergeSideChatMessages(anchorRecords).filter((message) => !message.streaming);
     // A rollback or edit removed the highlighted reply; falling back keeps the side chat usable.
     if (!messages.some((message) => message.id === anchor.messageId)) {
       return { status: "fallback", text: null } satisfies OpeningResult;

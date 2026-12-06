@@ -40,6 +40,7 @@ import {
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import {
   resolveT3McpToolDefinition,
+  resolveT3McpToolId,
   type T3McpToolLogo,
   type T3McpToolPresentation,
 } from "@t3tools/shared/t3McpToolPresentation";
@@ -2155,6 +2156,19 @@ export function deriveThreadFeedPresentation(
   const lessonCardAnswerRun =
     lessonThread &&
     activeRunId !== null &&
+    !feed.some(
+      (entry) =>
+        (entry.type === "quiz-card" && entry.runId === activeRunId) ||
+        (entry.type === "activity-group" &&
+          entry.runId === activeRunId &&
+          entry.activities.some(
+            ({ projectedItem: { item } }) =>
+              item.type === "dynamic_tool" &&
+              item.status === "completed" &&
+              resolveT3McpToolId(item.toolName) === "knowledge_map_mark_done" &&
+              !compactDynamicToolOutput(item.output)?.isError,
+          )),
+    ) &&
     feed.some(
       (entry) =>
         entry.type === "message" &&

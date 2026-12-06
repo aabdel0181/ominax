@@ -3,11 +3,13 @@ import {
   SIDE_CHAT_DEFAULT_TEACHING_LINE,
   SIDE_CHAT_LABEL_MAX_CHARS,
   SIDE_CHAT_SUMMARIZER_INPUT_BUDGET_CHARS,
-  type MessageId,
+  MessageId,
   type OrchestrationV2SideChatAnchor,
   type OrchestrationV2SideChatOpening,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import {
   splitsSurrogatePair,
   truncateGraphemes,
@@ -18,6 +20,48 @@ const ELLIPSIS = "…";
 const MARKDOWN_MARKER = /[*_`]/;
 const WHITESPACE = /\s/;
 const PARAGRAPH_BREAK = /\n[ \t]*\n/g;
+
+/** Adds completed send_to_user items as assistant messages for side-chat text operations. */
+export function mergeSideChatMessages(input: {
+  readonly messages: ReadonlyArray<{
+    readonly id: MessageId;
+    readonly role: string;
+    readonly text: string;
+    readonly streaming: boolean;
+    readonly createdAt: DateTime.Utc;
+  }>;
+  readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
+}): ReadonlyArray<{
+  readonly id: MessageId;
+  readonly role: "user" | "assistant";
+  readonly text: string;
+  readonly streaming: boolean;
+  readonly createdAt: DateTime.Utc;
+}> {
+  const messages = input.messages.filter(
+    (message): message is (typeof input.messages)[number] & { role: "user" | "assistant" } =>
+      message.role === "user" || message.role === "assistant",
+  );
+  const sentMessages = input.turnItems.flatMap((item) => {
+    if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
+    const text = sentMessageFromToolItem(item);
+    return text === undefined
+      ? []
+      : [
+          {
+            id: MessageId.make(item.id),
+            role: "assistant" as const,
+            text,
+            streaming: false,
+            createdAt: item.startedAt ?? item.updatedAt,
+          },
+        ];
+  });
+  return [...messages, ...sentMessages].toSorted(
+    (left, right) =>
+      DateTime.toEpochMillis(left.createdAt) - DateTime.toEpochMillis(right.createdAt),
+  );
+}
 
 /**
  * The label for a side chat, from its highlighted text. The label schema counts UTF-16 units,

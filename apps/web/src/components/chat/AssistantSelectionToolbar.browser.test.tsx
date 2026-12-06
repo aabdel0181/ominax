@@ -190,12 +190,20 @@ describe("AssistantSelectionToolbar", () => {
     await expect.element(askButton()).not.toBeInTheDocument();
   });
 
-  it.each([
-    ["an agent sent with send_to_user", { sentMessage: true }],
-    ["in a proposed plan", { proposedPlan: true }],
-  ])("offers only Cite on text %s, from the toolbar or the shortcut", async (_, where) => {
+  it("offers Ask in side chat on text an agent sent with send_to_user", async () => {
     const onAskInSideChat = vi.fn(() => true);
-    await using screen = await render(<Reply {...where} onAskInSideChat={onAskInSideChat} />);
+    await using screen = await render(<Reply sentMessage onAskInSideChat={onAskInSideChat} />);
+    select(screen.container, 20, 37);
+
+    await expect.element(citeButton()).toBeVisible();
+    await askButton().click();
+    expect(onAskInSideChat).toHaveBeenCalledOnce();
+    expect(askSelectionInSideChat(window.getSelection())).toBe(false);
+  });
+
+  it("offers only Cite on text in a proposed plan", async () => {
+    const onAskInSideChat = vi.fn(() => true);
+    await using screen = await render(<Reply proposedPlan onAskInSideChat={onAskInSideChat} />);
     select(screen.container, 20, 37);
 
     await expect.element(citeButton()).toBeVisible();

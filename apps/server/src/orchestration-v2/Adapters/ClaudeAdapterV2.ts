@@ -2825,6 +2825,10 @@ export function makeClaudeQueryOptions(input: {
           },
         } as ClaudeSdkSettings);
   const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
+  // A posted card is the learner's turn; Opus xhigh otherwise idles 30 s to minutes before ending,
+  // and the learner's answer queues behind it. A refused card goes to PostToolUseFailure instead.
+  const endTurnAfterCard: HookCallback = () =>
+    Promise.resolve({ continue: false, stopReason: "Lesson card posted; ending the turn." });
   const lessonToolGuard: HookCallback = (hookInput) => {
     if (hookInput.hook_event_name !== "PreToolUse") return Promise.resolve({});
     const result = lessonToolPolicy({
@@ -2933,6 +2937,12 @@ export function makeClaudeQueryOptions(input: {
                       matcher: "Bash|Edit|Write|NotebookEdit|Monitor|WebFetch",
                       hooks: [lessonToolGuard],
                       onFailure: "block" as const,
+                    },
+                  ],
+                  PostToolUse: [
+                    {
+                      matcher: `mcp__${CLAUDE_T3_MCP_SERVER}__(question_card|quiz_card)`,
+                      hooks: [endTurnAfterCard],
                     },
                   ],
                 }

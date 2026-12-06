@@ -67,7 +67,7 @@ export function QuizCard(props: {
       ? undefined
       : options.find((option) => option.option === sentAnswer);
   const sentPickCorrect = sentPick?.correct === true;
-  const wrongOptions = quizRevealWrongIdeas(options);
+  const wrongOptions = quizRevealWrongIdeas(options, sentAnswer ?? undefined);
 
   const submit = async () => {
     if (sending || revealed || selected === null) return;

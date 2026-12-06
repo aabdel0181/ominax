@@ -58,7 +58,7 @@ describe("shouldNudgeLessonCard", () => {
       ),
     ).toBe(false);
     expect(shouldNudgeLessonCard(input({ thread: { ...thread, lesson: undefined } }))).toBe(false);
-    expect(shouldNudgeLessonCard(input({ runs: [run, { status: "queued" }] }))).toBe(false);
+    expect(shouldNudgeLessonCard(input({ runs: [run, { ...run, status: "queued" }] }))).toBe(false);
   });
 
   // APP-176b: an opening turn posted two cards; answering the newer one left the older one open.
@@ -96,7 +96,7 @@ describe("shouldNudgeLessonCard", () => {
     ).toBe(true);
   });
 
-  it("treats a card closed by this run's course_problems skip as closed, as clients do", () => {
+  it("does not nudge after a course_problems skip (walk r18 phys goodbye)", () => {
     const cardReply = {
       ...learnerMessage,
       id: MessageId.make("card:reply"),
@@ -123,9 +123,43 @@ describe("shouldNudgeLessonCard", () => {
       output: { closedCardItemId: "card" },
     } as const;
     const messages = [learnerMessage, cardReply];
-    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(true);
+    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(false);
     expect(
       shouldNudgeLessonCard(input({ messages, turnItems: [{ ...skip, status: "failed" }] })),
+    ).toBe(false);
+  });
+
+  it("does not nudge a reply to a card posted by an earlier nudge run", () => {
+    const nudgeRun = {
+      ...run,
+      id: RunId.make("nudge-run"),
+      userMessageId: MessageId.make("message:lesson-card-nudge:lesson:nudge-run"),
+    } as const;
+    const cardReply = {
+      ...learnerMessage,
+      id: MessageId.make("card-11:reply"),
+      role: "assistant",
+      runId: nudgeRun.id,
+    } as const;
+    const answerRun = {
+      ...run,
+      id: RunId.make("answer-run"),
+      userMessageId: MessageId.make("answer-card-11"),
+    } as const;
+    const answer = {
+      ...learnerMessage,
+      id: answerRun.userMessageId,
+      runId: answerRun.id,
+      text: 'Quiz answer: "A", right.\n\n(card card-11)',
+    } as const;
+    expect(
+      shouldNudgeLessonCard(
+        input({
+          completedRun: answerRun,
+          runs: [answerRun, nudgeRun],
+          messages: [learnerMessage, cardReply, answer],
+        }),
+      ),
     ).toBe(false);
   });
 

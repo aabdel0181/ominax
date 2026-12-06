@@ -454,6 +454,27 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       ),
       {},
     );
+    const post = lesson.hooks?.PostToolUse?.[0];
+    assert.equal(post?.matcher, "mcp__t3-code__(question_card|quiz_card)");
+    assert.deepEqual(
+      await post!.hooks[0]!(
+        {
+          hook_event_name: "PostToolUse",
+          tool_name: "mcp__t3-code__question_card",
+          tool_input: {},
+          tool_response: [{ type: "text", text: '{"questionCard":{"question":"Why?"}}' }],
+          tool_use_id: "tool-card",
+          session_id: "session-1",
+          transcript_path: "/tmp/transcript.jsonl",
+          cwd: "/home/quokka/cw2",
+        },
+        "tool-card",
+        { signal: new AbortController().signal },
+      ),
+      { continue: false, stopReason: "Lesson card posted; ending the turn." },
+    );
+    // Claude Code sends refused (isError) MCP calls to PostToolUseFailure, so those never stop.
+    assert.isUndefined(lesson.hooks?.PostToolUseFailure);
     assert.isUndefined(make(false).hooks);
   });
 

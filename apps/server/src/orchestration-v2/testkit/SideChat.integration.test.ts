@@ -16,6 +16,7 @@ import {
   SIDE_CHAT_OPENING_WAIT_CAP_MS,
   TextGenerationError,
   ThreadId,
+  TurnItemId,
   type ServerProvider,
 } from "@t3tools/contracts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -130,6 +131,65 @@ const withAnchorMessage = (change: Partial<SeedMessage>): ReadonlyArray<SeedMess
   );
 
 describe("thread.side_chat.open", () => {
+  it.effect("opens on a completed send_to_user item", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const itemId = TurnItemId.make("turn-item:sent-teaching");
+      const sentText = "## Lesson 2: Sent teaching\n\nThe observation space is the state.";
+      yield* createLesson();
+      const now = yield* DateTime.now;
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make("event:sent-teaching"),
+            type: "turn-item.updated",
+            threadId: LESSON_THREAD_ID,
+            occurredAt: now,
+            payload: {
+              id: itemId,
+              threadId: LESSON_THREAD_ID,
+              runId: null,
+              nodeId: null,
+              providerThreadId: null,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: 100,
+              status: "completed",
+              title: "send_to_user",
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              type: "dynamic_tool",
+              toolName: "mcp__t3-code__send_to_user",
+              input: { message: sentText },
+              output: { sentMessage: sentText },
+            },
+          },
+        ],
+      });
+      yield* orchestrator.dispatch(
+        openSideChatCommand({
+          commandId: OPEN_REQUEST_ID,
+          threadId: SIDE_CHAT_THREAD_ID,
+          anchor: {
+            threadId: LESSON_THREAD_ID,
+            messageId: MessageId.make(itemId),
+            start: 44,
+            end: 61,
+            prefix: "The observation ",
+            suffix: " is the state.",
+          },
+          excerpt: "observation space",
+        }),
+      );
+      const opened = yield* orchestrator.getThreadRecords(SIDE_CHAT_THREAD_ID, []);
+      assert.equal(opened.thread.sideChat?.section, "Lesson 2: Sent teaching");
+      assert.include(opened.thread.sideChat?.excerptContext ?? "", sentText);
+    }).pipe(Effect.provide(openHarness())),
+  );
+
   it.effect.each([
     {
       name: "a highlighted reply",

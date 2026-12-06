@@ -317,6 +317,81 @@ it.effect("folds source into both returned card replies", () =>
   ),
 );
 
+it.effect("strips a folded verdict only after a graded card answer", () => {
+  const threadId = ThreadId.make("quiz-verdict-test");
+  const shell = { ...McpToolAccessTestkit.liveThreadShell(threadId), tags: ["lesson"] };
+  const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+  const context = {
+    environmentId: EnvironmentId.make("quiz-verdict-environment"),
+    requestNamespace: "quiz-verdict-session",
+    thread: {
+      threadId,
+      providerSessionId: "quiz-verdict-session",
+      providerInstanceId: ProviderInstanceId.make("codex"),
+    },
+    client: undefined,
+    capabilities: new Set(["orchestration" as const]),
+    issuedAt: 0,
+  } satisfies McpInvocationContext.McpInvocationScope;
+  const ask = (messages: ReadonlyArray<unknown>, input: Record<string, unknown>) =>
+    Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      return yield* toolkit
+        .handle("question_card", input as never)
+        .pipe(Stream.unwrap, Stream.runCollect);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+          Layer.succeed(McpInvocationContext.McpInvocationContext, context),
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getThreadShell: () => Effect.succeed(shell),
+            getTurnItem: () => Effect.succeed({ item: null as never }),
+            getProjectThreadRecords: () =>
+              Effect.succeed({
+                ...projection,
+                messages,
+              } as unknown as OrchestrationV2ThreadProjection),
+          }),
+        ),
+      ),
+    );
+  return Effect.gen(function* () {
+    const gradedFiber = yield* ask(
+      [at(26, "user", 'Number answer: "3", right.\n\n(card card-1)')],
+      {
+        terms: [],
+        reply: "x".repeat(250),
+        source: "",
+        question: "Mass?",
+        number: { answer: 3, tolerance: 0 },
+        verdict: "Right. Because the balance is stable.",
+      },
+    ).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    const graded = yield* Fiber.join(gradedFiber);
+    const gradedResult = graded.at(-1)?.result as
+      | { readonly questionCard?: { readonly reply?: string } }
+      | undefined;
+    const gradedReply = gradedResult?.questionCard?.reply;
+    expect(gradedReply).toBe(`Because the balance is stable.\n\n${"x".repeat(250)}`);
+
+    const freeTextFiber = yield* ask([at(26, "user", "I think so.\n\n(card card-1)")], {
+      terms: [],
+      reply: "x".repeat(250),
+      source: "",
+      question: "Why?",
+      keyPoints: ["The forces cancel."],
+      verdict: "Right. The explanation is straightforward.",
+    }).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    const freeText = yield* Fiber.join(freeTextFiber);
+    expect(freeText.at(-1)?.result).toMatchObject({
+      questionCard: { reply: `Right. The explanation is straightforward.\n\n${"x".repeat(250)}` },
+    });
+  });
+});
+
 it.effect("refuses thin teaching after a verdict and picture without repeating it", () => {
   const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-handler-test"));
   const projection = McpToolAccessTestkit.idleThreadProjection(shell);

@@ -154,13 +154,25 @@ export function SentMessageTimelineRow({
   row: Extract<TimelineRow, { kind: "sent-message" }>;
 }) {
   const ctx = use(TimelineRowCtx);
+  const messageId = MessageId.make(row.id);
+  const { onOpenSideChat } = ctx;
+  const sideChatMarks = useSideChatMarks(
+    onOpenSideChat === undefined ? null : ctx.threadRef,
+    messageId,
+  );
+  const [unresolvedSideChatMarks, setUnresolvedSideChatMarks] =
+    useState<ReadonlyArray<SideChatMark>>(NO_SIDE_CHAT_MARKS);
+  const marksShown = onOpenSideChat !== undefined && sideChatMarks.length > 0;
+  const unresolvedSideChatsChip =
+    marksShown && unresolvedSideChatMarks.length > 0 ? (
+      <SideChatMarksChip marks={unresolvedSideChatMarks} onOpen={onOpenSideChat} />
+    ) : null;
 
   return (
-    <div className="min-w-0 px-1 py-0.5" data-sent-message="">
+    <div className={cn("relative min-w-0 px-1 py-0.5", marksShown && "pr-6")} data-sent-message="">
       <MessageAuthorHeading>{APP_BASE_NAME}</MessageAuthorHeading>
-      {/* Sent messages have no message id; citations name their turn item instead. */}
       <AssistantCitationSource
-        messageId={MessageId.make(row.id)}
+        messageId={messageId}
         {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
         itemKey={row.id}
         request={ctx.citationRequest}
@@ -179,6 +191,15 @@ export function SentMessageTimelineRow({
           onImageExpand={ctx.onImageExpand}
         />
       </AssistantCitationSource>
+      {marksShown ? (
+        <SideChatMarks
+          messageId={messageId}
+          marks={sideChatMarks}
+          onOpen={onOpenSideChat}
+          onUnresolvedChange={setUnresolvedSideChatMarks}
+        />
+      ) : null}
+      {unresolvedSideChatsChip}
     </div>
   );
 }

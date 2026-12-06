@@ -73,7 +73,10 @@ import {
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
-import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentation";
+import {
+  resolveT3McpToolDefinition,
+  resolveT3McpToolId,
+} from "@t3tools/shared/t3McpToolPresentation";
 import {
   compactDynamicToolOutput,
   courseProblemSkippedCardId,
@@ -987,9 +990,22 @@ export function isLessonCardAnswerRun(
 ): boolean {
   // A settled run, or a card answer still waiting for its run, keeps the ordinary rows.
   const runId = deriveUnsettledRunId(latestRun, runningRunId);
+  const runPostedCardOrSavedKnowledge = entries.some((entry) => {
+    if (entry.kind === "quiz-card") return entry.runId === runId;
+    if (entry.kind !== "work") return false;
+    const item = entry.entry.projectedItem?.item;
+    return (
+      item?.runId === runId &&
+      item.type === "dynamic_tool" &&
+      item.status === "completed" &&
+      resolveT3McpToolId(item.toolName) === "knowledge_map_mark_done" &&
+      !compactDynamicToolOutput(item.output)?.isError
+    );
+  });
   return (
     lesson &&
     runId !== null &&
+    !runPostedCardOrSavedKnowledge &&
     entries.some(
       (entry) =>
         entry.kind === "message" &&
