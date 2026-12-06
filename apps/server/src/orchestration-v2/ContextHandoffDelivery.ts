@@ -1,6 +1,7 @@
 import type {
   OrchestrationV2ContextHandoff,
   OrchestrationV2ProviderThread,
+  RunId,
   ThreadId,
 } from "@t3tools/contracts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -21,6 +22,9 @@ import {
 
 // A first word with a second slash is a path, not a command.
 const SLASH_COMMAND = /^\s*\/[^\s/]+(?:\s|$)/u;
+// agy runs a known command found anywhere in the prompt, so a word joiner keeps quoted ones inert.
+const QUOTED_SLASH_COMMAND = /(?<=^|\s)\/(?=[^\s/]+(?:\s|$))/gu;
+const quoteSlashCommands = (text: string) => text.replace(QUOTED_SLASH_COMMAND, "/\u2060");
 
 /** Providers only run a native command that opens the prompt, so its turn defers inline context to the next one. */
 export const isSlashCommandMessage = (message: {
@@ -50,6 +54,7 @@ export const deliverContextHandoffs = Effect.fn("orchestrationV2.deliverContextH
     readonly providerThread: OrchestrationV2ProviderThread;
     /** The thread a history-less handoff points at; a side chat names its lesson. */
     readonly historyThreadId?: ThreadId | undefined;
+    readonly runId?: RunId;
     readonly budget: number | Effect.Effect<number, BudgetError>;
     readonly deferInline?: boolean;
     /** Handoffs that are dropped whole, rather than failing the turn, when they do not fit. */
@@ -96,11 +101,14 @@ export const deliverContextHandoffs = Effect.fn("orchestrationV2.deliverContextH
           if (seen.has(message.itemId)) return false;
           seen.add(message.itemId);
           return true;
-        });
-      const oldContext = handoffs
-        .filter((handoff) => handoff.history === undefined)
-        .map((handoff) => handoff.summaryText)
-        .join("\n\n");
+        })
+        .map((message) => ({ ...message, text: quoteSlashCommands(message.text) }));
+      const oldContext = quoteSlashCommands(
+        handoffs
+          .filter((handoff) => handoff.history === undefined)
+          .map((handoff) => handoff.summaryText)
+          .join("\n\n"),
+      );
       const sideChatOnly = handoffs.every(
         (handoff) =>
           handoff.history === undefined &&
@@ -194,6 +202,7 @@ export const deliverContextHandoffs = Effect.fn("orchestrationV2.deliverContextH
                   delivery: {
                     nativeThreadId,
                     status,
+                    ...(input.runId === undefined ? {} : { runId: input.runId }),
                     omittedItemIds: [
                       ...(handoff.history?.omittedItemIds ?? []),
                       ...(handoff.history?.messages ?? [])

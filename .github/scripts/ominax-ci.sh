@@ -124,14 +124,20 @@ s/^(            )sudo apt-get update -o Acquire::Languages=none \\$/\1dpkg -s li
 }
 # The box Wi-Fi drops for minutes, while the curl in ensure:electron retries for
 # seconds and upload-artifact not at all (REL-103). The Electron fetch tries
-# again after 30 s and 2 min, which still fits Build in its 15 min; uploads go
-# through retry-upload-artifact. Failure-only uploads stay as they are.
+# again after 30 s and 2 min, which still fits Build in its 15 min; Test and
+# Test Server uploads go through retry-upload-artifact. Failure-only uploads stay as they are.
 s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait in 30 120 0; do vp run --filter @t3tools\/desktop ensure:electron \&\& exit 0; [ $wait = 0 ] || { echo "::warning::Electron fetch failed; retrying in ${wait}s."; sleep $wait; }; done; exit 1/
-/^  test_server:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
-# Check has no checkout for the retry action, so its required download gets one
+/^  test(_server)?:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
+# Check has no checkout for the retry action, so each required download gets one
 # retry after a minute instead.
 s/^      - name: Require transfer measurements$/&\
         id: transfer\
+        continue-on-error: true/
+s/^      - name: Require wire benchmark measurements$/&\
+        id: wire\
+        continue-on-error: true/
+s/^      - name: Require client wire measurements$/&\
+        id: client_wire\
         continue-on-error: true/
 /^  check:$/,${
   /^          path: \$\{\{ runner\.temp \}\}\/thread-transfer$/a\
@@ -146,9 +152,33 @@ s/^      - name: Require transfer measurements$/&\
         with:\
           name: thread-transfer-results\
           path: ${{ runner.temp }}/thread-transfer
+  /^          path: \$\{\{ runner\.temp \}\}\/wire-transfer-benchmark$/a\
+\
+      - name: Wait before retrying the wire benchmark measurements\
+        if: steps.wire.outcome == '\''failure'\''\
+        run: sleep 60\
+\
+      - name: Retry requiring wire benchmark measurements\
+        if: steps.wire.outcome == '\''failure'\''\
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\
+        with:\
+          name: wire-transfer-benchmark-results\
+          path: ${{ runner.temp }}/wire-transfer-benchmark
+  /^          path: \$\{\{ runner\.temp \}\}\/client-wire-benchmark$/a\
+\
+      - name: Wait before retrying the client wire measurements\
+        if: steps.client_wire.outcome == '\''failure'\''\
+        run: sleep 60\
+\
+      - name: Retry requiring client wire measurements\
+        if: steps.client_wire.outcome == '\''failure'\''\
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\
+        with:\
+          name: client-wire-benchmark-results\
+          path: ${{ runner.temp }}/client-wire-benchmark
 }
 # The resumable release publish of the fork has its own node test (REL-107).
-s#^(        run: node --test \.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
+s#^(        run: node --test .*\.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -222,14 +252,16 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "tested-tree reuse not applied"
 [[ $(count 'do vp run --filter @t3tools/desktop ensure:electron &&') -eq 3 ]] ||
   fail "Electron fetch retry not applied"
-[[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 2 ]] ||
+[[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 4 ]] ||
   fail "upload retries not applied"
 [[ $(count 'workflow-credentials.test.cjs .github/scripts/ominax-publish-release.test.cjs$') -eq 1 ]] ||
   fail "publish test not added to the script tests"
 [[ $(count '^            /.github/actions/retry-upload-artifact/$') -eq 1 ]] ||
   fail "retry action missing from the changes checkout"
-[[ $(count '^        id: transfer$') -eq 1 && $(count '^      - name: Retry requiring transfer measurements$') -eq 1 ]] ||
-  fail "transfer measurement retry not applied"
+[[ $(count '^        id: transfer$') -eq 1 && $(count '^      - name: Retry requiring transfer measurements$') -eq 1 &&
+  $(count '^        id: wire$') -eq 1 && $(count '^      - name: Retry requiring wire benchmark measurements$') -eq 1 &&
+  $(count '^        id: client_wire$') -eq 1 && $(count '^      - name: Retry requiring client wire measurements$') -eq 1 ]] ||
+  fail "measurement download retries not applied"
 # Any runner label, including one set through a matrix or an input.
 if grep -nE 'blacksmith-[0-9]+vcpu-' <<<"$generated" >&2; then
   fail "unmapped Blacksmith runner"

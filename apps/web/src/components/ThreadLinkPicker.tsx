@@ -1,4 +1,5 @@
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
 import { type EnvironmentId, isAnySideChatThread, type ThreadId } from "@t3tools/contracts";
 import { CheckIcon, MessageSquareIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
@@ -45,7 +46,7 @@ export function ThreadLinkPicker({
     projectNames.get(scopedProjectKey(scopeProjectRef(thread.environmentId, thread.projectId)));
   const matches = threadLinkMatcher(query);
   const { candidates, matchesElsewhere } = threadLinkCandidates(
-    threads,
+    filterSearchableThreads(threads),
     environmentId,
     (thread) =>
       !isAnySideChatThread(thread) && matches(`${thread.title} ${projectNameFor(thread) ?? ""}`),
