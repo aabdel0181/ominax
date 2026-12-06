@@ -206,6 +206,7 @@ import * as VcsProcess from "../src/vcs/VcsProcess.ts";
 import * as VcsProvisioningService from "../src/vcs/VcsProvisioningService.ts";
 import * as VcsStatusBroadcaster from "../src/vcs/VcsStatusBroadcaster.ts";
 import * as WorkflowRuntime from "../src/workflows/WorkflowRuntime.ts";
+import * as LessonService from "../src/orchestration-v2/lesson/LessonService.ts";
 import * as Workflows from "../src/workflows/Workflows.ts";
 // oxlint-disable-next-line t3code/no-layout-command-approval-writes -- Test harness mounts Ws.layer which requires LayoutCommandApprovalWrites.
 import * as LayoutCommandApprovalWrites from "../src/workspace/LayoutCommandApprovalWrites.ts";
@@ -1321,6 +1322,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(AcpRegistrySessions.AcpRegistrySessions)({}),
         Layer.mock(AgentSessionImporter.AgentSessionImporter)({}),
         Layer.mock(AgentSessionScanner.AgentSessionScanner)({}),
+        Layer.mock(LessonService.LessonService)({}),
         Layer.mock(AnalyticsService.AnalyticsService)({
           record: () => Effect.succeed(false),
           recordOwners: () => Effect.void,

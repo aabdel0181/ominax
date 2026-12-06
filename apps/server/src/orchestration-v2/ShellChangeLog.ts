@@ -1,3 +1,4 @@
+import { isTranscriptQuietThread } from "@t3tools/contracts";
 import type { ApplicationStoredEvent, ThreadId } from "@t3tools/contracts";
 
 import {
@@ -60,7 +61,7 @@ export function makeShellChangeLog(maxChanges = MAX_CHANGED_AGGREGATES) {
           ? sequence
           : (previous?.acknowledgedSequence ?? 0),
       subagentCreatedSequence:
-        event.type === "thread.created" && event.payload.lineage.relationshipToParent === "subagent"
+        event.type === "thread.created" && isTranscriptQuietThread(event.payload)
           ? sequence
           : (previous?.subagentCreatedSequence ?? 0),
     };
@@ -121,8 +122,8 @@ export function makeShellChangeLog(maxChanges = MAX_CHANGED_AGGREGATES) {
 
 /**
  * What replaying the events after `afterSequence` would coalesce to: each key's last event that
- * the subagent filter keeps, marked when the range acknowledged a command. Subagents created in
- * the range join `subagentThreadIds`, as replaying their `thread.created` would add them.
+ * the subagent filter keeps, marked when the range acknowledged a command. Subagents and T3 Learn
+ * side chats created in the range join `subagentThreadIds`, as replaying their `thread.created` would.
  */
 export function shellReplayFromChanges(
   changes: ReadonlyArray<ShellChange>,
