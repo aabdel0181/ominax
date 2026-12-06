@@ -2750,21 +2750,11 @@ export function makeClaudeQueryOptions(input: {
           },
         } as ClaudeSdkSettings);
   const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
+  // A posted card is the learner's turn; Opus xhigh otherwise idles 30 s to minutes before ending,
+  // and the learner's answer queues behind it. A refused card goes to PostToolUseFailure instead.
+  const endTurnAfterCard: HookCallback = () =>
+    Promise.resolve({ continue: false, stopReason: "Lesson card posted; ending the turn." });
   const lessonToolGuard: HookCallback = (hookInput) => {
-    if (hookInput.hook_event_name === "PostToolUseFailure") return Promise.resolve({});
-    if (hookInput.hook_event_name === "PostToolUse") {
-      if (
-        hookInput.tool_name !== "mcp__t3-code__question_card" &&
-        hookInput.tool_name !== "mcp__t3-code__quiz_card"
-      ) {
-        return Promise.resolve({});
-      }
-      return Promise.resolve(
-        compactDynamicToolOutput(hookInput.tool_response)?.isError
-          ? {}
-          : { continue: false, stopReason: "Lesson card posted; ending the turn." },
-      );
-    }
     if (hookInput.hook_event_name !== "PreToolUse") return Promise.resolve({});
     const result = lessonToolPolicy({
       toolName: hookInput.tool_name,
@@ -2876,14 +2866,8 @@ export function makeClaudeQueryOptions(input: {
                   ],
                   PostToolUse: [
                     {
-                      matcher: "mcp__t3-code__(question_card|quiz_card)",
-                      hooks: [lessonToolGuard],
-                    },
-                  ],
-                  PostToolUseFailure: [
-                    {
-                      matcher: "mcp__t3-code__(question_card|quiz_card)",
-                      hooks: [lessonToolGuard],
+                      matcher: `mcp__${CLAUDE_T3_MCP_SERVER}__(question_card|quiz_card)`,
+                      hooks: [endTurnAfterCard],
                     },
                   ],
                 }
@@ -5577,7 +5561,6 @@ function terminalStatusFromResult(
   ) {
     return "interrupted";
   }
-  if (message.terminal_reason === "hook_stopped") return "completed";
   if (message.subtype === "success") {
     // The SDK can report API failures as subtype "success" with is_error set.
     return isOverloadedResult(message) ||

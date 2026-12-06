@@ -5,7 +5,7 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
-import { answeredCardAnswers, cardAnswerId as answeredCardId } from "@t3tools/shared/quizCard";
+import { answeredCardAnswers, cardAnswerId } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
   compactDynamicToolOutput,
@@ -60,15 +60,16 @@ export function shouldNudgeLessonCard(input: {
 }): boolean {
   const { thread, completedRun, runs, messages, turnItems } = input;
   const started = messages.find((message) => message.id === completedRun.userMessageId);
-  const answeredNudgeCard = started === undefined ? undefined : answeredCardId(started.text);
-  const answeredCardFromNudge =
-    answeredNudgeCard === undefined
-      ? false
-      : (() => {
-          const cardReply = messages.find((message) => message.id === `${answeredNudgeCard}:reply`);
-          const nudgeRun = runs.find((run) => run.id === cardReply?.runId);
-          return nudgeRun?.userMessageId?.startsWith("message:lesson-card-nudge:") ?? false;
-        })();
+  // The tutor ended again after the learner answered the nudge's own card: that end is on purpose.
+  const answeredCard = started && cardAnswerId(started.text);
+  const answeredCardRunId = messages.find(
+    (message) => answeredCard !== undefined && message.id === `${answeredCard}:reply`,
+  )?.runId;
+  const answeredCardFromNudge = runs.some(
+    (run) =>
+      run.id === answeredCardRunId &&
+      run.userMessageId?.startsWith("message:lesson-card-nudge:") === true,
+  );
   // Opus often ends a turn with send_to_user, which clients show as the tutor's own text.
   const reply = [
     ...messages.flatMap((message) =>

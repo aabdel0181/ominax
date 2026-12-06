@@ -583,7 +583,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
           hook_event_name: "PostToolUse",
           tool_name: "mcp__t3-code__question_card",
           tool_input: {},
-          tool_response: { questionCard: { question: "Why?" } },
+          tool_response: [{ type: "text", text: '{"questionCard":{"question":"Why?"}}' }],
           tool_use_id: "tool-card",
           session_id: "session-1",
           transcript_path: "/tmp/transcript.jsonl",
@@ -594,57 +594,8 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       ),
       { continue: false, stopReason: "Lesson card posted; ending the turn." },
     );
-    assert.deepEqual(
-      await post!.hooks[0]!(
-        {
-          hook_event_name: "PostToolUse",
-          tool_name: "mcp__t3-code__quiz_card",
-          tool_input: {},
-          tool_response: { isError: true },
-          tool_use_id: "tool-card-error",
-          session_id: "session-1",
-          transcript_path: "/tmp/transcript.jsonl",
-          cwd: "/home/quokka/cw2",
-        },
-        "tool-card-error",
-        { signal: new AbortController().signal },
-      ),
-      {},
-    );
-    assert.deepEqual(
-      await post!.hooks[0]!(
-        {
-          hook_event_name: "PostToolUse",
-          tool_name: "mcp__t3-code__send_to_user",
-          tool_input: {},
-          tool_response: {},
-          tool_use_id: "tool-other",
-          session_id: "session-1",
-          transcript_path: "/tmp/transcript.jsonl",
-          cwd: "/home/quokka/cw2",
-        },
-        "tool-other",
-        { signal: new AbortController().signal },
-      ),
-      {},
-    );
-    assert.deepEqual(
-      await lesson.hooks?.PostToolUseFailure?.[0]?.hooks[0]?.(
-        {
-          hook_event_name: "PostToolUseFailure",
-          tool_name: "mcp__t3-code__question_card",
-          tool_input: {},
-          tool_use_id: "tool-card-failure",
-          error: "MCP error",
-          session_id: "session-1",
-          transcript_path: "/tmp/transcript.jsonl",
-          cwd: "/home/quokka/cw2",
-        },
-        "tool-card-failure",
-        { signal: new AbortController().signal },
-      ),
-      {},
-    );
+    // Claude Code sends refused (isError) MCP calls to PostToolUseFailure, so those never stop.
+    assert.isUndefined(lesson.hooks?.PostToolUseFailure);
     assert.isUndefined(make(false).hooks);
   });
 

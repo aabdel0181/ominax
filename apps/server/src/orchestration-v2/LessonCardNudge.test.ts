@@ -96,7 +96,7 @@ describe("shouldNudgeLessonCard", () => {
     ).toBe(true);
   });
 
-  it("treats a card closed by this run's course_problems skip as closed, as clients do", () => {
+  it("does not nudge after a course_problems skip (walk r18 phys goodbye)", () => {
     const cardReply = {
       ...learnerMessage,
       id: MessageId.make("card:reply"),
