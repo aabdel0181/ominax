@@ -287,6 +287,16 @@ const MOD_ENTER = isMacPlatform(navigator.platform)
   ? "{Meta>}{Enter}{/Meta}"
   : "{Control>}{Enter}{/Control}";
 
+it("sends in place on Mod+Enter while the side chat is idle", async () => {
+  const dispatch = setup();
+  await using screen = await render(composer({ turnRunning: false }));
+  await typeQuestion(screen);
+  await userEvent.keyboard(MOD_ENTER);
+  expect(dispatch).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ input: expect.objectContaining({ dispatchMode: "start" }) }),
+  );
+});
+
 it.each([
   ["steers on Enter", {}, "{Enter}", "steer", "steer"],
   ["queues on Mod+Enter", {}, MOD_ENTER, "queue", "queued_turn"],

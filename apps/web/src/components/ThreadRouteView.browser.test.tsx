@@ -5,7 +5,20 @@ import { expect, it, vi } from "vite-plus/test";
 const state = vi.hoisted(() => ({
   shells: [] as ReadonlyArray<{ readonly id: string }>,
   shellStatus: "live" as string,
+  navigate: null as ((options: unknown) => Promise<void>) | null,
 }));
+
+// A test router keeps the route mounted after upstream's go-Home navigation, which the app unmounts.
+vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useNavigate: (() => {
+      const navigate = actual.useNavigate();
+      return state.navigate ?? navigate;
+    }) as never,
+  };
+});
 
 vi.mock(import("../state/entities"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -74,6 +87,7 @@ const NESTED_1 = makeSideChatThreadFixture({
 function setup() {
   state.shells = [LESSON_SHELL, SIDE_1, NESTED_1];
   state.shellStatus = "live";
+  state.navigate = null;
   useRightPanelStore.setState({
     byThreadKey: {},
     threadPanelVisibilityByThreadKey: {},
@@ -121,6 +135,8 @@ it("settles a side chat's route on its lesson with the side chat in the panel", 
 
 it("waits for the live shell, so a side chat deleted since the cached one stays missing", async () => {
   setup();
+  const navigate = vi.fn(() => Promise.resolve());
+  state.navigate = navigate;
   // A reload reads the cached shell first, which can predate the side chat's deletion.
   state.shellStatus = "cached";
   const target = { kind: "server", threadRef: scopeThreadRef(ENVIRONMENT_ID, SIDE_1.id) } as const;
@@ -135,7 +151,8 @@ it("waits for the live shell, so a side chat deleted since the cached one stays 
   expect(
     selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, LESSON_REF).surfaces,
   ).toEqual([]);
-  expect(screen.router?.state.location.pathname).toBe("/environment-local/side-1");
+  // Missing, it goes Home (upstream #49817) rather than to its lesson.
+  expect(navigate).toHaveBeenCalledWith({ to: "/", replace: true });
   await expect.element(screen.getByText("Chat view")).not.toBeInTheDocument();
 });
 
