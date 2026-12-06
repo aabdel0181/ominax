@@ -7,6 +7,7 @@ Opening a side chat from a lesson highlight keeps the selected excerpt and its s
 - `opening-selection` opens from the text-selection toolbar.
 - `opening-shortcut` opens from the registered Ask-in-side-chat selection shortcut.
 - `opening-panel` shows the quoted excerpt and context divider.
+- `opening-sent-message` opens from text the tutor sent with `send_to_user` (most of an Opus lesson's teaching, APP-184); the highlight shows on that message.
 
 ## How to get to it (user POV)
 
@@ -19,6 +20,7 @@ Preconditions: a lesson with a finished assistant reply (the QA lesson `Replay: 
 
 - **Selection.** Select a fresh phrase with the SKILL.md `select` snippet (`SCOPE = '[aria-label="Conversation"]'`), then `preview_click` `role=button[name='Ask in side chat']`. The `Side chat` region opens; `[aria-label="Side chat path"]` reads `Lesson > <phrase>` and the panel asks `What do you want to know about “<phrase>”?`.
 - **Shortcut.** Select another fresh phrase, blur the composer (`document.activeElement.blur()` in the same snippet), then `preview_press` `s` with modifiers `["Control","Alt"]` (`Meta` on macOS). The path reads `Lesson > <new phrase>`.
+- **Sent message.** In a lesson with a `send_to_user` message (`[data-sent-message]`; Opus lessons have many), run the `select` snippet with the loop's selector changed to `[data-sent-message]`, then choose **Ask in side chat**. The panel opens on the phrase and the phrase is highlighted in the sent message. Send one question: the reply should use the lesson (the opening summary ran, not `(summary unavailable)`, on a real text model).
 - **Proof.** `preview_snapshot` with `save: true`; copy the PNG into the evidence directory.
 - **Busy lesson.** With a Haiku check, open a side chat while the lesson is answering and confirm its
   opening prompt includes `The lesson is still answering. So far:` and a line from the running turn.
