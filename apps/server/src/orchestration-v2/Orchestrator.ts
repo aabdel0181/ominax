@@ -251,6 +251,7 @@ import {
   deriveSideChatLabel,
   extractExcerptContext,
   lessonSectionAt,
+  mergeSideChatMessages,
 } from "./sideChat/sideChatText.ts";
 import {
   sideChatChildren,
@@ -6858,8 +6859,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     const anchorProjection = yield* projectionStore
-      .getThreadRecords(command.anchorThreadId, ["messages"], {
+      .getThreadRecords(command.anchorThreadId, ["messages", "turnItems"], {
         messageRoles: ["assistant"],
+        turnItemTypes: ["dynamic_tool"],
+        turnItemStatuses: ["completed"],
       })
       .pipe(
         Effect.mapError(
@@ -6876,9 +6879,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       return yield* refuse("A side chat cannot start another side chat.");
     }
     // No source run is required: only the highlighted reply itself must be finished.
-    const message = anchorProjection.messages.find(
-      (candidate) => candidate.id === command.anchor.messageId,
-    );
+    const messages = mergeSideChatMessages({
+      ...anchorProjection,
+      turnItems: anchorProjection.turnItems.filter(
+        (item): item is Extract<typeof item, { readonly type: "dynamic_tool" }> =>
+          item.type === "dynamic_tool",
+      ),
+    });
+    const message = messages.find((candidate) => candidate.id === command.anchor.messageId);
     if (message === undefined || message.role !== "assistant") {
       return yield* refuse(
         `Message ${command.anchor.messageId} is not an assistant reply in thread ${command.anchorThreadId}.`,
@@ -6904,7 +6912,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         anchor: command.anchor,
         section:
           anchorThread.sideChat === undefined
-            ? (lessonSectionAt(anchorProjection.messages, command.anchor) ?? null)
+            ? (lessonSectionAt(messages, command.anchor) ?? null)
             : (anchorThread.sideChat.section ?? null),
         excerpt: command.excerpt,
         excerptContext:

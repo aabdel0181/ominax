@@ -24,9 +24,9 @@ import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { BackgroundThreadContext } from "./backgroundThread";
 
-// send_to_user and proposed-plan text are citable, but side chats anchor only on assistant replies.
-const isSentMessage = (anchor: AssistantCitationSourceAnchor) =>
-  anchor.source.closest("[data-sent-message], [data-proposed-plan]") !== null;
+// Proposed-plan text is citable, but it is not a lesson reply that can anchor a side chat.
+const isProposedPlan = (anchor: AssistantCitationSourceAnchor) =>
+  anchor.source.closest("[data-proposed-plan]") !== null;
 
 /** The selection as a citation, when it is text in one of `viewport`'s replies. */
 function captureCitation(viewport: HTMLElement, threadRef: ScopedThreadRef) {
@@ -247,7 +247,7 @@ export function AssistantSelectionToolbar({
   const askAbout = (target: ReturnType<typeof captureCitation>) => {
     if (
       !target ||
-      isSentMessage(target.sourceAnchor) ||
+      isProposedPlan(target.sourceAnchor) ||
       askBlockedReasonOf(target.citation) !== null ||
       !onAskInSideChat?.(target.citation, target.sourceAnchor)
     ) {
@@ -290,7 +290,7 @@ export function AssistantSelectionToolbar({
   if (!selection) return null;
   const askTooLong = selection.citation.text.length > SIDE_CHAT_EXCERPT_MAX_CHARS;
   const askBlockedReason = askBlockedReasonOf(selection.citation);
-  const offersAskHere = onAskInSideChat !== undefined && !isSentMessage(selection.sourceAnchor);
+  const offersAskHere = onAskInSideChat !== undefined && !isProposedPlan(selection.sourceAnchor);
   const ask = () => askAbout(selection);
   const citeTooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
   const cite = () => {
