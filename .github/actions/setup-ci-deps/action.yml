@@ -31,12 +31,32 @@ runs:
         echo "node=$(jq -r '.engines.node' package.json)" >> "$GITHUB_OUTPUT"
         echo "pnpm=$(jq -r '.packageManager' package.json)" >> "$GITHUB_OUTPUT"
 
+    # OminaX: the box's job VMs carry main's Vite+ and pnpm store in their image,
+    # because its Wi-Fi can't restore either from the Actions cache in time (REL-109).
+    # They're used only while the image's versions match the pins above.
+    - name: Use the job image's Vite+
+      id: image
+      if: steps.vp.outputs.version != ''
+      shell: bash
+      env:
+        PINNED: ${{ steps.vp.outputs.version }} ${{ steps.vp.outputs.node }} ${{ steps.vp.outputs.pnpm }}
+      run: |
+        [ -f /var/lib/ominax/ci-toolchain ] || exit 0
+        image=$(cat /var/lib/ominax/ci-toolchain)
+        if [ "$image" != "$PINNED" ]; then
+          echo "::warning::The job image has $image, not $PINNED; rebuild it with ominax-linux-runner image."
+          exit 0
+        fi
+        echo "$HOME/.vite-plus/bin" >> "$GITHUB_PATH"
+        "$HOME/.vite-plus/bin/vp" env use "${{ steps.vp.outputs.node }}"
+        echo "hit=true" >> "$GITHUB_OUTPUT"
+
     # Restore only: "Save Vite+" below writes the toolchain before this job
     # installs or runs project code.
     # Pinned because release-desktop.yml signs builds with this action in the job.
     - name: Restore Vite+
       id: vp_cache
-      if: steps.vp.outputs.version != ''
+      if: steps.vp.outputs.version != '' && steps.image.outputs.hit != 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.vite-plus
@@ -57,7 +77,7 @@ runs:
     # stalled stream holds the job that long. It retries 3 times and resumes
     # partial bytes, so a shorter limit costs a slow download only a retry.
     - name: Setup Vite+
-      if: steps.vp_cache.outputs.cache-hit != 'true'
+      if: steps.vp_cache.outputs.cache-hit != 'true' && steps.image.outputs.hit != 'true'
       uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
       env:
         VP_DOWNLOAD_TIMEOUT: "120"
@@ -68,12 +88,12 @@ runs:
 
     # vp downloads pnpm on first use, which would otherwise be after the save.
     - name: Fetch pnpm
-      if: steps.vp.outputs.version != '' && steps.vp_cache.outputs.cache-hit != 'true'
+      if: steps.vp.outputs.version != '' && steps.vp_cache.outputs.cache-hit != 'true' && steps.image.outputs.hit != 'true'
       shell: bash
       run: vp pm cache dir
 
     - name: Save Vite+
-      if: steps.vp.outputs.version != '' && steps.vp_cache.outputs.cache-hit != 'true'
+      if: steps.vp.outputs.version != '' && steps.vp_cache.outputs.cache-hit != 'true' && steps.image.outputs.hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.vite-plus
@@ -106,7 +126,7 @@ runs:
     # against 9s plus an 11s restore.
     - name: Restore pnpm store
       id: pnpm_cache
-      if: inputs.install == 'true'
+      if: inputs.install == 'true' && steps.image.outputs.hit != 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.pnpm_store.outputs.path }}
@@ -148,7 +168,7 @@ runs:
     # compress the store for nothing; all but one pass save-pnpm-store: false.
     - name: Save pnpm store
       if: >-
-        inputs.install == 'true' && inputs.save-pnpm-store == 'true' &&
+        inputs.install == 'true' && inputs.save-pnpm-store == 'true' && steps.image.outputs.hit != 'true' &&
         (github.event_name != 'pull_request' || github.base_ref == github.event.repository.default_branch) &&
         steps.pnpm_cache.outputs.cache-hit != 'true' &&
         (steps.pnpm_store.outputs.namespace == 'full' ||

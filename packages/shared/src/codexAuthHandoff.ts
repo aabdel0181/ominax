@@ -2,7 +2,11 @@ import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { oauthCallbackUrl } from "./oauthCallback.ts";
 import { providerAuthReturnUrl } from "./providerAuthReturnUrl.ts";
-import { T3_LEARN_LINK_SCHEME, T3_LEARN_LINK_SCHEMES } from "./t3LearnIdentity.ts";
+import {
+  T3_LEARN_LINK_SCHEME,
+  T3_LEARN_LINK_SCHEMES,
+  T3_LEARN_PRODUCT_NAME,
+} from "./t3LearnIdentity.ts";
 
 export const CodexAuthHandoff = Schema.Struct({
   authorizationUrl: Schema.String.check(Schema.isMaxLength(16_384)),
@@ -102,7 +106,7 @@ export function codexAuthDeliveryUrl(input: CodexAuthHandoff, callbackUrl: strin
   const request = codexAuthorizationRequest(input.authorizationUrl);
   codexCallbackUrl(callbackUrl, request.redirectUri, request.state);
   const destination = providerAuthReturnUrl(input.returnUrl);
-  if (!destination) throw new Error("Invalid T3 Code return address.");
+  if (!destination) throw new Error(`Invalid ${T3_LEARN_PRODUCT_NAME} return address.`);
   const url = new URL(destination);
   const delivery = {
     environmentId: input.environmentId,

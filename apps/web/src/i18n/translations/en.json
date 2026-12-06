@@ -2800,8 +2800,10 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "This client requires a newer server. Update T3 Code on ",
+  "b76fccc785b533a4": [
+    "This client requires a newer server. Update ",
+    ["app"],
+    " on ",
     ["host"],
     " to connect."
   ],
@@ -2948,7 +2950,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code on ", ["host"], " was too busy to answer."],
+  "0638e2fdf195635e": [["app"], " on ", ["host"], " was too busy to answer."],
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
@@ -2958,8 +2960,8 @@
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
-  "b621c5f18bf15dbe": ["Update T3 Code on ", ["host"], " manually; it cannot update itself."],
-  "eb5348123c451d7e": [["host"], " did not come back on a compatible T3 Code version."],
+  "021aee2d03f02b60": ["Update ", ["app"], " on ", ["host"], " manually; it cannot update itself."],
+  "fb08f0bdd13a22fd": [["host"], " did not come back on a compatible ", ["app"], " version."],
   "967e098b5f1cd486": "Available",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Connecting...",
@@ -3089,7 +3091,11 @@
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Offline for a while, so its T3 Connect tunnel was removed. Start T3 Code on that computer and update it to the latest version to reconnect.",
+  "a0c5abeed598a4a1": [
+    "Offline for a while, so its T3 Connect tunnel was removed. Start ",
+    ["app"],
+    " on that computer and update it to the latest version to reconnect."
+  ],
   "2047a3b7ca77f365": "Could not load relay DPoP proof key.",
   "9516251633488486": "Relay DPoP access token exchange timed out.",
   "1860144bdea16f13": "Relay environment listing timed out.",
@@ -3472,12 +3478,24 @@
   "94e485621988ab44": ["Path: ", ["path"]],
   "ff56417bdb195448": ["Environment: ", ["environment"]],
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
-  "883dcb0264d65bf1": "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
-  "f8991a490732b907": "Any archived threads are deleted from T3 Code. Provider sessions are kept.",
+  "1c853be86d1e9335": [
+    "Those threads and any archived threads are deleted from ",
+    ["app"],
+    ". Provider sessions are kept."
+  ],
+  "66defefc19b0d639": [
+    "Any archived threads are deleted from ",
+    ["app"],
+    ". Provider sessions are kept."
+  ],
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
-  "fc2ffe5f298d89fa": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T3 Code.",
+  "edaa72448549949d": [
+    "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen ",
+    ["app"],
+    "."
+  ],
   "f35ed412353e4761": "The environment did not respond to the PR request.",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
@@ -3729,7 +3747,11 @@
   "86fd5e56fce46f08": "Configured hook",
   "983f531acc51c3c2": "Why am I being asked this?",
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-  "ec72bcb7a2beb08b": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.",
+  "2ba4a35b55198dfd": [
+    "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. ",
+    ["app"],
+    " can't turn these off, so check the request and approve it if it's what you expect."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -5794,15 +5816,21 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so T3 Code did not open it."
+    " characters, so ",
+    ["app"],
+    " did not open it."
   ],
-  "6c259b0d84925fb1": "This prompt had only hidden characters, so it may be malicious. T3 Code did not open it.",
-  "5ce2e1997e265e92": "This link names a pull request T3 Code cannot read.",
+  "c344e331cdb7752b": [
+    "This prompt had only hidden characters, so it may be malicious. ",
+    ["app"],
+    " did not open it."
+  ],
+  "93018ce06562aa10": ["This link names a pull request ", ["app"], " cannot read."],
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "a1c2c8fb58478ef7": "This link names a repository T3 Code cannot read.",
+  "0308169e82db484f": ["This link names a repository ", ["app"], " cannot read."],
   "9460f0d1b9e0461e": [
     "After you stop, ",
     ["environment"],
@@ -6264,7 +6292,11 @@
   "6d29eb163aa86dc7": ["Expires in ", ["duration"]],
   "33097b99f6ffff3b": "The file is unavailable on this computer.",
   "5e082ee6394012c0": "Unable to drag file",
-  "e053282fe38fdc95": "Version mismatch. Try syncing the client and server to the same T3 Code version.",
+  "ddfe8ccb2f30d461": [
+    "Version mismatch. Try syncing the client and server to the same ",
+    ["app"],
+    " version."
+  ],
   "5a9071da109c45cb": "That theme file is not valid JSON.",
   "891e0ec4c7b45484": "VS Code theme",
   "a7bcc4ed3e4e3383": "That VS Code theme has no \"editor.background\" color, so there is nothing to build a palette from.",
@@ -6339,8 +6371,9 @@
   "71ef516a6e88d519": "Could not load DPoP proof key.",
   "3f9563182b529c14": "Could not sign DPoP proof.",
   "ff1dd4ea3170126c": "Could not check relay client availability.",
-  "a70625f38285bc8f": [
-    "T3 Code cannot install the relay client automatically on ",
+  "f8607fc012950548": [
+    ["app"],
+    " cannot install the relay client automatically on ",
     ["platform"],
     "-",
     ["arch"],
@@ -7048,7 +7081,7 @@
   "2c7dd1701c1e4878": "The provider recorded file content without a diff.",
   "7af7238975f15a8f": "Loading code...",
   "0b9f7b7a24d4faf3": ["Machine, ", ["label"]],
-  "6d1ddb14a32cd331": "T3 Code environment",
+  "97b2dc44850c975b": [["app"], " environment"],
   "6f06b922ea9c03e7": "Machine not in this app",
   "ad68fc61081a248e": "Cloud VM",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -8557,9 +8590,21 @@
   "d8b012879dd4aea8": ["Image attachment, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["Unavailable context, ", ["label"]],
   "37f1cbba3275d771": "This install is using the correct architecture.",
-  "0a9ab095e055f9f1": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
-  "f7fa423b8e364a86": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
-  "8f474b265b1c1c18": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
+  "cd28a0fc99692f39": [
+    "This Mac has Apple Silicon, but ",
+    ["app"],
+    " is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build."
+  ],
+  "20062f41dd2e4e57": [
+    "This Mac has Apple Silicon, but ",
+    ["app"],
+    " is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build."
+  ],
+  "29c704b7e348f63d": [
+    "This Mac has Apple Silicon, but ",
+    ["app"],
+    " is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build."
+  ],
   "58403ab5a809153d": ["Update ", ["version"], " did not apply. Click to retry."],
   "5bfbd8914c1139f8": ["Download failed for ", ["version"], ". Click to retry."],
   "2e6c772c4d4be938": "Update available ready to download",
@@ -8718,9 +8763,11 @@
     ["label"],
     ", a different machine. Add it as its own environment instead."
   ],
-  "5931f5f876e1383d": [
+  "93645641c2bac591": [
     ["label"],
-    " runs T3 Code ",
+    " runs ",
+    ["app"],
+    " ",
     ["serverVersion"],
     ", but this desktop is ",
     ["appVersion"],
@@ -8906,7 +8953,7 @@
   "d13cfe60eca8e859": ["Created ", ["name"], " without a first commit"],
   "9415847bb6dca558": [["error"], " The project is in ", ["path"], "."],
   "6d9a543832f6486a": [["error"], " It will appear in the sidebar once this client catches up."],
-  "d2c9a067a5175e4c": "T3 Code could not add the project.",
+  "f768b66f57279c91": [["app"], " could not add the project."],
   "fb68ae7ea4686b5e": "Connect the selected environment and try again.",
   "12c17fc60b42a941": ["Connect ", ["environment"], " and try again."],
   "03a98c96b3759e56": [["title"], " on the current environment"],
@@ -8945,7 +8992,7 @@
     ["command"],
     " in a terminal on that machine instead."
   ],
-  "540d71acaee1e158": "T3 Code could not open a new thread.",
+  "d84bac58a8decc7d": [["app"], " could not open a new thread."],
   "6e01e12de3f3f856": "This machine cannot start threads without a project.",
   "2154e532c4f5d9e7": "Starting triage…",
   "73a5d7d37a9886ae": "Thread actions unavailable",
@@ -10426,7 +10473,7 @@
   "88e63f144acff25e": "Stop reading",
   "912fdb97fe4427d7": "Cancel speech generation",
   "6f0e108a57a89d78": "Pull requests unavailable",
-  "41a63028636d3638": "Update this environment's T3 Code server to browse pull requests.",
+  "3e94846abe6b86bc": ["Update this environment's ", ["app"], " server to browse pull requests."],
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
   "2c125ff131d25b0d": ["Update this environment's ", ["app"], " server to browse issues."],
   "d11234c744676a1e": ["Show ", ["label"]],
@@ -11986,17 +12033,34 @@
   "cc1b93a186ef9ecd": "Validating executable",
   "3d8d39f959fa89d0": "Activating installation",
   "3b60fb128c3c1e17": "Install relay client?",
-  "cf6558acffa20924": "T3 Code is preparing this environment for secure access through T3 Connect.",
-  "c9916e8ceda11dc2": "T3 Code needs the relay client to make this environment available through T3 Connect.",
+  "0e9b1449bf775bff": [
+    ["app"],
+    " is preparing this environment for secure access through T3 Connect."
+  ],
+  "3b4a4f08bf0b92f8": [
+    ["app"],
+    " needs the relay client to make this environment available through T3 Connect."
+  ],
   "6ea64dac7a097177": [["step"], " of ", ["total"]],
   "8ad71d41ce8a808e": "Relay client installation progress",
-  "2eadb8e0944eeee6": "Keep T3 Code open while the relay client is installed.",
-  "0932e0330e2f409d": "Managed relay client",
-  "09e245b0d699fee4": [
-    "T3 Code will download and install version",
-    " ",
+  "c1110b613c5b5af5": [
+    "Keep ",
     {
       "i": 1,
+      "v": "v"
+    },
+    " open while the relay client is installed."
+  ],
+  "0932e0330e2f409d": "Managed relay client",
+  "741450c3663fdc99": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " will download and install version",
+    " ",
+    {
+      "i": 2,
       "v": "v"
     },
     " locally."
@@ -12045,7 +12109,7 @@
   "be40f211fbbc30c2": "SSH verification prompt failed.",
   "525b4957642458df": "This SSH verification prompt expired. Try connecting again.",
   "f76ea65218a25f9f": "SSH verification required",
-  "cfbb06329c48922a": [
+  "c7a00ff4bff9c78e": [
     "Enter the password or verification code required by",
     " ",
     {
@@ -12056,7 +12120,17 @@
         "v": "v"
       }
     },
-    ". T3 Code passes your response to the local SSH process and keeps it in memory to reuse for this host. T3 Code does not write it to disk."
+    ". ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " passes your response to the local SSH process and keeps it in memory to reuse for this host. ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH keys may replace a password, but your server can still require a verification code.",
   "542ef10ed251b050": "Fold command timed out.",
@@ -13630,7 +13704,11 @@
     " does not offer here, so its default model is used."
   ],
   "4b20f4873b1cf837": "None of your machines can start a thread without a project right now.",
-  "fb8af8e37b486a3b": "This machine cannot clone from a link. Update T3 Code on it, or clone the repository from the command palette.",
+  "be27bf7d62bdcd9f": [
+    "This machine cannot clone from a link. Update ",
+    ["app"],
+    " on it, or clone the repository from the command palette."
+  ],
   "d15324f768b3e25e": "The clone started, but its project did not appear.",
   "59be9c259fa76f57": ["Cloning ", ["repository"]],
   "1fe57bd1a1dcff23": "Open this link again when the clone finishes.",
@@ -13648,6 +13726,26 @@
   "27642c7640321f3b": "Could not open the linked prompt",
   "261991dd979b4b5a": "Could not copy the prompt link",
   "c677c4eeee78cf78": "This prompt had hidden characters, it may be malicious",
+  "c97b7ce7095a9c3b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["app"],
+          " removed ",
+          ["count"],
+          " hidden character. Read the prompt before you send it."
+        ],
+        "other": [
+          ["app"],
+          " removed ",
+          ["count"],
+          " hidden characters. Read the prompt before you send it."
+        ]
+      }
+    ]
+  ],
   "19abc2b1ac4dbf6e": "Prompt added from a link",
   "eaf174bab9eb655f": "Read it before you send.",
   "41fe38af8bdc565f": "Linked prompt ready",
@@ -15347,7 +15445,7 @@
   "a29603c0eaad2794": "Search pull requests, or label:bug",
   "15ee8bc75c1646fe": "Select a pull request first",
   "73b5306b70c02abc": "Loading pull requests…",
-  "7b70b87449bbc2ac": "Update your T3 Code servers to browse pull requests.",
+  "1574c7f6d7d61b00": ["Update your ", ["app"], " servers to browse pull requests."],
   "afacf4f25b6a2a2a": [["error"], " Showing the last pull requests loaded."],
   "0dbb6316a2cd3f42": "Updating pull requests",
   "46980a32845968e2": "Loading more",
@@ -16117,8 +16215,16 @@
   "cd5e05a529847cb4": "Could not open System Settings. Try Allow again.",
   "47fc369e9a4a7dd4": "Full Disk Access",
   "a7d90441942c4c42": ["Read ", ["browser"], "'s cookies for this import."],
-  "77251d338cdf52b3": "Access is still required. Quit and reopen T3 Code if you just allowed it, then retry the import.",
-  "21e392c4f60f319d": "If access doesn't update after you allow it, quit and reopen T3 Code, then retry the import.",
+  "64c87e474820caed": [
+    "Access is still required. Quit and reopen ",
+    ["app"],
+    " if you just allowed it, then retry the import."
+  ],
+  "4b2ec80581f38078": [
+    "If access doesn't update after you allow it, quit and reopen ",
+    ["app"],
+    ", then retry the import."
+  ],
   "e4955b221bd7c8ed": "You've reached the profile limit. Choose an existing profile to import into.",
   "85ad4f28189b521f": "From",
   "d61bde17529b8cf1": "Into",
@@ -16195,21 +16301,31 @@
     " is open, so its cookies can’t be read yet. Quit it, then continue."
   ],
   "33e46d95a6e43975": "I’ve quit it",
-  "9623c035979e93f8": [
-    "Let T3 Code read ",
+  "c065692885db9064": [
+    "Let ",
     {
       "i": 1,
       "v": "v"
     },
+    " read ",
+    {
+      "i": 2,
+      "v": "v"
+    },
     "’s cookies"
   ],
-  "a3129436abe86cbd": [
+  "b8d11acf1c59abcf": [
     "To import cookies from ",
     {
       "i": 1,
       "v": "v"
     },
-    ", T3 Code needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    ", ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
     "Import from ",
@@ -16260,7 +16376,7 @@
   "23c1cb8450787fa4": "Preparing changes…",
   "e5303c69b96c06dc": "Review changes",
   "c2ab637b0bf64772": "Connecting to your desktop…",
-  "a0b6b4d806b5ec1a": "Restart T3 Code to finish connecting your shortcut.",
+  "9b59243b3350a3f5": ["Restart ", ["app"], " to finish connecting your shortcut."],
   "85474a0da7454f91": "Use your desktop's shortcut settings file. A custom --config or NIRI_CONFIG can change its location.",
   "b62fb1454a000d47": "Use your desktop's shortcut settings file. On Omarchy, use your own bindings file, not its defaults.",
   "1fea9b88e86bfcea": ["Backup: ", ["path"]],
@@ -16274,10 +16390,23 @@
   "256a718904049152": "Shortcut",
   "8e69f303e7e62311": "Press your shortcut. Esc cancels.",
   "8ab8ef3dc5c9ccbe": "Only these changes will be saved. We'll keep a backup.",
-  "95e47bf4ef6fd9ca": "Allow T3 Code to read your desktop settings. You'll review any changes here before saving.",
+  "35504dfc10536dbe": [
+    "Allow ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " to read your desktop settings. You'll review any changes here before saving."
+  ],
   "0f3ce8b38a3b806f": "Troubleshooting",
   "b472a7b2482b54bf": "Settings file",
-  "09015c1f17899798": "T3 Code also reads any files included by this file.",
+  "e7c67a4d63ffa637": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " also reads any files included by this file."
+  ],
   "527020f2ae8b43af": [
     "Linked to ",
     {
@@ -16290,14 +16419,19 @@
   "e1fcc4b74faaae02": "Remove shortcut…",
   "efa55bbb1d3aa45e": "Review changes",
   "3e02b74615e20d82": "Manual setup",
-  "5d5c589966c37d41": [
-    "Turn capture off in T3 Code to stop it. Remove the shortcut from ",
+  "446be3e29b668121": [
+    "Turn capture off in ",
     {
       "i": 1,
       "v": "v"
     },
+    " to stop it. Remove the shortcut from",
     " ",
-    "to free up the keys."
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
@@ -16307,7 +16441,14 @@
   "647aa17e2ff223b1": "Remove connection",
   "182883a609f139c2": "Continue with ChatGPT",
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
-  "8eadb8b01f860f30": "Eligible usage in T3 Code uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
+  "577f5d059f15e57d": [
+    "Eligible usage in ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT."
+  ],
   "9fab133b45263f32": [
     {
       "i": 1,
@@ -16439,10 +16580,10 @@
   "73e395d4cb08ad28": "Installing Codex.",
   "2d911c334e9f2a0d": "Checking Codex.",
   "cbbe7293960a5d6f": ["Using your installed Codex · v", ["version"], "."],
-  "8ab39dcbb580141d": ["Managed by T3 Code · v", ["version"], "."],
+  "0be9acc982a54793": ["Managed by ", ["app"], " · v", ["version"], "."],
   "ce84e0c74d921247": "Using your installed Codex.",
-  "971ac9e4c3a1fbad": "Managed by T3 Code.",
-  "76b43259ce12e1d7": "T3 Code downloads and manages Codex for you.",
+  "e86e8d3dcfcbe2c3": ["Managed by ", ["app"], "."],
+  "063297032637bc41": [["app"], " downloads and manages Codex for you."],
   "66f98835467ce801": "Finishing sign-in...",
   "222f13f4adfb81ed": ["Continue as ", ["email"], " on OpenAI."],
   "ba40572040ee5f0f": "Finish signing in in your browser.",
@@ -16463,7 +16604,7 @@
   "06356117a40f80ea": "Reconnect account",
   "564d9e9e3de4ea8d": "Could not read Codex setup status. Reconnect and try again.",
   "9a12ec418f919ea5": "Binary path",
-  "1e1898a41b16669f": "Selected by T3 Code.",
+  "fd68eb0d040b8850": ["Selected by ", ["app"], "."],
   "5154ad8f04662671": "Codex binary path",
   "3dade534f028d632": "Could not read runtime path",
   "9fe8ab688d5a67b8": "CODEX_HOME path",
@@ -16485,7 +16626,14 @@
     },
     "."
   ],
-  "631ca7968ee42f73": "If sign-in doesn't return to T3 Code, paste the URL from the final localhost page.",
+  "6e7f6cc445b7f75d": [
+    "If sign-in doesn't return to ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", paste the URL from the final localhost page."
+  ],
   "90f46dbf8782cfde": "Connect",
   "2c2103f711ffceb5": "Try sign-in in your browser",
   "f2400365e53495c3": "Other ways to connect",
@@ -16629,7 +16777,7 @@
   "4b3ae2362abf9fda": "WSL backend",
   "40054beb65cb31c5": "(default)",
   "d239ed7c6e542da6": "WSL only",
-  "b9afdfa7a2a0bdc8": "Run only the WSL backend. T3 Code restarts when this changes.",
+  "a96ef874bb4500d0": ["Run only the WSL backend. ", ["app"], " restarts when this changes."],
   "ba3bf51fa2a6ae22": "Run WSL only",
   "6a8d63ab52d247dd": "Use Tailscale Serve to expose this backend through a MagicDNS HTTPS URL.",
   "98d6a6eacdf5ff2b": "Enable Tailscale HTTPS",
@@ -16654,9 +16802,23 @@
   "a353886ba6693ab7": "Authorized clients",
   "320abbac2c297ca3": "Enable network access?",
   "e3f8e8aa11137a18": "Disable network access?",
-  "3b8f7de77090e308": "Let your other devices connect to T3 Code over the network. Pair devices to give them access. T3 Code will restart.",
-  "c54e82dfb776c756": "Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. T3 Code will restart.",
-  "d56e60dcdc872739": "Devices connected over your local network will disconnect. Existing tunnels, such as Tailscale HTTPS, keep working. T3 Code will restart.",
+  "09bdd66b8160d27d": [
+    "Let your other devices connect to ",
+    ["app"],
+    " over the network. Pair devices to give them access. ",
+    ["app"],
+    " will restart."
+  ],
+  "73fd7ba92158fb4b": [
+    "Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. ",
+    ["app"],
+    " will restart."
+  ],
+  "21126d2a30ecf076": [
+    "Devices connected over your local network will disconnect. Existing tunnels, such as Tailscale HTTPS, keep working. ",
+    ["app"],
+    " will restart."
+  ],
   "cbe80eca0e698d0a": "Restart and enable",
   "2628614d596fcd69": "Restart and disable",
   "a2d5eb6f5a1d67ea": "Turn off WSL and switch back to Windows?",
@@ -16665,12 +16827,28 @@
   "25514bc3306419ab": "Start the WSL backend",
   "05274816cd0b8669": "Run only the WSL backend?",
   "c3e67c8230a47a12": "Re-enable the Windows backend?",
-  "3cc29418bc44d000": "T3 Code will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
-  "fe18ba9e7509e759": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in T3 Code until you re-enable WSL.",
-  "fbf7274fe7a1fbfe": "T3 Code will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
+  "a75e046587db96bc": [
+    ["app"],
+    " will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL."
+  ],
+  "ebd6015fce482c78": [
+    "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in ",
+    ["app"],
+    " until you re-enable WSL."
+  ],
+  "57067f9820c35afe": [
+    ["app"],
+    " will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted."
+  ],
   "bf5ef5a44a36a059": "Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.",
-  "0255a98cce960cf6": "T3 Code will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
-  "1014abcc6eb046f1": "T3 Code will restart and bring the Windows backend back up alongside WSL.",
+  "d2b5a670ea12d802": [
+    ["app"],
+    " will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again."
+  ],
+  "3e8900414db3346c": [
+    ["app"],
+    " will restart and bring the Windows backend back up alongside WSL."
+  ],
   "033c5775e5fb5b00": "Use only WSL",
   "c920939b5c6dd8af": "Run both backends",
   "81c78109f4ae0e38": "Switch to Windows",
@@ -16700,10 +16878,22 @@
   "5efa21c55ba2ac54": "This connection can create access links but cannot view authorized clients.",
   "40335d08877bc746": "Applying…",
   "84fc63fcbcce915e": "Disable Tailscale HTTPS?",
-  "ffc4349140138783": "T3 Code will restart the local backend without Tailscale Serve.",
+  "10baee2f0ac427e3": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " will restart the local backend without Tailscale Serve."
+  ],
   "336b538d6e55ed78": "Restarting…",
   "cd7ad8d91a063d09": "Set up Tailscale HTTPS?",
-  "fba4061567111460": "T3 Code will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.",
+  "c9292292a93a3f96": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend."
+  ],
   "2a0148ea9068a814": "HTTPS port",
   "7f4f2ba57d3d1c76": "Enter a port from 1 to 65535.",
   "82af9c66caf2f40c": "HTTPS endpoint",
@@ -17365,9 +17555,13 @@
   "82af8a0e0d14fc69": "Custom search URL",
   "31d7676b713825e4": "Use %s where the search terms go.",
   "a34a786b38317a5a": "Enter an http or https URL containing %s. Searches use DuckDuckGo until then.",
-  "990d57f287b68a18": "Clicking a pull request link opens it in T3 Code. Turn off to open pull request links like any other link, on your git host.",
-  "7db68e9926f245ec": "Reset open pull requests in T3 Code to default",
-  "90aa1603550454ad": "Open pull requests in T3 Code",
+  "71b4aff0e6c10d6f": [
+    "Clicking a pull request link opens it in ",
+    ["app"],
+    ". Turn off to open pull request links like any other link, on your git host."
+  ],
+  "79b285a9f594b2b7": ["Reset open pull requests in ", ["app"], " to default"],
+  "b1fd95a1de9cb753": ["Open pull requests in ", ["app"]],
   "62017ef7b25bf4cd": "Device settings not saved on all environments",
   "1fa14cc049b3d8bc": ["Could not update ", ["environments"], "."],
   "b54d5742ca89d371": "Update",
@@ -17591,7 +17785,13 @@
   "0d1271defa812dae": "Open keybindings.json",
   "ba861fd9cbf4595e": "Connect an environment to change keybindings.",
   "d2579ef5c9a5da83": "This connection can view keybindings but cannot change them.",
-  "64b7e0256ef5677d": "T3 Code does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
+  "13439a67b22b9ac0": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it."
+  ],
   "be1f3ea0fa490562": "The most recent matching binding wins when both conditions can apply.",
   "bc73d7a0c9ccc021": "Fix the expression above to continue editing visually.",
   "7189314b73d9fe61": "Unassigned",
@@ -17803,13 +18003,20 @@
   "0437f14dc850d81d": [["environment"], " load preference"],
   "a49a651079f9664d": "New threads in shared projects start on the machine with the most free CPU and memory, weighted by each machine's preference.",
   "eee9cceb562f819c": "Couldn't change this setting.",
-  "d05c902c7595fac6": "Run agents on this computer. Turn off to use T3 Code only with remote environments.",
+  "e3ce125e2b163783": [
+    "Run agents on this computer. Turn off to use ",
+    ["app"],
+    " only with remote environments."
+  ],
   "6dae9abc78e31699": "Turned off. Agents only run in remote environments.",
   "c876a52d35e9bda6": "Local environment",
   "98f22d2462790e6b": "Turn off local environment?",
   "b0923967c1b81c03": "Turn on local environment?",
-  "7df5338e0ff40aa1": "T3 Code will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
-  "e23483a27292247a": "T3 Code will restart and start running a server on this computer again.",
+  "2ae8642a5540cda6": [
+    ["app"],
+    " will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected."
+  ],
+  "d831725571f2ab8d": [["app"], " will restart and start running a server on this computer again."],
   "ad4c0dc7cb149010": "Restart and turn off",
   "6cf55bab5d92fa90": "Restart and turn on",
   "46d479d1b152442f": ["Saved ", ["server"]],
@@ -17904,21 +18111,31 @@
   "111dbc8f88feacff": "No languages match.",
   "003aa9115365f752": "Sort by",
   "736406a96ddadcd8": "Downloaded only",
-  "3f2d35c74165d3fb": [
+  "9f8068384ecd7d78": [
     "We do not recommend managing multiple ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in T3 Code.",
+    " accounts in",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ".",
     " ",
     {
       "t": "a",
-      "i": 2,
+      "i": 3,
       "c": "More info"
     }
   ],
-  "b98758fde5f1896b": "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while T3 Code is open.",
+  "a68df2eecaa3c599": [
+    "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while ",
+    ["app"],
+    " is open."
+  ],
   "8f3543ce0f2efc8f": "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
   "ef17f1556922239b": "Notifications are unavailable in this browser. Sound only is still available.",
   "9ee6f063bf6f5ed6": "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
@@ -18376,7 +18593,7 @@
   "49c842ce00271970": "Path to the Kiro CLI binary.",
   "8c50f508a32ef536": "Path to the Muse Code binary on this environment. Sign in with muse login on that host.",
   "55c5e772a15a272b": "Path to the OpenCode binary.",
-  "a52641d13d0ce376": "Leave blank to let T3 Code spawn the server when needed.",
+  "5e5d4e8feb9cbb80": ["Leave blank to let ", ["app"], " spawn the server when needed."],
   "85ed7d87f9d82e97": "Stored separately on the host.",
   "05100e67460b0231": "Path to the Pi coding agent binary.",
   "0cd1d572e8d4d0de": "Additional CLI arguments passed to pi --mode rpc on session start.",
@@ -19027,7 +19244,11 @@
   "4f24fa4f183c947d": "Invalid interval",
   "20ff7cde5d7004c3": "Enter an interval of at least one minute.",
   "5e234c337a1af33b": "Once is not available here",
-  "5c0fceefa6b12b2c": "This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.",
+  "0a8e4bdfdffb6426": [
+    "This environment runs an older ",
+    ["app"],
+    ". Update it to schedule a one-time task, or pick another schedule."
+  ],
   "99799e968e7056d2": "Checkout path is required",
   "cab08d42617e77cc": "Enter the path of the checkout to run in.",
   "e9cb2528597b7ea5": "Could not save scheduled task",
@@ -19513,13 +19734,19 @@
   "2041459757dea635": "Short guides for features added in recent updates.",
   "f21837892a7c1322": "See your agents, import projects, and set up your phone.",
   "4caaafb5bd6e5556": "Legal",
-  "5995bb1f446d66a1": [
-    "How T3 Code handles your data. ",
+  "e60143aba8285de3": [
+    "How ",
+    ["app"],
+    " handles your data. ",
     ["app"],
     " never sends usage data to T3 Code, and sends none at all unless you set up your own analytics server."
   ],
-  "bfcc9f7e1d741d94": ["How T3 Code handles your data. ", ["telemetryOff"]],
-  "54519fa37a8ba2b2": "Notices for dependencies, assets, and optional tools used by T3 Code.",
+  "c98451a8896df767": ["How ", ["app"], " handles your data. ", ["telemetryOff"]],
+  "909059948b8512e8": [
+    "Notices for dependencies, assets, and optional tools used by ",
+    ["app"],
+    "."
+  ],
   "0dde92a0e2d0258a": "Latest",
   "3476687eaa175b32": "Nightly",
   "cbf6a6bbc17e75e1": "Show a toast when another thread finishes, fails, or needs input or approval while this app has focus.",
@@ -19882,7 +20109,7 @@
   "7c4ba57761477cff": "Couldn't allow app text capture",
   "f39eb68f8fe1edc6": "Could not check this shortcut.",
   "33de3826e1268c6a": "Press your shortcut. Esc cancels.",
-  "fe5dae7423558ddf": ["T3 Code already uses this for \"", ["command"], "\"."],
+  "8a46f4484277f65e": [["app"], " already uses this for \"", ["command"], "\"."],
   "eb34ce091b425e55": "Checking shortcut…",
   "8babdbdd84de9c84": "Ready to save.",
   "3f6cbae9912730a2": "Try a shortcut such as Ctrl+Shift+2.",
@@ -19921,7 +20148,11 @@
   "2d192f49e02b8859": "Access",
   "17c269657b2c23a1": "Shortcut",
   "1815b62081d354ef": "Install the extension",
-  "61012ca3fada17ac": "The T3 Code GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.",
+  "51dcc7e749d573c2": [
+    "The ",
+    ["app"],
+    " GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing."
+  ],
   "08a52827eb121ee5": "Extension installed",
   "82803d4b15897dd5": "Save your work, then sign out and back in. Your setup will be waiting here.",
   "7fa9827113b721e0": "Update the extension",
@@ -19929,13 +20160,13 @@
   "c0b46f14d6e28750": "Allow GNOME extensions",
   "18d968335ebca0e2": "Open GNOME Extensions and turn on extensions, then check again.",
   "9f3f07294dea7d56": "Enable the extension",
-  "d68983a388835743": "Enable T3 Code SnapShots to start capturing windows.",
+  "b8d9f6eb11643949": ["Enable ", ["app"], " SnapShots to start capturing windows."],
   "a89203266254bb69": "Capture is ready",
   "f9e09253d998c3a3": "Next, choose your shortcut.",
   "76a265aaea458a65": "Automatic capture isn't available",
   "a34017c7bb90d72b": "Use Take snapshot from the command palette to choose a window.",
   "9368ba432b822921": "Couldn't set up the extension",
-  "b699ae86604091ff": "Check T3 Code SnapShots in GNOME Extensions, then try again.",
+  "fdcacc196bc95c46": ["Check ", ["app"], " SnapShots in GNOME Extensions, then try again."],
   "b330a212b79494e3": "Let's try that again",
   "b2ade4e31e35e148": "Couldn't check snapshots. Try again to continue.",
   "40ad1b4baf743921": "Check capture access",
@@ -19944,7 +20175,12 @@
   "0cc7fef8947a1735": "Try reinstalling the capture helper, then check again.",
   "09b4a36d585552d2": "Update the capture helper",
   "b360e6afc4560223": "Allow snapshots",
-  "be40edef8eae1849": "T3 Code's capture helper lets you capture other apps and return to your draft. It's included with T3 Code.",
+  "9930025f00922f29": [
+    ["app"],
+    "'s capture helper lets you capture other apps and return to your draft. It's included with ",
+    ["app"],
+    "."
+  ],
   "1c17416799e52ded": "Choose a window each time",
   "83c414f0c86928ae": "Your desktop doesn't support automatic capture. You'll choose the window to capture instead.",
   "f23678ed61f02362": "Your desktop may ask for permission when you first capture.",
@@ -19975,7 +20211,14 @@
   "065d4e8c98bf7fd1": "Reinstall helper",
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
   "435b1ca4e061c17d": "Couldn't finish this step. Try again or check Advanced for help.",
-  "cb2d986e3d65b30a": "Included with T3 Code. No download needed.",
+  "90f80d9ae7023d5b": [
+    "Included with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". No download needed."
+  ],
   "e67452f247cc5272": "Disable extension",
   "199401965e68b97b": "Remove capture helper",
   "1da20f6040c60f86": [
@@ -20993,7 +21236,7 @@
   "f33eefd0ed491c5f": ["This app downloaded ", ["downloaded"], ", not ", ["version"], " or newer."],
   "203b0c7de6b8a59b": ["Switch to ", ["label"], "?"],
   "b12bea69716ccd10": "This app's updates are off here, so reinstall it yourself to switch.",
-  "b5e89aa812a44aa8": "If T3 Code does not reopen after it restarts, open it again.",
+  "70cc550fd2b08712": ["If ", ["app"], " does not reopen after it restarts, open it again."],
   "af1ffbe630449b72": ["Switch to ", ["label"]],
   "3f2a49a89d19f97d": [
     "Switch to ",
@@ -21190,7 +21433,11 @@
   "d0e96f3fe761fab8": "Custom API endpoint",
   "8666717172688da8": "Checking provider status",
   "e855a298a345f695": "Waiting for the server to report installation and authentication details.",
-  "c0e943a50a58a9bf": "This provider is installed but disabled for new sessions in T3 Code.",
+  "9b7c6379dea7e12d": [
+    "This provider is installed but disabled for new sessions in ",
+    ["app"],
+    "."
+  ],
   "0e32cc7d63961210": "Not found",
   "f07b905ec4f8c3cb": "CLI not detected on PATH.",
   "08edaeb8f59af541": ["Not authenticated · ", ["method"]],
@@ -21243,6 +21490,11 @@
   "12036a935185b94f": "Connect an environment to save this setting.",
   "a13bf104e9658b64": "Connect the selected checkouts, or update their environments, to reset this override.",
   "ccbf9b85953438d9": "Connect the environments to reset these overrides.",
+  "07bcda82bea2c448": [
+    "This environment does not support this setting. Update ",
+    ["app"],
+    " on it."
+  ],
   "bb07d11abf370eed": "Background policy details",
   "0a8e9faa011e7f80": ["Reset ", ["title"], " to default"],
   "c0b6755ebd063022": "Reset override to default",
@@ -22138,8 +22390,9 @@
   "ef55990f7990c126": [["machine"], ": ", ["failure"]],
   "a7be9c004ebea0fa": ["Not back after ", ["minutes"], " minutes"],
   "2d7f09fb99b5c4a9": "Update did not apply",
-  "03deefc7f37055c1": [
-    "T3 Code is still on ",
+  "bd7a16e0e0d865fe": [
+    ["app"],
+    " is still on ",
     ["current"],
     ". Install ",
     ["version"],

@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import type { PinnedRuntimeProgress } from "../cloud/pinnedRuntime.ts";
 
 export function createUpdateProgress(
@@ -39,7 +40,7 @@ export function createUpdateProgress(
         const labels = {
           download: "Downloading...",
           verify: "Verifying the download...",
-          extract: "Extracting T3 Code...",
+          extract: `Extracting ${T3_LEARN_PRODUCT_NAME}...`,
           validate: "Checking the new executable...",
           cached: "Using the downloaded release...",
         };

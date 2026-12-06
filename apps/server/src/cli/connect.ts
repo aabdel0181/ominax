@@ -60,7 +60,7 @@ import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import * as RunningServer from "./runningServer.ts";
 import { resolveHostCliHint } from "./invocation.ts";
 import * as CliService from "./service.ts";
-import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
+import { T3_LEARN_PRODUCT_NAME, T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 
 const jsonFlag = Flag.Boolean("json").pipe(
   Flag.withDescription("Emit JSON instead of human-readable output."),
@@ -668,7 +668,7 @@ const connectLinkCommand = Command.make("link", {
             ? "publish agent activity (no managed tunnel)"
             : "make this machine reachable";
           const next = Option.isSome(running)
-            ? `A T3 Code server is already running. Restart it to ${purpose}: run \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`
+            ? `An ${T3_LEARN_PRODUCT_NAME} server is already running. Restart it to ${purpose}: run \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`
             : flags.publishOnly
               ? `Start T3 to ${purpose}.`
               : `Start the server with \`${yield* resolveHostCliHint("serve", flags.baseDir)}\` to ${purpose}.`;

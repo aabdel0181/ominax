@@ -219,7 +219,7 @@ it.layer(NodeServices.layer)("t3 update under a managed policy", (it) => {
           );
         }),
       );
-      assert.equal(error.message, "Could not list t3 releases.");
+      assert.equal(error.message, "Could not list ominax releases.");
       assert.deepStrictEqual(requested, [cliReleaseIndexPageUrl(1)]);
     }),
   );

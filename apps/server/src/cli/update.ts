@@ -141,21 +141,29 @@ export const resolveNewestVersion = Effect.fn("cli.update.resolve_newest")(funct
             : undefined;
         if (githubToken !== undefined && (status === 401 || status === 403)) {
           return new CliUpdateError({
-            reason:
-              "GitHub rejected the provided token while listing t3 releases. Check `--github-token` (or GH_TOKEN / GITHUB_TOKEN).",
+            reason: `GitHub rejected the provided token while listing ${T3_LEARN_COMMAND} releases. Check \`--github-token\` (or GH_TOKEN / GITHUB_TOKEN).`,
             cause: error,
           });
         }
-        return new CliUpdateError({ reason: "Could not list t3 releases.", cause: error });
+        return new CliUpdateError({
+          reason: `Could not list ${T3_LEARN_COMMAND} releases.`,
+          cause: error,
+        });
       }),
       Effect.timeoutOrElse({
         duration: RELEASE_INDEX_TIMEOUT,
-        orElse: () => Effect.fail(new CliUpdateError({ reason: "Timed out listing t3 releases." })),
+        orElse: () =>
+          Effect.fail(
+            new CliUpdateError({ reason: `Timed out listing ${T3_LEARN_COMMAND} releases.` }),
+          ),
       }),
     );
     const releases = yield* decodeReleaseIndex(body).pipe(
       Effect.mapError(
-        () => new CliUpdateError({ reason: "The t3 release index had an unexpected shape." }),
+        () =>
+          new CliUpdateError({
+            reason: `The ${T3_LEARN_COMMAND} release index had an unexpected shape.`,
+          }),
       ),
     );
     const version = newestCliReleaseVersion(releases, channel, {
