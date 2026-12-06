@@ -85,7 +85,7 @@ export function sortOlderSettledScopes(
  * (unsettled). Threads created after the cut never enter it, as threads settle after creation.
  * Archived-thread events arrive as removals too, each costing one count read.
  */
-export function olderSettledCountKey(
+function olderSettledCountKey(
   threads: ReadonlyArray<OrchestrationV2ThreadShell>,
   beforeMs: number,
   removedAt: ReadonlyMap<ThreadId, number>,
@@ -265,6 +265,8 @@ export function createOlderSettledThreadAtoms<R, ER, E>(
         before: input.before,
         ...(input.projectIds === null ? {} : { projectIds: input.projectIds }),
         limit: OLDER_SETTLED_PAGE_SIZE,
+        compactShell: true,
+        compactIds: true,
       });
     }),
   });

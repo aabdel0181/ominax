@@ -14,6 +14,7 @@ import {
   type ServerProviderVersionAdvisory,
 } from "@t3tools/contracts";
 import { compareSemverVersions, satisfiesSemverRange } from "@t3tools/shared/semver";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { causeErrorTag } from "@t3tools/shared/observability";
 import { resolveCommandPath, resolveSpawnCommand } from "@t3tools/shared/shell";
@@ -324,7 +325,7 @@ function isChocolateyClaudeCommandPath(commandPath: string, env: NodeJS.ProcessE
 }
 
 /** `choco search --exact --limit-output` prints `<id>|<version>` for a match and nothing otherwise. */
-export function parseChocolateyLatestVersion(output: string, packageId: string): string | null {
+function parseChocolateyLatestVersion(output: string, packageId: string): string | null {
   for (const line of output.split(/\r?\n/)) {
     const [id, version] = line.trim().split("|", 2);
     if (id?.toLowerCase() === packageId.toLowerCase()) return nonEmptyString(version);
@@ -1449,7 +1450,7 @@ export const makeCachedProviderMaintenanceResolution = Effect.fn(
 
 function manualUpdateMessage(latestVersion: string, installPath: string | undefined): string {
   return installPath
-    ? `Version ${latestVersion} is out. T3 Code runs ${installPath}; update it with the app or tool that installed it.`
+    ? `Version ${latestVersion} is out. ${T3_LEARN_PRODUCT_NAME} runs ${installPath}; update it with the app or tool that installed it.`
     : `Version ${latestVersion} is out. Update it with the app or tool that installed it.`;
 }
 

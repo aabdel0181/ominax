@@ -1,3 +1,4 @@
+import { APP_BASE_NAME } from "~/branding";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAtomValue } from "@effect/atom-react";
@@ -1367,7 +1368,9 @@ function ScheduledTaskDestination({
   // Mounts older settled threads matching the query, which shells may leave out.
   useThreadSearch(open && projectId ? [environmentId] : [], query, {
     titlesOnly: true,
-    projectIds: [projectId as ProjectId],
+    ...(projectId
+      ? { projectIdsByEnvironment: { [environmentId]: [projectId as ProjectId] } }
+      : {}),
   });
   const threads = scheduledTaskDestinationThreads(shells, {
     environmentId,
@@ -1676,7 +1679,7 @@ function ScheduledTaskEditorForm({
     if (schedule.type === "once" && !offersOnce) {
       reportFailure(
         gt`Once is not available here`,
-        gt`This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.`,
+        gt`This environment runs an older ${{ app: APP_BASE_NAME }}. Update it to schedule a one-time task, or pick another schedule.`,
       );
       return;
     }

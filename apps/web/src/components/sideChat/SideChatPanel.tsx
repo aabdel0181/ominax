@@ -782,7 +782,7 @@ export function SideChatPanel(props: {
                       editBlockedReason="Remove it and send it again to change it"
                       onEditQueuedRun={() => {}}
                       onCancelEdit={() => {}}
-                      steerShortcutLabel={null}
+                      steerShortcut={null}
                       editShortcutLabel={null}
                       timestampFormat={timestampFormat}
                       onOpenThread={onOpenThread}

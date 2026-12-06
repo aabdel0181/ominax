@@ -661,7 +661,8 @@ export function SideChatComposer(props: {
               prompt,
             });
             if (intent === null) return false;
-            if (intent === "foreground") void send(false);
+            // The panel has no next thread to move to, so "send and next" sends in place.
+            if (intent === "foreground" || intent === "next") void send(false);
             else if (intent === "alternate") void send(true);
             return true;
           }}

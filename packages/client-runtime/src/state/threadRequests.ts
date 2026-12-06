@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import type {
   EnvironmentId,
   ScopedThreadRef,
@@ -60,7 +61,7 @@ export interface ThreadPendingApproval {
   readonly reason?: string;
   readonly fullAccessOverride?: ProviderApprovalFullAccessOverride;
   readonly appName?: string;
-  /** Set when T3 Code itself asks to run a repository's push hooks; `detail` is the same in one sentence. */
+  /** Set when OminaX itself asks to run a repository's push hooks; `detail` is the same in one sentence. */
   readonly pushHooks?: ProviderApprovalPushHooks;
   readonly options?: ReadonlyArray<ProviderApprovalOption>;
   readonly responseCapability: "live" | "not_resumable";
@@ -152,7 +153,7 @@ export interface ApprovalTextLimit {
 // both are bounded: measured in Chromium, the web card at these limits renders in about 100 ms,
 // and past them the time grows in step with the text. The end comes out of the same 100,000
 // units (some 1,250 full lines, 50 of them the end) and adds at most a tenth to the elements.
-export const APPROVAL_TEXT_LIMIT: ApprovalTextLimit = {
+const APPROVAL_TEXT_LIMIT: ApprovalTextLimit = {
   length: 100_000,
   namedRuns: 2_000,
   tailLength: 4_000,
@@ -324,9 +325,7 @@ export function fullAccessOverrideExplanation(
         ),
       )
     : resolve(
-        msg(
-          "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.",
-        ),
+        msg`Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. ${{ app: T3_LEARN_PRODUCT_NAME }} can't turn these off, so check the request and approve it if it's what you expect.`,
       );
 }
 

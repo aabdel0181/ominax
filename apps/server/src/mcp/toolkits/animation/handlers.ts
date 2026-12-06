@@ -91,6 +91,7 @@ const handlers = {
             html,
             title: input.title,
             height: Math.round((HTML_RENDER_COLUMN_WIDTH * 480) / 854) + 8,
+            localImages: false,
           })
           .pipe(Effect.mapError(toFailure));
         if (input.code && conceptSlug) {
