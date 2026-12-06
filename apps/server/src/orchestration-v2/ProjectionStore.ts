@@ -3798,6 +3798,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           ),
       );
 
+    // Lessons and T3 Learn side chats never fold their replies (client deriveTurnFolds), so turn
+    // deferral falls back to work deferral there rather than leave replies out of the window.
+    const keepsTurnReplies = (threadId: ThreadId) =>
+      sql<{ readonly one: number }>`
+        SELECT 1 AS one FROM orchestration_v2_projection_threads
+        WHERE thread_id = ${threadId}
+          AND (json_extract(payload_json, '$.lesson') IS NOT NULL
+            OR json_extract(payload_json, '$.sideChat') IS NOT NULL)
+        LIMIT 1
+      `.pipe(Effect.map((rows) => rows.length > 0));
+
     // Share selection so counting discarded ancestry preserves payload-read positions.
     const retainedWindowRows = Effect.fn("ProjectionStore.retainedWindowRows")(function* (
       threadId: ThreadId,
@@ -3805,7 +3816,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
     ) {
       const deferWorkMode = normalizeDeferredWorkMode(window.deferWork);
       const deferWorkEnabled = deferWorkMode !== undefined;
-      const deferTurnEnabled = deferWorkMode === "turn";
+      const deferTurnEnabled = deferWorkMode === "turn" && !(yield* keepsTurnReplies(threadId));
       const eligible = sql`
                 WITH eligible AS NOT MATERIALIZED (
                   SELECT item.rowid AS item_rowid, item.payload_json, item.ordinal, item.turn_item_id,
@@ -9390,7 +9401,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             // A client that can hold a gap still takes deferred pages; only a far jump differs.
             const detach = mode === "detached" || mode === "detached-turns";
             const deferWorkMode: DeferredWorkMode =
-              conversationOnly !== true && (mode === "deferred-turns" || mode === "detached-turns")
+              conversationOnly !== true &&
+              (mode === "deferred-turns" || mode === "detached-turns") &&
+              !(yield* keepsTurnReplies(threadId))
                 ? "turn"
                 : "work";
             const workMode: "deferred" | "work" | undefined =

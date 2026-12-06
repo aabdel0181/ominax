@@ -13656,6 +13656,169 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       }),
   );
 
+  it.effect("keeps a lesson's earlier replies in its window under deferWork=turn", () =>
+    Effect.gen(function* () {
+      const store = yield* ProjectionStore.ProjectionStoreV2;
+      const now = DateTime.makeUnsafe("2026-09-29T12:00:00.000Z");
+      let eventCount = 0;
+      let ordinal = 0;
+      const nextEventId = () => EventId.make(`event:defer-lesson:${++eventCount}`);
+      const writeLongRun = Effect.fnUntraced(function* (
+        name: string,
+        lesson?: {
+          readonly topic: string;
+          readonly depth: "overview";
+          readonly purpose: "outcome";
+        },
+      ) {
+        const threadId = ThreadId.make(`thread:defer-lesson:${name}`);
+        const runId = RunId.make(`run:defer-lesson:${name}`);
+        const rootNodeId = NodeId.make(`node:defer-lesson:${name}`);
+        const promptMsgId = MessageId.make(`msg:defer-lesson:${name}:user`);
+        yield* store.apply({
+          id: nextEventId(),
+          type: "thread.created",
+          threadId,
+          occurredAt: now,
+          payload: {
+            createdBy: "user",
+            creationSource: "web",
+            id: threadId,
+            projectId: ProjectId.make("project:defer-lesson"),
+            title: name,
+            providerInstanceId,
+            modelSelection,
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            branch: null,
+            worktreePath: null,
+            activeProviderThreadId: null,
+            lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
+            forkedFrom: null,
+            ...(lesson === undefined ? {} : { lesson }),
+            createdAt: now,
+            updatedAt: now,
+            archivedAt: null,
+            settledOverride: null,
+            settledAt: null,
+            lastVisitedAt: null,
+            deletedAt: null,
+          },
+        });
+        yield* store.apply({
+          id: nextEventId(),
+          type: "run.created",
+          threadId,
+          runId,
+          nodeId: rootNodeId,
+          driver,
+          providerInstanceId,
+          occurredAt: now,
+          payload: {
+            id: runId,
+            threadId,
+            ordinal: 1,
+            providerInstanceId,
+            modelSelection,
+            providerThreadId: null,
+            userMessageId: promptMsgId,
+            rootNodeId,
+            activeAttemptId: null,
+            status: "completed",
+            requestedAt: now,
+            startedAt: now,
+            completedAt: now,
+            checkpointId: null,
+            contextHandoffId: null,
+          },
+        });
+        const item = (type: string, extra: Record<string, unknown>) => {
+          ordinal += 1;
+          const id = TurnItemId.make(`item:defer-lesson:${name}:${ordinal}`);
+          return store
+            .apply({
+              id: nextEventId(),
+              type: "turn-item.updated",
+              threadId,
+              runId,
+              nodeId: rootNodeId,
+              driver,
+              providerInstanceId,
+              occurredAt: now,
+              payload: {
+                id,
+                type,
+                threadId,
+                runId,
+                nodeId: rootNodeId,
+                providerThreadId: null,
+                providerTurnId: null,
+                nativeItemRef: null,
+                parentItemId: null,
+                ordinal,
+                status: "completed",
+                title: null,
+                ...extra,
+              } as never,
+            })
+            .pipe(Effect.as(id));
+        };
+        const reply = (text: string) =>
+          item("assistant_message", {
+            messageId: MessageId.make(`msg:defer-lesson:${name}:${ordinal + 1}`),
+            text,
+            streaming: false,
+            startedAt: now,
+            completedAt: now,
+            updatedAt: now,
+          });
+        const work = (count: number) =>
+          Effect.forEach(
+            Array.from({ length: count }, (_, idx) => idx),
+            (idx) =>
+              item("command_execution", {
+                title: `Check ${idx}`,
+                input: `check-${idx}`,
+                output: `ok-${idx}`,
+                exitCode: 0,
+                startedAt: now,
+                completedAt: now,
+                updatedAt: now,
+              }),
+            { discard: true },
+          );
+        yield* item("user_message", {
+          createdBy: "user",
+          creationSource: "web",
+          inputIntent: "turn_start",
+          messageId: promptMsgId,
+          text: "Teach me forces",
+          attachments: [],
+          startedAt: now,
+          completedAt: now,
+          updatedAt: now,
+        });
+        yield* work(80);
+        const midItem = yield* reply("A force is a push or a pull.");
+        yield* work(80);
+        yield* reply("Here is your first question.");
+        const window = yield* store.getThreadSnapshotWindow(threadId, {
+          rowLimit: THREAD_HISTORY_SNAPSHOT_ROW_LIMIT,
+          userTurnLimit: THREAD_HISTORY_PAGE_POLICY.maxUserTurns,
+          deferWork: "turn",
+        });
+        return window.projection.visibleTurnItems.some(
+          (row) => String(row.sourceItemId) === String(midItem),
+        );
+      });
+
+      assert.isFalse(yield* writeLongRun("plain"));
+      assert.isTrue(
+        yield* writeLongRun("lesson", { topic: "Forces", depth: "overview", purpose: "outcome" }),
+      );
+    }),
+  );
+
   it.effect(
     "defers full folded turns under deferWork=turn and restores items, messages, and subagents on view=work",
     () =>
