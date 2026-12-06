@@ -33,6 +33,7 @@ import {
   readQuestionCard,
   parseNumberAnswer,
   shuffledQuizOptions,
+  stripLeadingCardGrade,
   type QuizCard,
   withTermMeanings,
   withBareMathSymbols,
@@ -1037,6 +1038,29 @@ The full recipe for a block sliding down a ramp:
       "That is right.\n\nThe teaching.\n\nSource: grader.py",
     );
   });
+  it.each([
+    [
+      "Right. Friction's direction is opposite the motion.",
+      "Friction's direction is opposite the motion.",
+    ],
+    ["Wrong, but the force points uphill.", "The force points uphill."],
+    ["**Exactly right.** The total is zero.", "The total is zero."],
+    ["Spot on: the phase changes at the boundary.", "The phase changes at the boundary."],
+    ["That's right. You took the normal component.", "You took the normal component."],
+    ["Your working is exactly right. The signs are consistent.", "The signs are consistent."],
+    ["Your reasoning is correct; the units cancel.", "The units cancel."],
+    ["Your answer is spot on and the final step follows.", "The final step follows."],
+    ["Not quite. The denominator is the total.", "The denominator is the total."],
+    ["Incorrect, but the setup is useful.", "The setup is useful."],
+    ["Partly right. Your phase 1 is correct.", "Your phase 1 is correct."],
+    ["Right angles need a different rule.", "Right angles need a different rule."],
+    ["Correct units matter here.", "Correct units matter here."],
+    ["That's the right formula.", "That's the right formula."],
+    ["Right.", "Right."],
+    ["**Wrong**", "**Wrong**"],
+  ])("strips only a leading grade clause", (input, expected) => {
+    expect(stripLeadingCardGrade(input)).toBe(expected);
+  });
   it("adds a listed term's meaning where the card first uses it undefined", () => {
     const kv = { term: "KV cache", meaning: "saved results for tokens already processed" };
     const fold = (reply: string, around = "", answers: Array<string> = []) =>
@@ -1620,18 +1644,14 @@ The full recipe for a block sliding down a ramp:
       ).size,
     ).toBeGreaterThan(1);
   });
-  it("labels only the wrong options' ideas, in shuffled order", () => {
+  it("labels only the picked wrong option's idea", () => {
     const shuffled = shuffledQuizOptions(card, "one");
     const wrongIdea: Record<string, string> = { Low: "Mistake", Medium: "Another" };
-    expect(quizRevealWrongIdeas(shuffled)).toEqual(
-      shuffled
-        .filter((option) => !option.correct)
-        .map(({ option }) => ({
-          option,
-          label: `Wrong idea behind ${option}:`,
-          wrongIdea: wrongIdea[option],
-        })),
-    );
+    expect(quizRevealWrongIdeas(shuffled, "Low")).toEqual([
+      { option: "Low", label: "Wrong idea behind Low:", wrongIdea: wrongIdea.Low },
+    ]);
+    expect(quizRevealWrongIdeas(shuffled, card.answer)).toEqual([]);
+    expect(quizRevealWrongIdeas(shuffled, undefined)).toEqual([]);
   });
   it("formats answer messages", () => {
     expect(

@@ -41,7 +41,7 @@ export function cardReplyProblem(input: {
 }): string | undefined {
   if (input.answeredCard && !input.visibleSinceAnswer && !input.verdict?.trim()) {
     if (input.cardGraded)
-      return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating that judgement, then call the card again.";
+      return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating the grade or the wrong idea, then call the card again.";
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
   }
   if (input.unknownNumber !== undefined) {
@@ -106,7 +106,7 @@ export function cardReplyProblem(input: {
       return "The learner has the formula restated right above, so a number card now is plug-in arithmetic. This turn, check the idea with a quiz_card on when or why it applies (or a question_card with blanks), without restating it. Next time, don't restate formulas already taught.";
   }
   if (input.shownBefore + input.reply.trim().length >= MIN_CARD_REPLY_CHARS) return undefined;
-  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : input.cardGraded ? "The card already shows right or wrong; explain why without repeating that judgement." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If this lesson already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it wasn't taught, teach it and why it holds without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
+  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If this lesson already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it wasn't taught, teach it and why it holds without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
 }
 
 function numericAnswerAppears(
@@ -349,6 +349,20 @@ export function foldCardReply(reply: string, source: string, verdict?: string) {
   const shownReply = verdict?.trim() ? `${verdict.trim()}\n\n${reply.trim()}` : reply.trim();
   const trimmedSource = source.trim();
   return trimmedSource === "" ? shownReply : `${shownReply}\n\nSource: ${trimmedSource}`;
+}
+
+/** Remove a graded card's repeated opening verdict from tutor text. */
+export function stripLeadingCardGrade(text: string) {
+  const match =
+    /^\s*(?:[*_~`]*)(?:that['’]s\s+right|your\s+(?:working|reasoning|answer)\s+is\s+(?:exactly\s+)?(?:right|correct|spot\s+on)|(?:exactly\s+right|spot\s+on|not\s+quite|partly\s+right|right|correct|wrong|incorrect))(?:[*_~`]*)\s*(?:(?:,?\s+(?:and|but)\b)|(?:[,.!?…:;—–-]+))(?:[*_~`]*)\s*([\s\S]*)$/iu.exec(
+      text,
+    );
+  const remainder = match?.[1]?.trimStart();
+  if (!remainder) return text;
+  return remainder.replace(
+    /^(\s*(?:[*_~`]*)?)([\p{L}])/u,
+    (_, prefix: string | undefined, first: string) => `${prefix ?? ""}${first.toLocaleUpperCase()}`,
+  );
 }
 
 /** The reply without paragraphs the learner already sees word for word above the card. */
@@ -603,9 +617,12 @@ export function shuffledQuizOptions(card: QuizCard, seed: string) {
   return options;
 }
 
-export function quizRevealWrongIdeas(options: ReturnType<typeof shuffledQuizOptions>) {
+export function quizRevealWrongIdeas(
+  options: ReturnType<typeof shuffledQuizOptions>,
+  pickedOption?: string,
+) {
   return options.flatMap((option) => {
-    if (!("wrongIdea" in option)) return [];
+    if (!("wrongIdea" in option) || option.option !== pickedOption) return [];
     return [
       {
         option: option.option,

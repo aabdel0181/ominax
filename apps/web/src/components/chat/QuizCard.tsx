@@ -471,7 +471,7 @@ function MultipleChoiceCard(props: {
     setSending(false);
   };
   const needsThinking = selected !== "__unknown__";
-  const wrongOptions = quizRevealWrongIdeas(options);
+  const wrongOptions = quizRevealWrongIdeas(options, sentAnswer ?? undefined);
   return (
     <div
       data-quiz-card-seed={props.seed}
