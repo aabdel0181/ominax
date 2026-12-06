@@ -43,8 +43,10 @@ s/mobile_native_static_analysis: \["mobile_native"\]/mobile_native_static_analys
   s/^(        shard: )\[1, 2\]$/\1[1, 2, 3, 4]/
   s/^(        run: vp run --filter @t3tools\/web test --shard .+\}\})$/\1 --testTimeout=30000/
 }
-# On the slow box Wi-Fi, rustup and crate downloads took Rust past 10 min (REL-109).
+# On the slow box Wi-Fi, rustup and crate downloads took Rust past 10 min, and the
+# release smoke relock (npm metadata at 30-60 s a request) took it past 15 (REL-109).
 /^  rust:$/,/^  [a-z_]+:$/s/^    timeout-minutes: 10$/    timeout-minutes: 20/
+/^  release_smoke:$/,/^  [a-z_]+:$/s/^    timeout-minutes: 15$/    timeout-minutes: 30/
 # The job image has these packages, and the ~20 MB of apt indexes missed the 280 s wait
 # on the slow box Wi-Fi (REL-109), so apt updates only when one is missing (as REL-95 does).
 s/^(            )sudo apt-get update -o Acquire::Languages=none \\$/\1dpkg -s libsecret-1-dev pkg-config xvfb >\/dev\/null 2>\&1 || sudo apt-get update -o Acquire::Languages=none \\/
@@ -205,6 +207,7 @@ count() { grep -c "$1" <<<"$generated" || true; }
 [[ $(count '^        run: vp run --filter @t3tools/web test --shard .* --testTimeout=30000$') -eq 1 ]] ||
   fail "Test Web timeout flag not applied"
 [[ $(count '^    timeout-minutes: 20$') -eq 4 ]] || fail "Test, Test Web and Rust job timeouts not raised to 20"
+[[ $(count '^    timeout-minutes: 30$') -eq 1 ]] || fail "Release Smoke timeout not raised to 30"
 [[ $(count 'dpkg -s libsecret-1-dev pkg-config xvfb >/dev/null 2>&1 || sudo apt-get update ') -eq 2 ]] ||
   fail "apt skip not applied"
 [[ $(count '^      - name: Run the scripted learner$') -eq 1 ]] ||
