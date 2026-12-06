@@ -43,12 +43,10 @@ export function mergeSideChatMessages(input: {
   readonly streaming: boolean;
   readonly createdAt: DateTime.Utc;
 }> {
-  const messages = input.messages
-    .filter(
-      (message): message is (typeof input.messages)[number] & { role: "user" | "assistant" } =>
-        message.role === "user" || message.role === "assistant",
-    )
-    .map((message) => ({ ...message }));
+  const messages = input.messages.filter(
+    (message): message is (typeof input.messages)[number] & { role: "user" | "assistant" } =>
+      message.role === "user" || message.role === "assistant",
+  );
   const sentMessages = input.turnItems.flatMap((item) => {
     if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
     const text = sentMessageFromToolItem(item);
