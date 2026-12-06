@@ -461,15 +461,15 @@ The full recipe for a block sliding down a ramp:
   it.each([
     [
       'Number answer: "6 V", wrong. My thinking: bigger share',
-      `Number answer: "6 V", wrong. The card already shows the learner this grade; don't restate it. My thinking: bigger share`,
+      `Number answer: "6 V", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card. My thinking: bigger share`,
     ],
     [
       'Quiz answer: "Turn right.", right. Confidence: 80%.',
-      `Quiz answer: "Turn right.", right. The card already shows the learner this grade; don't restate it. Confidence: 80%.`,
+      `Quiz answer: "Turn right.", right. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card. Confidence: 80%.`,
     ],
     [
       'Blanks answer: 1. "Ohm", right; 2. "volt", wrong.',
-      `Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don't restate it.`,
+      `Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card.`,
     ],
     [
       'Quiz answer: I don\'t know. Options as shown: 1. "A".',
