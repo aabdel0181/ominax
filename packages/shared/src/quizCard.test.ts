@@ -1055,6 +1055,7 @@ The full recipe for a block sliding down a ramp:
     ["Partly right. Your phase 1 is correct.", "Your phase 1 is correct."],
     ["Right angles need a different rule.", "Right angles need a different rule."],
     ["Correct units matter here.", "Correct units matter here."],
+    ["Right-hand rule: curl your fingers.", "Right-hand rule: curl your fingers."],
     ["That's the right formula.", "That's the right formula."],
     ["Right.", "Right."],
     ["**Wrong**", "**Wrong**"],

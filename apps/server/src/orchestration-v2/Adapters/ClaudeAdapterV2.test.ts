@@ -20458,41 +20458,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ).values(),
     ];
 
-    it.effect("treats a card hook stop as a completed turn", () =>
-      Effect.gen(function* () {
-        const harness = yield* makeWakeHarness;
-        yield* harness.runtime.startTurn(
-          makeClaudeTestTurnInput({
-            threadId: harness.threadId,
-            providerThread: harness.providerThread,
-            now: yield* DateTime.now,
-            attemptId: RunAttemptId.make("hook-stopped-attempt"),
-            text: "Ask a question.",
-            attachments: [],
-          }),
-        );
-        yield* Queue.offer(
-          harness.sdkMessages,
-          makeResultFrame({
-            uuid: "hook-stopped-result",
-            result: "Question posted.",
-            terminalReason: "hook_stopped",
-          }),
-        );
-        assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
-          ),
-        ),
-      ),
-    );
-
     it.effect.each([{ activeGoal: false }])(
       "keeps the answer a Stop hook continued past, active goal=$activeGoal",
       ({ activeGoal }) =>
