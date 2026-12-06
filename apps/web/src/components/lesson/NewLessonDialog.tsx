@@ -3,6 +3,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   type EnvironmentId,
   type ProjectId,
+  type ServerProviderModel,
   ThreadId,
   ModelSelection,
   ProviderInstanceId,
@@ -79,6 +80,24 @@ const POOL_LESSON_MODEL: ModelSelection = {
   model: "claude-sonnet-5-5",
   options: [{ id: "effort", value: "high" }],
 };
+
+export function lessonModelSelectionForModel(
+  current: ModelSelection,
+  instanceId: ProviderInstanceId,
+  model: ServerProviderModel,
+): ModelSelection {
+  const effort = current.options?.find((option) => option.id === "effort");
+  const descriptor = model.capabilities?.optionDescriptors?.find(
+    (option) => option.type === "select" && option.id === "effort",
+  );
+  const options =
+    effort !== undefined &&
+    descriptor?.type === "select" &&
+    descriptor.options.some((option) => option.id === effort.value)
+      ? [effort]
+      : undefined;
+  return createModelSelection(instanceId, model.slug, options);
+}
 
 function lessonModelSelection(
   entries: ReadonlyArray<ProviderInstanceEntry>,
@@ -282,9 +301,20 @@ function NewLessonDialog({ request, onClose }: { request: Request; onClose: () =
                       modelOptionsByInstance={modelOptionsByInstance}
                       triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
                       triggerAriaLabel="Lesson model"
-                      onInstanceModelChange={(instanceId, model) =>
-                        setRememberedModel(createModelSelection(instanceId, model))
-                      }
+                      onInstanceModelChange={(instanceId, model) => {
+                        const selectedModel = pickerEntries
+                          .find((entry) => entry.instanceId === instanceId)
+                          ?.models.find((candidate) => candidate.slug === model);
+                        setRememberedModel(
+                          selectedModel === undefined
+                            ? createModelSelection(instanceId, model)
+                            : lessonModelSelectionForModel(
+                                modelSelection,
+                                instanceId,
+                                selectedModel,
+                              ),
+                        );
+                      }}
                     />
                     <TraitsPicker
                       provider={active.driverKind}

@@ -4,6 +4,7 @@ import {
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
+  type ServerProviderModel,
   type ModelSelection,
   type RuntimeMode,
   type ServerConfig,
@@ -47,7 +48,12 @@ vi.mock(import("../../state/use-atom-command"), () => ({
   useAtomCommand: () => state.createLesson,
 }));
 
-import { NewLessonDialogHost, newLessonRequest, openNewLesson } from "./NewLessonDialog";
+import {
+  lessonModelSelectionForModel,
+  NewLessonDialogHost,
+  newLessonRequest,
+  openNewLesson,
+} from "./NewLessonDialog";
 
 const ENVIRONMENT_ID = EnvironmentId.make("environment-local");
 const PROJECT_ID = ProjectId.make("project-local");
@@ -162,6 +168,38 @@ const NO_RUNNABLE_CLAUDE = [
 ];
 
 describe("NewLessonDialog", () => {
+  it("keeps a remembered high effort when the new model offers it", () => {
+    const target: ServerProviderModel = {
+      slug: "claude-opus-5-5",
+      name: "Claude Opus 5.5",
+      isCustom: false,
+      capabilities: {
+        optionDescriptors: [
+          {
+            id: "effort",
+            label: "Effort",
+            type: "select",
+            options: [
+              { id: "medium", label: "Medium" },
+              { id: "high", label: "High" },
+            ],
+          },
+        ],
+      },
+    };
+    expect(
+      lessonModelSelectionForModel(
+        LESSON_SELECTION,
+        ProviderInstanceId.make("claudeAgent"),
+        target,
+      ),
+    ).toEqual({
+      instanceId: ProviderInstanceId.make("claudeAgent"),
+      model: "claude-opus-5-5",
+      options: [{ id: "effort", value: "high" }],
+    });
+  });
+
   it.each([
     [
       "uses Sonnet 5.5 on the pool when nothing is remembered",

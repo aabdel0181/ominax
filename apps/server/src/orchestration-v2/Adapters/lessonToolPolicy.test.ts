@@ -6,7 +6,11 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { withLessonGitNetworkBlocked } from "./lessonGitEnvironment.ts";
-import { LESSON_TOOL_DENIAL_REASON, lessonToolPolicy } from "./lessonToolPolicy.ts";
+import {
+  LESSON_DISK_SCAN_DENIAL_REASON,
+  LESSON_TOOL_DENIAL_REASON,
+  lessonToolPolicy,
+} from "./lessonToolPolicy.ts";
 
 const projectRoot = "/home/quokka/cw2/cw2-clone";
 const input = (toolName: string, toolInput: unknown) => lessonToolPolicy({ toolName, toolInput });
@@ -149,6 +153,45 @@ describe("lessonToolPolicy", () => {
     assert.deepEqual(input("Read", { file_path: "~/cw-data/v3/x/details.json" }), { allow: true });
     assert.deepEqual(input("Grep", { path: "~/cw/circuit-world" }), { allow: true });
     assert.deepEqual(input("Glob", { pattern: "~/cw/circuit-world/**/*.py" }), { allow: true });
+  });
+
+  it("denies whole-disk scans while allowing named folders", () => {
+    for (const command of [
+      "find / -path /proc -prune -o -name 'stats.json' -path '*eearena*' -print 2>/dev/null | head",
+      "find / -maxdepth 5 -type d -name x",
+      "grep -rn foo /",
+      "rg foo /*",
+      "bash -c 'find / -name x'",
+      'eval "find / -name x"',
+      "find -L / -name x",
+      "ls -R /",
+    ]) {
+      assert.deepEqual(input("Bash", { command }), {
+        allow: false,
+        reason: LESSON_DISK_SCAN_DENIAL_REASON,
+      });
+    }
+    assert.deepEqual(input("Grep", { pattern: "x", path: "/" }), {
+      allow: false,
+      reason: LESSON_DISK_SCAN_DENIAL_REASON,
+    });
+    assert.deepEqual(input("Glob", { pattern: "/**/*.json", path: "/tmp" }), {
+      allow: false,
+      reason: LESSON_DISK_SCAN_DENIAL_REASON,
+    });
+    for (const command of [
+      "find /home/user/project -name x",
+      "find . -name x",
+      "grep -rn foo src",
+      "ls /",
+      "du -sh /tmp",
+      'grep -rn "/" src',
+      "rg / src",
+      "find . -name '*' -newer /",
+      "ls -la /",
+    ]) {
+      assert.deepEqual(input("Bash", { command }), { allow: true });
+    }
   });
 
   it("denies direct file writes", () => {
