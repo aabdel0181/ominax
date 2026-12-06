@@ -151,7 +151,7 @@ it("waits for the live shell, so a side chat deleted since the cached one stays 
   expect(
     selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, LESSON_REF).surfaces,
   ).toEqual([]);
-  // Missing, it goes Home (upstream #49817) rather than to its lesson.
+  // Missing, it goes Home rather than to its lesson.
   expect(navigate).toHaveBeenCalledWith({ to: "/", replace: true });
   await expect.element(screen.getByText("Chat view")).not.toBeInTheDocument();
 });
