@@ -12,7 +12,7 @@ See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL h
 | `ominax serve`                   | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                     |
 | `ominax app [path]`              | Open a directory as a project/thread in the running desktop app.                                                                 |
 | `ominax up`                      | Interactive setup for remote access (T3 Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
-| `t3 connect`                     | Manage T3 Connect (`t3 connect`, `status`, `login`, `logout`, `link`, `unlink`).                                                 |
+| `t3 connect`                     | Manage T3 Connect (`t3 connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).                     |
 | `ominax status`                  | Show how other devices can reach this host (`--json`).                                                                           |
 | `ominax pair`                    | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                    |
 
@@ -34,12 +34,12 @@ See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL h
 
 ## Environments, auth, themes, and policy
 
-| Command              | Description                                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ominax environment` | Link or manage peer environments (`ominax environment link <addr> --pairing-code <code> --access <mode>`, `--from <file>`).                            |
-| `ominax auth`        | Manage pairing codes, sessions, and T3 Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`). |
-| `ominax theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                    |
-| `ominax policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).              |
+| Command              | Description                                                                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ominax environment` | Name this environment on every device (`ominax environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
+| `ominax auth`        | Manage pairing codes, sessions, and T3 Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                    |
+| `ominax theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                       |
+| `ominax policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                 |
 
 ## Diagnostics and maintenance
 
