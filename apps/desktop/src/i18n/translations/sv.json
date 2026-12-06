@@ -50,9 +50,16 @@
     ["logDir"]
   ],
   "4f12f349194f1c68": "WSL-backend är fortfarande inte tillgänglig",
-  "1f0546c43b56fda7": "T3 Code använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
+  "9849139077027e9d": [
+    ["app"],
+    " använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar."
+  ],
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
-  "c3833e8fb4e7d79b": "Faller tillbaka på Windows-backend så att T3 Code kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
+  "d1b4b439c7bb4723": [
+    "Faller tillbaka på Windows-backend så att ",
+    ["app"],
+    " kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad."
+  ],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],

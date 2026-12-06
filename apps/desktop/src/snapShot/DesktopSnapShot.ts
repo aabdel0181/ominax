@@ -1,5 +1,6 @@
 // @effect-diagnostics globalTimers:off -- Capture timeouts and Electron overlay animation timers run at native callback boundaries outside Effect fibers.
 
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { pipe } from "effect/Function";
 import {
   DEFAULT_CLIENT_SETTINGS,
@@ -762,8 +763,8 @@ function probeGlobalShortcut(accelerator: string): DesktopSnapShotShortcutAvaila
 
 export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
-  // Privacy & Security lists the app bundle, which keeps its T3 Code name under the T3 Learn display name.
-  const macAppName = `T3 Code (${environment.branding.stageLabel})`;
+  // Privacy & Security lists the app bundle by its OminaX display name.
+  const macAppName = T3_LEARN_PRODUCT_NAME;
   const permissions = yield* MacPermissions.MacPermissions;
   const clientSettings = yield* DesktopClientSettings.DesktopClientSettings;
   const desktopWindow = yield* DesktopWindow.DesktopWindow;
@@ -956,7 +957,7 @@ export const make = Effect.gen(function* () {
       const capturedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
       if (snapshot.linuxActivationFailure) {
         yield* Effect.logWarning(
-          "The compositor could not activate T3 Code after the snapshot",
+          `The compositor could not activate ${T3_LEARN_PRODUCT_NAME} after the snapshot`,
           snapshot.linuxActivationFailure.cause,
         );
       }
@@ -1074,7 +1075,7 @@ export const make = Effect.gen(function* () {
     if (mode === "portal" && niriSocketPath()) {
       return {
         available: false,
-        message: "Configure the capture shortcut in your Niri config, not in T3 Code.",
+        message: `Configure the capture shortcut in your Niri config, not in ${T3_LEARN_PRODUCT_NAME}.`,
       };
     }
     if (mode === "portal" && isHyprlandCaptureSession()) {
@@ -1228,7 +1229,9 @@ export const make = Effect.gen(function* () {
           const { startNiriCaptureShortcut } = await import("./NiriCaptureShortcut.ts");
           return startNiriCaptureShortcut(linuxAppId, onCurrentShortcut, () => {
             void runPromise(
-              setShortcutFailure("The Niri capture endpoint disconnected. Restart T3 Code."),
+              setShortcutFailure(
+                `The Niri capture endpoint disconnected. Restart ${T3_LEARN_PRODUCT_NAME}.`,
+              ),
             ).catch(() => undefined);
           });
         },
@@ -1252,7 +1255,7 @@ export const make = Effect.gen(function* () {
         shortcutActionRegistered: registered,
         shortcutMessage: registered
           ? "Set up the shortcut to add it to your Niri config."
-          : "Could not start the Niri capture endpoint. Another T3 Code instance may be using it.",
+          : `Could not start the Niri capture endpoint. Another ${T3_LEARN_PRODUCT_NAME} instance may be using it.`,
         message: null,
       });
       return;

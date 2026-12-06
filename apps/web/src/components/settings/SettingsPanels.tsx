@@ -2534,8 +2534,8 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How T3 Code handles your data. ${{ app: APP_BASE_NAME }} never sends usage data to T3 Code, and sends none at all unless you set up your own analytics server.`
-              : gt`How T3 Code handles your data. ${{ telemetryOff }}`
+              ? gt`How ${{ app: APP_BASE_NAME }} handles your data. ${{ app: APP_BASE_NAME }} never sends usage data to T3 Code, and sends none at all unless you set up your own analytics server.`
+              : gt`How ${{ app: APP_BASE_NAME }} handles your data. ${{ telemetryOff }}`
           }
           control={
             <Button
@@ -2549,7 +2549,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt`Notices for dependencies, assets, and optional tools used by T3 Code.`}
+          description={gt`Notices for dependencies, assets, and optional tools used by ${{ app: APP_BASE_NAME }}.`}
           control={
             <Button
               render={<Link to="/settings/open-source-licenses" />}

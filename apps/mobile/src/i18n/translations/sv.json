@@ -2741,8 +2741,10 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Den här klienten kräver en nyare server. Uppdatera T3 Code på ",
+  "b76fccc785b533a4": [
+    "Den här klienten kräver en nyare server. Uppdatera ",
+    ["app"],
+    " på ",
     ["host"],
     " för att ansluta."
   ],
@@ -2901,7 +2903,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code på ", ["host"], " var för upptagen för att svara."],
+  "0638e2fdf195635e": [["app"], " på ", ["host"], " var för upptagen för att svara."],
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
@@ -2912,12 +2914,14 @@
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
   "91944040850cf263": "Miljöns etikett får inte vara tom.",
-  "b621c5f18bf15dbe": [
-    "Uppdatera T3 Code på ",
+  "021aee2d03f02b60": [
+    "Uppdatera ",
+    ["app"],
+    " på ",
     ["host"],
     " manuellt; det kan inte uppdatera sig självt."
   ],
-  "eb5348123c451d7e": [["host"], " kom inte tillbaka med en kompatibel version av T3 Code."],
+  "fb08f0bdd13a22fd": [["host"], " kom inte tillbaka med en kompatibel version av ", ["app"], "."],
   "967e098b5f1cd486": "Tillgänglig",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Ansluter...",
@@ -3051,7 +3055,11 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta T3 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "a0c5abeed598a4a1": [
+    "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta ",
+    ["app"],
+    " på den datorn och uppdatera till den senaste versionen för att återansluta."
+  ],
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -3139,8 +3147,8 @@
   "e64a058cde21bcdc": "Uppdatera klienten och servern till kompatibla versioner.",
   "2682ac8c9cb59733": "Uppladdningen misslyckades. Tryck för att försöka igen.",
   "e8e07f50232cd188": "0 byte",
-  "afdd4f7405c2b82b": [["size"], " MB"],
   "355422b3b11276a5": [["size"], " kB"],
+  "afdd4f7405c2b82b": [["size"], " MB"],
   "de748d475a22455f": [["count"], " MB"],
   "6cb5e268412dbce5": [["count"], " kB"],
   "8393d630bdc22274": [
@@ -3421,12 +3429,24 @@
   "94e485621988ab44": ["Sökväg: ", ["path"]],
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
   "d4c2ae84e841347e": ["Det här tar bort ", ["count"], " grupperade projektposter."],
-  "883dcb0264d65bf1": "De trådarna och eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
-  "f8991a490732b907": "Eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
+  "1c853be86d1e9335": [
+    "De trådarna och eventuella arkiverade trådar tas bort från ",
+    ["app"],
+    ". Leverantörssessioner behålls."
+  ],
+  "66defefc19b0d639": [
+    "Eventuella arkiverade trådar tas bort från ",
+    ["app"],
+    ". Leverantörssessioner behålls."
+  ],
   "bebcd316dae945d9": "Det här tar bara bort projektposterna, inte filerna på disken.",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "0e54bead1984a4c7": "Den här åtgärden kan inte ångras.",
-  "fc2ffe5f298d89fa": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna T3 Code igen.",
+  "edaa72448549949d": [
+    "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna ",
+    ["app"],
+    " igen."
+  ],
   "f35ed412353e4761": "Miljön svarade inte på PR-begäran.",
   "fbd8f6c6e68baa18": "Miljön togs bort.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
@@ -3666,7 +3686,11 @@
   "86fd5e56fce46f08": "Konfigurerad hook",
   "983f531acc51c3c2": "Varför får jag den här frågan?",
   "2f74dfe54d8347e3": "Full åtkomst hoppar över godkännanden, men en fråga-regel i agentens egna inställningar matchar den här åtgärden, så den frågar ändå. Ta bort eller begränsa regeln för att slippa de här frågorna.",
-  "ec72bcb7a2beb08b": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. T3 Code kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
+  "2ba4a35b55198dfd": [
+    "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. ",
+    ["app"],
+    " kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig."
+  ],
   "1c7d050a23500052": [
     [
       "count",
@@ -3902,6 +3926,16 @@
       {
         "one": ["Läste ", ["count"], " fil"],
         "other": ["Läste ", ["count"], " filer"]
+      }
+    ]
+  ],
+  "5c77c39ac18de9b7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte ändra ", ["count"], " fil"],
+        "other": ["Försökte ändra ", ["count"], " filer"]
       }
     ]
   ],
@@ -5601,15 +5635,21 @@
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
   "28876a1af0f91aaf": [["name"], " (installation)"],
   "88cabe9d3d76aa3c": [["name"], " (när klar)"],
-  "1d532ae8b2574e59": [
+  "d1e4e9b86e1b5b7c": [
     "Den här prompten är längre än ",
     ["maxLength"],
-    " tecken, så T3 Code öppnade den inte."
+    " tecken, så ",
+    ["app"],
+    " öppnade den inte."
   ],
-  "6c259b0d84925fb1": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. T3 Code öppnade den inte.",
-  "5ce2e1997e265e92": "Den här länken pekar på en pull request som T3 Code inte kan läsa.",
+  "c344e331cdb7752b": [
+    "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. ",
+    ["app"],
+    " öppnade den inte."
+  ],
+  "93018ce06562aa10": ["Den här länken pekar på en pull request som ", ["app"], " inte kan läsa."],
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
-  "a1c2c8fb58478ef7": "Den här länken pekar på ett repo som T3 Code inte kan läsa.",
+  "0308169e82db484f": ["Den här länken pekar på ett repo som ", ["app"], " inte kan läsa."],
   "9460f0d1b9e0461e": [
     "När du stoppar skickar ",
     ["environment"],
@@ -6116,6 +6156,17 @@
   "571efb12978c1c17": ["Kontexten komprimerades efter ", ["age"], " inaktivitet"],
   "c2c58c0234355f79": "Subagent",
   "812f4df4864ba0f4": "Kommando",
+  "fe951c4e4af589ec": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kunde inte ändra ", ["count"], " fil"],
+        "other": ["Kunde inte ändra ", ["count"], " filer"]
+      }
+    ]
+  ],
+  "634f59e0db44d6fa": ["Kunde inte ändra ", ["fileName"]],
   "2f7cc468e7ae06d8": ["Ändrade ", ["fileName"]],
   "d4471bc42477dbff": "Sökte på webben",
   "9e804a6f336ca577": "Godkännande begärt",
@@ -7417,11 +7468,6 @@
   "4999654db9f660b2": "Tillbaka till dokumentet",
   "5957c075ecbc3906": "Förhandsvisningen misslyckades",
   "c93f1b3dfbe58a92": "För stor för att bläddra i här",
-  "c1d2d725cc63205d": [
-    "Bläddring fungerar upp till ",
-    ["size"],
-    ". Spara ZIP-filen för att öppna den i en annan app."
-  ],
   "ea130b171ebcb8cd": "Nedladdningen avbröts",
   "bde787813659d239": "ZIP-filen laddades inte ned. Försök igen för att lista dess filer.",
   "b401dc3c2f7e61bb": "Kunde inte ladda ned ZIP-filen",
@@ -7441,6 +7487,11 @@
     " med den här anslutningen."
   ],
   "38c6c6f018794713": "Laddar ned ZIP-filen så att dess filer kan listas.",
+  "c1d2d725cc63205d": [
+    "Bläddring fungerar upp till ",
+    ["size"],
+    ". Spara ZIP-filen för att öppna den i en annan app."
+  ],
   "d54c1e5dcbd19298": "Filtrera filer i ZIP",
   "1b3dad9b33723237": [
     [
@@ -11158,6 +11209,8 @@
   "3931dd33281646aa": "Startar uppgiften…",
   "1e4799a24780496c": "Kopiera promptlänk",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
+  "a16d36f67e8098cc": ["Kontrollerar ditt svar… ", ["duration"]],
+  "3662a4b2d063aae7": ["Skriver din nästa fråga… ", ["duration"]],
   "a2195e7a986c1341": "Väntar",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Kopiera meddelande",
@@ -12843,28 +12896,5 @@
   "729aee320c60dae6": "Dölj alla",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Verktygsanrop i chatten",
-  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
-  "5c77c39ac18de9b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Försökte ändra ", ["count"], " fil"],
-        "other": ["Försökte ändra ", ["count"], " filer"]
-      }
-    ]
-  ],
-  "fe951c4e4af589ec": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Kunde inte ändra ", ["count"], " fil"],
-        "other": ["Kunde inte ändra ", ["count"], " filer"]
-      }
-    ]
-  ],
-  "634f59e0db44d6fa": ["Kunde inte ändra ", ["fileName"]],
-  "a16d36f67e8098cc": ["Kontrollerar ditt svar… ", ["duration"]],
-  "3662a4b2d063aae7": ["Skriver din nästa fråga… ", ["duration"]]
+  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
 }
