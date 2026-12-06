@@ -93,8 +93,9 @@ write descendants under that lock, so a late write (a completion, a reopen) that
 Done could otherwise overwrite Done's `done`. Done and Discard also hold each nested side chat's own
 lock, parents first, because they can delete it and a provider session attach checks for deletion
 under only that lock. The locks are not reentrant, so the order is always lesson, then thread, then
-that thread's side chats (upstream ones are locked by upstream's delete cascade). Neither kind of side chat may start the other (ThreadForkService and `thread.side_chat.open`
-refuse it); either nesting would invert that order.
+that thread's side chats (upstream ones are locked by upstream's delete cascade). Neither kind of
+side chat may start the other (ThreadForkService and `thread.side_chat.open` refuse it); either
+nesting would invert that order.
 
 A side chat's note writer reads every ready note of its direct children, received or not (an earlier
 note carrying one may never have reached the lesson), and counts them delivered when its own note
