@@ -3,6 +3,8 @@ import { commandIndex, commandName, nestedShellCommands, shellTokens } from "./l
 import { clean } from "./lessonPath.ts";
 export const LESSON_TOOL_DENIAL_REASON =
   "Lessons can read anywhere but can't write or delete files, use the network, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file.";
+export const LESSON_DISK_SCAN_DENIAL_REASON =
+  "Lessons can't scan the whole disk; it takes minutes while the learner waits. Search the project or a named folder instead.";
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
 // Each of these can write or delete a file, even from stdin alone (patch, split).
 const WRITE_COMMANDS = new Set(
@@ -42,8 +44,11 @@ export interface LessonToolPolicyInput {
 }
 export type LessonToolPolicyResult =
   | { readonly allow: true }
-  | { readonly allow: false; readonly reason: typeof LESSON_TOOL_DENIAL_REASON };
-const deny = (): LessonToolPolicyResult => ({ allow: false, reason: LESSON_TOOL_DENIAL_REASON });
+  | { readonly allow: false; readonly reason: string };
+const deny = (reason = LESSON_TOOL_DENIAL_REASON): LessonToolPolicyResult => ({
+  allow: false,
+  reason,
+});
 function network(parts: ReadonlyArray<string>): boolean {
   const name = commandName(parts);
   if (name === undefined) return false;
@@ -177,6 +182,56 @@ function unsafeRedirect(parts: ReadonlyArray<string>): boolean {
   }
   return false;
 }
+const ROOT = new Set(["/", "/*"]);
+// Only the paths a command searches count, so `grep -rn "/" src` still runs.
+function scansWholeDisk(parts: ReadonlyArray<string>): boolean {
+  const i = commandIndex(parts);
+  const name = commandName(parts);
+  if (i === undefined || name === undefined) return false;
+  const values = parts.slice(i + 1).map(clean);
+  const positional = values.filter((value) => !value.startsWith("-"));
+  if (name === "find") {
+    const end = values.findIndex((value) => /^[(!]|^-(?![HLP]$)/u.test(value));
+    return values.slice(0, end < 0 ? undefined : end).some((value) => ROOT.has(value));
+  }
+  if (name === "du" || name === "tree") return positional.some((value) => ROOT.has(value));
+  if (name === "ls")
+    return (
+      values.some((value) => value === "--recursive" || /^-[^-]*R/u.test(value)) &&
+      positional.some((value) => ROOT.has(value))
+    );
+  if (name !== "grep" && name !== "rg") return false;
+  const recursive =
+    name === "rg" || values.some((value) => value === "--recursive" || /^-[^-]*[rR]/u.test(value));
+  // The first positional is the pattern unless -e or -f gives it.
+  const paths = values.some((value) => /^-[^-]*[ef]$|^--(?:regexp|file)\b/u.test(value))
+    ? positional
+    : positional.slice(1);
+  return recursive && paths.some((value) => ROOT.has(value));
+}
+function hasWholeDiskScan(command: string): boolean {
+  if (nestedShellCommands(command).some(hasWholeDiskScan)) return true;
+  const segments: string[][] = [[]];
+  for (const part of shellTokens(command)) {
+    if (SEPARATORS.has(part)) segments.push([]);
+    else segments.at(-1)!.push(part);
+  }
+  return segments.some(
+    (segment) =>
+      scansWholeDisk(segment) ||
+      segment.some((part, j) => {
+        const word = clean(part);
+        const next = segment[j + 1];
+        const code =
+          ["bash", "sh"].includes(word) && /^-.*c/u.test(clean(next ?? ""))
+            ? segment[j + 2]
+            : word === "eval"
+              ? next
+              : undefined;
+        return code !== undefined && hasWholeDiskScan(clean(code));
+      }),
+  );
+}
 function bashAllowed(command: string): boolean {
   if (nestedShellCommands(command).some((nested) => !bashAllowed(nested))) return false;
   const parts = shellTokens(command);
@@ -242,7 +297,17 @@ function bashAllowed(command: string): boolean {
   return true;
 }
 export function lessonToolPolicy(input: LessonToolPolicyInput): LessonToolPolicyResult {
-  if (["Read", "Grep", "Glob"].includes(input.toolName)) return { allow: true };
+  if (["Read", "Grep", "Glob"].includes(input.toolName)) {
+    const search = input.toolInput as {
+      readonly path?: unknown;
+      readonly pattern?: unknown;
+    } | null;
+    const rooted =
+      input.toolName !== "Read" &&
+      (search?.path === "/" ||
+        (input.toolName === "Glob" && String(search?.pattern).startsWith("/**")));
+    return rooted ? deny(LESSON_DISK_SCAN_DENIAL_REASON) : { allow: true };
+  }
   // WebFetch connects from this machine; WebSearch runs on Anthropic's side (APP-138).
   if (input.toolName === "WebFetch") return deny();
   if (WRITE_TOOLS.has(input.toolName)) return deny();
@@ -253,7 +318,9 @@ export function lessonToolPolicy(input: LessonToolPolicyInput): LessonToolPolicy
       !Array.isArray(input.toolInput)
         ? (input.toolInput as { readonly command?: unknown }).command
         : undefined;
-    return typeof command === "string" && bashAllowed(command) ? { allow: true } : deny();
+    if (typeof command !== "string") return deny();
+    if (hasWholeDiskScan(command)) return deny(LESSON_DISK_SCAN_DENIAL_REASON);
+    return bashAllowed(command) ? { allow: true } : deny();
   }
   return { allow: true };
 }

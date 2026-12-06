@@ -767,6 +767,11 @@ export function cardAnswerGraded(text: string) {
   );
 }
 
+// Opus at xhigh plans the whole next step before its first word, so the learner waited 30-60 s (APP-185).
+// Graded answers only: on free-text answers (opening checks) a quick why used terms before teaching defined them.
+const WHY_FIRST =
+  "before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card.";
+
 export function withCardGradeNote(text: string) {
   const answer = withoutCardAnswerTag(text);
   if (answer === text) return text;
@@ -777,7 +782,7 @@ export function withCardGradeNote(text: string) {
     );
   return text.replace(
     CARD_GRADE,
-    "$& The card already shows the learner this grade; don't restate it.",
+    `$& The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST}`,
   );
 }
 
