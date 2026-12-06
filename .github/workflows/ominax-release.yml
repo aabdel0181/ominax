@@ -119,7 +119,7 @@ jobs:
 
       - name: Upload release notes
         if: steps.version.outputs.skip != 'true' && github.event_name != 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: release-notes
           path: release-notes.md
@@ -177,7 +177,7 @@ jobs:
           fi
 
       - name: Upload JS bundle
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: js-bundle
           path: |
@@ -351,7 +351,8 @@ jobs:
         desktop_win_arm64,
       ]
     runs-on: ominax-linux-x64-release
-    timeout-minutes: 15
+    # ~1.2 GB of installers over the box's Wi-Fi took longer than 15 min (REL-107).
+    timeout-minutes: 90
     permissions:
       contents: write
     steps:
@@ -374,7 +375,7 @@ jobs:
               - --filter=@t3tools/scripts...
 
       - name: Download all desktop artifacts
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/retry-download-artifact
         with:
           pattern: desktop-*
           merge-multiple: true
@@ -382,7 +383,7 @@ jobs:
 
       # The OminaX CLI's update, service install and SSH remotes fetch these.
       - name: Download all CLI archives
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/retry-download-artifact
         with:
           pattern: cli-*
           merge-multiple: true
@@ -441,7 +442,7 @@ jobs:
           cat SHA256SUMS
 
       - name: Download release notes
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/retry-download-artifact
         with:
           name: release-notes
 
@@ -486,30 +487,16 @@ jobs:
             echo "releaseNotes: $notes" >> "$manifest"
           done
 
+      # Uploads only what the pre-release lacks, so a rerun resumes (REL-107). macOS files are
+      # absent from releases without a Mac build.
       - name: Publish pre-release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ needs.preflight.outputs.tag }}
-          target_commitish: ${{ needs.preflight.outputs.commit }}
-          name: OminaX ${{ needs.preflight.outputs.version }}
-          body_path: release-notes.md
-          prerelease: true
-          make_latest: false
-          files: |
-            release-assets/*.dmg
-            release-assets/*.zip
-            release-assets/*.AppImage
-            release-assets/*.deb
-            release-assets/*.exe
-            release-assets/*.blockmap
-            release-assets/*.yml
-            release-assets/t3-*.tar.gz
-            release-assets/install.sh
-            release-assets/install.ps1
-            release-assets/SHA256SUMS
-          # macOS files are absent from releases without a Mac build.
-          fail_on_unmatched_files: false
-          token: ${{ github.token }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+          COMMIT: ${{ needs.preflight.outputs.commit }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: bash .github/scripts/ominax-publish-release.sh
 
   # Installs the pre-release with its one-line installer on each platform,
   # on a clean runner and next to an installed T3 Code, then uninstalls it.
@@ -565,7 +552,7 @@ jobs:
 
       - name: Upload screenshots and logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/retry-upload-artifact
         with:
           name: install-test-${{ matrix.os }}-${{ matrix.arch || 'native' }}-${{ matrix.scenario }}
           path: install-test
@@ -623,14 +610,14 @@ jobs:
               - --filter=@t3tools/scripts...
 
       - name: Download macOS desktop artifacts
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/retry-download-artifact
         with:
           pattern: desktop-mac-*
           merge-multiple: true
           path: release-assets
 
       - name: Download macOS CLI archives
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/retry-download-artifact
         with:
           pattern: cli-mac-*
           merge-multiple: true
