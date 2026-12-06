@@ -5,7 +5,7 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
-import { answeredCardAnswers } from "@t3tools/shared/quizCard";
+import { answeredCardAnswers, cardAnswerId as answeredCardId } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
   compactDynamicToolOutput,
@@ -52,12 +52,23 @@ export function shouldNudgeLessonCard(input: {
     readonly deletedAt: unknown;
   };
   readonly completedRun: Pick<OrchestrationV2Run, "id" | "userMessageId">;
-  readonly runs: ReadonlyArray<Pick<OrchestrationV2Run, "status">>;
+  readonly runs: ReadonlyArray<
+    Pick<OrchestrationV2Run, "status"> & Partial<Pick<OrchestrationV2Run, "id" | "userMessageId">>
+  >;
   readonly messages: ReadonlyArray<NudgeMessage>;
   readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
 }): boolean {
   const { thread, completedRun, runs, messages, turnItems } = input;
   const started = messages.find((message) => message.id === completedRun.userMessageId);
+  const answeredNudgeCard = started === undefined ? undefined : answeredCardId(started.text);
+  const answeredCardFromNudge =
+    answeredNudgeCard === undefined
+      ? false
+      : (() => {
+          const cardReply = messages.find((message) => message.id === `${answeredNudgeCard}:reply`);
+          const nudgeRun = runs.find((run) => run.id === cardReply?.runId);
+          return nudgeRun?.userMessageId?.startsWith("message:lesson-card-nudge:") ?? false;
+        })();
   // Opus often ends a turn with send_to_user, which clients show as the tutor's own text.
   const reply = [
     ...messages.flatMap((message) =>
@@ -107,7 +118,16 @@ export function shouldNudgeLessonCard(input: {
     started !== undefined &&
     !(started.createdBy === "agent" && started.creationSource === "server") &&
     !ASKS_TO_STOP.test(started.text) &&
+    !answeredCardFromNudge &&
     !INVITES_REPLY.test(tail) &&
+    !turnItems.some(
+      (item) =>
+        item.runId === completedRun.id &&
+        item.type === "dynamic_tool" &&
+        item.status === "completed" &&
+        courseProblemSkippedCardId(item) !== undefined &&
+        !compactDynamicToolOutput(item.output)?.isError,
+    ) &&
     !turnItems.some(
       (item) =>
         item.runId === completedRun.id &&

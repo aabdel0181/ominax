@@ -2751,6 +2751,20 @@ export function makeClaudeQueryOptions(input: {
         } as ClaudeSdkSettings);
   const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
   const lessonToolGuard: HookCallback = (hookInput) => {
+    if (hookInput.hook_event_name === "PostToolUseFailure") return Promise.resolve({});
+    if (hookInput.hook_event_name === "PostToolUse") {
+      if (
+        hookInput.tool_name !== "mcp__t3-code__question_card" &&
+        hookInput.tool_name !== "mcp__t3-code__quiz_card"
+      ) {
+        return Promise.resolve({});
+      }
+      return Promise.resolve(
+        compactDynamicToolOutput(hookInput.tool_response)?.isError
+          ? {}
+          : { continue: false, stopReason: "Lesson card posted; ending the turn." },
+      );
+    }
     if (hookInput.hook_event_name !== "PreToolUse") return Promise.resolve({});
     const result = lessonToolPolicy({
       toolName: hookInput.tool_name,
@@ -2858,6 +2872,18 @@ export function makeClaudeQueryOptions(input: {
                       matcher: "Bash|Edit|Write|NotebookEdit|Monitor|WebFetch",
                       hooks: [lessonToolGuard],
                       onFailure: "block" as const,
+                    },
+                  ],
+                  PostToolUse: [
+                    {
+                      matcher: "mcp__t3-code__(question_card|quiz_card)",
+                      hooks: [lessonToolGuard],
+                    },
+                  ],
+                  PostToolUseFailure: [
+                    {
+                      matcher: "mcp__t3-code__(question_card|quiz_card)",
+                      hooks: [lessonToolGuard],
                     },
                   ],
                 }
@@ -5551,6 +5577,7 @@ function terminalStatusFromResult(
   ) {
     return "interrupted";
   }
+  if (message.terminal_reason === "hook_stopped") return "completed";
   if (message.subtype === "success") {
     // The SDK can report API failures as subtype "success" with is_error set.
     return isOverloadedResult(message) ||

@@ -6175,6 +6175,51 @@ describe("isLessonCardAnswerRun", () => {
 
   it("labels only a live lesson run started by a card answer", () => {
     expect(isLessonCardAnswerRun([answer], run("run-2", null), null, true)).toBe(true);
+    const card: TimelineEntry = {
+      kind: "quiz-card",
+      id: "card-1",
+      createdAt: "2026-12-04T10:01:00Z",
+      runId: RunId.make("run-2"),
+      quizCard: { question: "Why?" },
+    };
+    expect(isLessonCardAnswerRun([answer, card], run("run-2", null), null, true)).toBe(false);
+    const save: TimelineEntry = {
+      kind: "work",
+      id: "save",
+      createdAt: "2026-12-04T10:01:00Z",
+      entry: {
+        id: "save",
+        runId: RunId.make("run-2"),
+        createdAt: "2026-12-04T10:01:00Z",
+        itemType: "dynamic_tool",
+        label: "Saved",
+        tone: "tool",
+        toolLifecycleStatus: "completed",
+        projectedItem: {
+          item: {
+            type: "dynamic_tool",
+            id: TurnItemId.make("save"),
+            threadId: ThreadId.make("thread"),
+            runId: RunId.make("run-2"),
+            nodeId: null,
+            providerThreadId: null,
+            providerTurnId: null,
+            nativeItemRef: null,
+            parentItemId: null,
+            ordinal: 0,
+            status: "completed",
+            title: null,
+            startedAt: null,
+            completedAt: null,
+            updatedAt: DateTime.makeUnsafe("2026-12-04T10:01:00Z"),
+            toolName: "mcp__t3-code__knowledge_map_mark_done",
+            input: {},
+            output: { saved: true },
+          },
+        },
+      } as never,
+    };
+    expect(isLessonCardAnswerRun([answer, save], run("run-2", null), null, true)).toBe(false);
     expect(isLessonCardAnswerRun([answer], run("run-2", "2026-12-04T10:01:00Z"), null, true)).toBe(
       false,
     );

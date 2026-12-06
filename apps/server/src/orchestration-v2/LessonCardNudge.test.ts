@@ -123,9 +123,43 @@ describe("shouldNudgeLessonCard", () => {
       output: { closedCardItemId: "card" },
     } as const;
     const messages = [learnerMessage, cardReply];
-    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(true);
+    expect(shouldNudgeLessonCard(input({ messages, turnItems: [skip] }))).toBe(false);
     expect(
       shouldNudgeLessonCard(input({ messages, turnItems: [{ ...skip, status: "failed" }] })),
+    ).toBe(false);
+  });
+
+  it("does not nudge a reply to a card posted by an earlier nudge run", () => {
+    const nudgeRun = {
+      ...run,
+      id: RunId.make("nudge-run"),
+      userMessageId: MessageId.make("message:lesson-card-nudge:lesson:nudge-run"),
+    } as const;
+    const cardReply = {
+      ...learnerMessage,
+      id: MessageId.make("card-11:reply"),
+      role: "assistant",
+      runId: nudgeRun.id,
+    } as const;
+    const answerRun = {
+      ...run,
+      id: RunId.make("answer-run"),
+      userMessageId: MessageId.make("answer-card-11"),
+    } as const;
+    const answer = {
+      ...learnerMessage,
+      id: answerRun.userMessageId,
+      runId: answerRun.id,
+      text: 'Quiz answer: "A", right.\n\n(card card-11)',
+    } as const;
+    expect(
+      shouldNudgeLessonCard(
+        input({
+          completedRun: answerRun,
+          runs: [answerRun, nudgeRun],
+          messages: [learnerMessage, cardReply, answer],
+        }),
+      ),
     ).toBe(false);
   });
 

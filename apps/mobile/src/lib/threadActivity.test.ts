@@ -1363,6 +1363,65 @@ describe("buildThreadFeed", () => {
     expect(
       deriveThreadFeedPresentation(withCard, latestRun, new Set()).map((entry) => entry.id),
     ).toEqual(["message-user", "run-fold:run-1", "message-middle", card.id, "message-assistant"]);
+    const cardAnswerWorking = deriveThreadFeedPresentation(
+      withCard,
+      { runId, status: "running", startedAt: "2026-06-20T00:00:01.000Z", completedAt: null },
+      new Set(),
+      new Set(),
+      "2026-06-20T00:00:01.000Z",
+      false,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(cardAnswerWorking.find((entry) => entry.type === "run-fold")).not.toMatchObject({
+      lessonCardAnswer: true,
+    });
+    const answerFeed = buildThreadFeed([
+      projected({ ...userMessage(), text: "Because it slows.\n\n(card item-card)" }, 0),
+      projected(opening, 1),
+    ]);
+    const answerWorking = deriveThreadFeedPresentation(
+      answerFeed,
+      { runId, status: "running", startedAt: "2026-06-20T00:00:01.000Z", completedAt: null },
+      new Set(),
+      new Set(),
+      "2026-06-20T00:00:01.000Z",
+      false,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(answerWorking.find((entry) => entry.type === "run-fold")).toMatchObject({
+      lessonCardAnswer: true,
+    });
+    const save: OrchestrationV2TurnItem = {
+      ...base("item-save", "2026-06-20T00:00:02.700Z", 2),
+      type: "dynamic_tool",
+      toolName: "mcp__t3-code__knowledge_map_mark_done",
+      status: "completed",
+      input: {},
+      output: { saved: true },
+    };
+    const saveFeed = buildThreadFeed([
+      projected({ ...userMessage(), text: "Because it slows.\n\n(card item-card)" }, 0),
+      projected(opening, 1),
+      projected(save, 2),
+    ]);
+    const saveWorking = deriveThreadFeedPresentation(
+      saveFeed,
+      { runId, status: "running", startedAt: "2026-06-20T00:00:01.000Z", completedAt: null },
+      new Set(),
+      new Set(),
+      "2026-06-20T00:00:01.000Z",
+      false,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(saveWorking.find((entry) => entry.type === "run-fold")).not.toMatchObject({
+      lessonCardAnswer: true,
+    });
 
     const expanded = deriveThreadFeedPresentation(feed, latestRun, new Set([runId]));
     expect(expanded.map((entry) => entry.type)).toEqual([

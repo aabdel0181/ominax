@@ -575,6 +575,76 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       ),
       {},
     );
+    const post = lesson.hooks?.PostToolUse?.[0];
+    assert.equal(post?.matcher, "mcp__t3-code__(question_card|quiz_card)");
+    assert.deepEqual(
+      await post!.hooks[0]!(
+        {
+          hook_event_name: "PostToolUse",
+          tool_name: "mcp__t3-code__question_card",
+          tool_input: {},
+          tool_response: { questionCard: { question: "Why?" } },
+          tool_use_id: "tool-card",
+          session_id: "session-1",
+          transcript_path: "/tmp/transcript.jsonl",
+          cwd: "/home/quokka/cw2",
+        },
+        "tool-card",
+        { signal: new AbortController().signal },
+      ),
+      { continue: false, stopReason: "Lesson card posted; ending the turn." },
+    );
+    assert.deepEqual(
+      await post!.hooks[0]!(
+        {
+          hook_event_name: "PostToolUse",
+          tool_name: "mcp__t3-code__quiz_card",
+          tool_input: {},
+          tool_response: { isError: true },
+          tool_use_id: "tool-card-error",
+          session_id: "session-1",
+          transcript_path: "/tmp/transcript.jsonl",
+          cwd: "/home/quokka/cw2",
+        },
+        "tool-card-error",
+        { signal: new AbortController().signal },
+      ),
+      {},
+    );
+    assert.deepEqual(
+      await post!.hooks[0]!(
+        {
+          hook_event_name: "PostToolUse",
+          tool_name: "mcp__t3-code__send_to_user",
+          tool_input: {},
+          tool_response: {},
+          tool_use_id: "tool-other",
+          session_id: "session-1",
+          transcript_path: "/tmp/transcript.jsonl",
+          cwd: "/home/quokka/cw2",
+        },
+        "tool-other",
+        { signal: new AbortController().signal },
+      ),
+      {},
+    );
+    assert.deepEqual(
+      await lesson.hooks?.PostToolUseFailure?.[0]?.hooks[0]?.(
+        {
+          hook_event_name: "PostToolUseFailure",
+          tool_name: "mcp__t3-code__question_card",
+          tool_input: {},
+          tool_use_id: "tool-card-failure",
+          error: "MCP error",
+          session_id: "session-1",
+          transcript_path: "/tmp/transcript.jsonl",
+          cwd: "/home/quokka/cw2",
+        },
+        "tool-card-failure",
+        { signal: new AbortController().signal },
+      ),
+      {},
+    );
     assert.isUndefined(make(false).hooks);
   });
 
@@ -29830,6 +29900,41 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         ),
       ).values(),
     ];
+
+    it.effect("treats a card hook stop as a completed turn", () =>
+      Effect.gen(function* () {
+        const harness = yield* makeWakeHarness;
+        yield* harness.runtime.startTurn(
+          makeClaudeTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: harness.providerThread,
+            now: yield* DateTime.now,
+            attemptId: RunAttemptId.make("hook-stopped-attempt"),
+            text: "Ask a question.",
+            attachments: [],
+          }),
+        );
+        yield* Queue.offer(
+          harness.sdkMessages,
+          makeResultFrame({
+            uuid: "hook-stopped-result",
+            result: "Question posted.",
+            terminalReason: "hook_stopped",
+          }),
+        );
+        assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
+    );
 
     it.effect.each([{ activeGoal: false }, { activeGoal: true }])(
       "keeps the answer a Stop hook continued past, active goal=$activeGoal",
