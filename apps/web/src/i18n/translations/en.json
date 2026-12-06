@@ -18615,7 +18615,7 @@
   "a7ed9f047a895afc": "Skip code blocks when reading",
   "c4bc14284dfb850e": "Preview",
   "327315889483ee44": "Play a short sample using the selected speech provider.",
-  "184c28e16922152d": "This is T3 Code. Your agent’s response is ready to read aloud.",
+  "83684b4621b4c9e9": ["This is ", ["app"], ". Your agent’s response is ready to read aloud."],
   "95be9183d2878d55": "Stop preview",
   "92d17671e6a4dff8": "Play preview",
   "41713934f94f2521": [
@@ -18662,7 +18662,7 @@
   "172bd168010e1783": "No speech model matches.",
   "15cf1e5f6faf65ee": "No voice matches.",
   "add9fe899cdbb545": "Connect to this environment to rename it.",
-  "b628f596e7e9e45d": "Update T3 Code on this environment to rename it.",
+  "d5ebb50daf227e32": ["Update ", ["app"], " on this environment to rename it."],
   "d9b307729a2ddeaf": "Machine name",
   "7a5b4572ef7aeae7": "Rename environment",
   "5316e9d9a5da0eb9": [["value"], "s"],

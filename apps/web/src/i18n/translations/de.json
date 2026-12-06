@@ -18941,7 +18941,11 @@
   "a7ed9f047a895afc": "Codeblöcke beim Vorlesen überspringen",
   "c4bc14284dfb850e": "Vorschau",
   "327315889483ee44": "Spielt ein kurzes Beispiel mit dem ausgewählten Sprachanbieter ab.",
-  "184c28e16922152d": "Das ist T3 Code. Die Antwort Ihres Agenten kann jetzt vorgelesen werden.",
+  "83684b4621b4c9e9": [
+    "Das ist ",
+    ["app"],
+    ". Die Antwort Ihres Agenten kann jetzt vorgelesen werden."
+  ],
   "95be9183d2878d55": "Vorschau beenden",
   "92d17671e6a4dff8": "Vorschau abspielen",
   "41713934f94f2521": [
@@ -18988,7 +18992,7 @@
   "172bd168010e1783": "Kein Sprachmodell passt.",
   "15cf1e5f6faf65ee": "Keine Stimme passt.",
   "add9fe899cdbb545": "Verbinde dich mit dieser Umgebung, um sie umzubenennen.",
-  "b628f596e7e9e45d": "Aktualisiere T3 Code in dieser Umgebung, um sie umzubenennen.",
+  "d5ebb50daf227e32": ["Aktualisiere ", ["app"], " in dieser Umgebung, um sie umzubenennen."],
   "d9b307729a2ddeaf": "Rechnername",
   "7a5b4572ef7aeae7": "Umgebung umbenennen",
   "5316e9d9a5da0eb9": [["value"], " s"],

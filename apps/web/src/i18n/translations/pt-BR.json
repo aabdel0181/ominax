@@ -18889,7 +18889,11 @@
   "a7ed9f047a895afc": "Pular blocos de código ao ler",
   "c4bc14284dfb850e": "Prévia",
   "327315889483ee44": "Reproduz uma amostra curta com o provedor de voz selecionado.",
-  "184c28e16922152d": "Este é o T3 Code. A resposta do seu agente está pronta para ser lida em voz alta.",
+  "83684b4621b4c9e9": [
+    "Este é o ",
+    ["app"],
+    ". A resposta do seu agente está pronta para ser lida em voz alta."
+  ],
   "95be9183d2878d55": "Parar prévia",
   "92d17671e6a4dff8": "Reproduzir prévia",
   "41713934f94f2521": [
@@ -18935,7 +18939,7 @@
   "172bd168010e1783": "Nenhum modelo de voz corresponde.",
   "15cf1e5f6faf65ee": "Nenhuma voz corresponde.",
   "add9fe899cdbb545": "Conecte-se a este ambiente para renomeá-lo.",
-  "b628f596e7e9e45d": "Atualize o T3 Code neste ambiente para renomeá-lo.",
+  "d5ebb50daf227e32": ["Atualize o ", ["app"], " neste ambiente para renomeá-lo."],
   "d9b307729a2ddeaf": "Nome da máquina",
   "7a5b4572ef7aeae7": "Renomear ambiente",
   "5316e9d9a5da0eb9": [["value"], "s"],

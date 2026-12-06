@@ -4,6 +4,7 @@ import { assert, it } from "@effect/vitest";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { RelayHostRequestStatus } from "@t3tools/contracts/relay";
 import { decodeRelayJwt, RELAY_HOST_REQUEST_TYP, verifyRelayJwt } from "@t3tools/shared/relayJwt";
+import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -109,7 +110,7 @@ it.effect("needs a fresh request when the approval was spent without a local lin
     assert.isFalse(yield* HostEnrollment.stepHostEnrollment(never));
     const failed = yield* HostEnrollment.readLocalHostRequest;
     assert.strictEqual(failed?.status, "failed");
-    assert.include(failed?.lastError ?? "", "t3 connect --for");
+    assert.include(failed?.lastError ?? "", `${T3_LEARN_COMMAND} connect --for`);
 
     // A link made another way withdraws a still-open request instead of linking twice.
     relay.state.status = "pending";

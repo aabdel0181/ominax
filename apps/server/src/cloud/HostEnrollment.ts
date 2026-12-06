@@ -9,6 +9,7 @@ import {
 import { hostKeyThumbprint, maskHostRequestAddress } from "@t3tools/shared/hostRequest";
 import { normalizeRelayIssuer, RELAY_HOST_REQUEST_TYP } from "@t3tools/shared/relayJwt";
 import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
+import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -32,7 +33,7 @@ import { acquireServiceSelectionLock } from "./serviceSelectionLock.ts";
  * normal link flow exactly once. See docs/internals/06_t3-connect.md.
  */
 
-const RETRY_HINT = "Run `t3 connect --for <email>` to ask again.";
+const RETRY_HINT = `Run \`${T3_LEARN_COMMAND} connect --for <email>\` to ask again.`;
 
 /** `failed` is local only: the approval was spent but this machine did not finish linking. */
 export const LocalHostRequestStatus = Schema.Union([

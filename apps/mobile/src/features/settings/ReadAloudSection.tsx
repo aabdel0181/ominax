@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as Option from "effect/Option";
 import * as Speech from "expo-speech";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { plural, part, T, useGT } from "gt-react-native";
 import { ScrollView, TextInput, View } from "react-native";
 import {
@@ -321,7 +322,7 @@ export function ReadAloudSection() {
                   ? readAloudController.stop()
                   : void readAloudController.start(
                       "preview",
-                      gt`This is T3 Code. Your agent’s response is ready to read aloud.`,
+                      gt`This is ${{ app: T3_LEARN_PRODUCT_NAME }}. Your agent’s response is ready to read aloud.`,
                       settings,
                     )
               }

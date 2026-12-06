@@ -1,6 +1,8 @@
 import { ProviderDriverKind, type ProviderInstallState } from "@t3tools/contracts";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
+import { auditDownload } from "@t3tools/shared/downloadAudit";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import {
   CommandResolutionCache,
   resolveCommandPath,
@@ -27,6 +29,8 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+
+import * as ServerConfig from "../config.ts";
 
 export class VendorCliInstallationError extends Schema.TaggedError<VendorCliInstallationError>()(
   "VendorCliInstallationError",
@@ -142,6 +146,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   const platform = yield* HostProcess.Platform;
   const home = yield* HostProcess.HomeDirectory;
   const serviceScope = yield* Effect.scope;
+  const config = yield* Effect.serviceOption(ServerConfig.ServerConfig);
   const scriptCommand = options.scriptCommand ?? defaultScriptCommand;
   const gate = yield* Semaphore.make(1);
 
@@ -189,7 +194,11 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   ) {
     const name = DISPLAY_NAMES[driver];
     const missing = () =>
-      failure(driver, "verify", `The ${name} installer finished, but T3 Code cannot find the CLI.`);
+      failure(
+        driver,
+        "verify",
+        `The ${name} installer finished, but ${T3_LEARN_PRODUCT_NAME} cannot find the CLI.`,
+      );
     const executablePath = yield* resolveCommandPath(vendorCliBinary(driver), { env }).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
@@ -272,6 +281,27 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
               `Could not run the ${DISPLAY_NAMES[driver]} installer.`,
               cause,
             ),
+      ),
+      // The script downloads on its own, so it gets one audit row like a provider update command.
+      Effect.onExit((exit) =>
+        Option.match(config, {
+          onNone: () => Effect.void,
+          onSome: ({ stateDir }) =>
+            Effect.promise(() =>
+              auditDownload(
+                { stateDir },
+                {
+                  url: `exec:${script.args.at(-1) ?? script.command}`,
+                  kind: "provider",
+                  ...(Exit.isFailure(exit)
+                    ? { error: Cause.pretty(exit.cause) }
+                    : exit.value === 0
+                      ? {}
+                      : { error: `exit code ${exit.value}` }),
+                },
+              ),
+            ),
+        }),
       ),
     );
   });
