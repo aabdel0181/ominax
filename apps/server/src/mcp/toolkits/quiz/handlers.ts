@@ -67,13 +67,23 @@ export const shownTutorText = (
   const ordered = messages.toSorted(
     (a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt),
   );
+  const isLearner = (message: (typeof ordered)[number]) =>
+    message.role === "user" && message.creationSource !== "server";
   const activeRunStart =
     activeRunId === undefined || activeRunId === null
       ? -1
       : ordered.findIndex((message) => message.runId === activeRunId);
-  const lastUser = (
-    activeRunStart === -1 ? ordered : ordered.slice(0, activeRunStart + 1)
-  ).findLastIndex((message) => message.role === "user" && message.creationSource !== "server");
+  // A steered answer joins the active run; a message queued mid-turn waits for its own (APP-190).
+  const steered =
+    activeRunStart === -1
+      ? -1
+      : ordered.findLastIndex((message) => isLearner(message) && message.runId === activeRunId);
+  const lastUser =
+    steered !== -1
+      ? steered
+      : (activeRunStart === -1 ? ordered : ordered.slice(0, activeRunStart + 1)).findLastIndex(
+          isLearner,
+        );
   const texts: string[] = [];
   let verdictPending =
     lastUser !== -1 && withoutCardAnswerTag(ordered[lastUser]!.text) !== ordered[lastUser]!.text;
@@ -81,7 +91,6 @@ export const shownTutorText = (
   const answeredCardId = lastUser === -1 ? undefined : cardAnswerId(ordered[lastUser]!.text);
   const answeredCardText =
     lastUser === -1 ? undefined : withoutCardAnswerTag(ordered[lastUser]!.text);
-  const answerRunId = lastUser === -1 ? undefined : ordered[lastUser]!.runId;
   const isShown = (message: (typeof ordered)[number]) =>
     message.role === "assistant" &&
     !/(?::|%3A)thinking(?::|%3A)/iu.test(message.id) &&
@@ -125,11 +134,15 @@ export const shownTutorText = (
     previousText,
     // A server message (nudge, /compact) starts its own run after the learner's.
     runIdsSinceAnswer: [
-      ...new Set(
-        activeRunStart === -1
-          ? ordered.slice(Math.max(lastUser, 0)).flatMap((message) => message.runId ?? [])
-          : [answerRunId, activeRunId].flatMap((id) => id ?? []),
-      ),
+      ...new Set([
+        ...ordered
+          .slice(
+            Math.max(lastUser, 0),
+            activeRunStart === -1 ? undefined : Math.max(activeRunStart, lastUser) + 1,
+          )
+          .flatMap((message) => message.runId ?? []),
+        ...(activeRunStart === -1 ? [] : [activeRunId!]),
+      ]),
     ],
   };
 };
@@ -285,27 +298,17 @@ const shownReply = (
     | undefined,
   card: LessonCard,
 ) => {
+  const verdict =
+    shown?.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
+      ? stripLeadingCardGrade(input.verdict ?? "")
+      : input.verdict;
+  // After a sent why, only what it didn't say, such as an explain-back correction (APP-190).
+  const shownVerdict = shown?.visibleSinceAnswer
+    ? withoutShownVerdictSentences(verdict ?? "", shown.text).trim() || undefined
+    : verdict;
   // Typeset after the glosses, so they still find F_N or T_max, and over the folded verdict too.
   const fold = (reply: string) =>
-    withBareMathSymbols(
-      foldCardReply(
-        reply,
-        input.source,
-        (() => {
-          if (!shown?.visibleSinceAnswer) {
-            return shown?.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
-              ? stripLeadingCardGrade(input.verdict ?? "")
-              : input.verdict;
-          }
-          const verdict =
-            shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
-              ? stripLeadingCardGrade(input.verdict ?? "")
-              : (input.verdict ?? "");
-          const remaining = withoutShownVerdictSentences(verdict, shown.text);
-          return remaining.trim() === "" ? undefined : remaining;
-        })(),
-      ),
-    );
+    withBareMathSymbols(foldCardReply(reply, input.source, shownVerdict));
   const reply = withoutShownParagraphs(input.reply, shown?.text ?? "");
   const withMeanings = fold(
     withTermMeanings({

@@ -127,6 +127,13 @@ describe("quiz cards", () => {
       "But the last claim in your summary was wrong: a position vector pointing −î doesn't force motion toward −x. The lift was at −6 m and rising.",
     );
     expect(withoutShownVerdictSentences(why, why)).toBe("");
+    // The correction's only new word is "not", which coverage tokens drop.
+    expect(
+      withoutShownVerdictSentences(
+        "But the force is not shared over more mass.",
+        "Doubling the mass halves the acceleration, because force is shared over more mass.",
+      ),
+    ).toBe("But the force is not shared over more mass.");
   });
 
   it("finds the card the lesson still shows open and spots a picture that states its answer", () => {
@@ -588,6 +595,18 @@ The full recipe for a block sliding down a ramp:
       /first card after their opening answer.*seen none.*send_to_user/su,
     );
     expect(cardReplyProblem({ ...afterOpening, shownBefore: 400 })).toBeUndefined();
+    // With the verdict in its own field, one paragraph of sent teaching counts in full.
+    const sent = "Softmax turns scores into probabilities. ".repeat(8);
+    expect(cardReplyProblem({ ...afterOpening, shownBefore: 0, shownText: sent })).toBeUndefined();
+    const { verdict: _, ...withoutVerdict } = afterOpening;
+    expect(
+      cardReplyProblem({
+        ...withoutVerdict,
+        visibleSinceAnswer: true,
+        shownBefore: 0,
+        shownText: `Right. ${sent}`,
+      }),
+    ).toMatch(/first card after their opening answer/u);
     expect(cardReplyProblem({ ...afterOpening, shownBefore: 0, afterOpeningCheck: false })).toBe(
       undefined,
     );

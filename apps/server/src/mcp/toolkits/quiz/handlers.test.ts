@@ -176,6 +176,34 @@ describe("quiz card reply visibility", () => {
         activeRunId,
       ),
     ).toMatchObject({ answeredCard: true, answeredCardId: "card-1", visibleSinceAnswer: false });
+    // A steered answer joins the active run, and a restarted run between still counts.
+    const restartedRunId = RunId.make("run:restarted");
+    const nudgeRunId = RunId.make("run:nudge");
+    expect(
+      shownTutorText(
+        [
+          { ...at(20, "user", "Help me.\n\n(card card-0)"), runId: activeRunId },
+          { ...at(26, "user", "The answer is 20 N.\n\n(card card-1)"), runId: activeRunId },
+          { ...at(30, "user", "Please continue."), runId: queuedRunId },
+        ],
+        activeRunId,
+      ),
+    ).toMatchObject({ answeredCardId: "card-1" });
+    expect(
+      shownTutorText(
+        [
+          { ...at(20, "user", "The answer is 20 N.\n\n(card card-1)"), runId: activeRunId },
+          { ...at(24, "assistant", "Drawing it."), runId: restartedRunId },
+          {
+            ...at(28, "user", "Nudge."),
+            runId: nudgeRunId,
+            creationSource: "server",
+          },
+          { ...at(30, "user", "Please continue."), runId: queuedRunId },
+        ],
+        nudgeRunId,
+      ).runIdsSinceAnswer,
+    ).toEqual([activeRunId, restartedRunId, nudgeRunId]);
   });
 
   it.effect("refuses a card without a verdict while a queued learner message is newer", () => {
@@ -1238,10 +1266,10 @@ it.effect("refuses picture spoilers and flags a clean teaching picture", () =>
 // Walk r17 cw2: a feedback picture drawn after the answer gave the next free-text card away.
 it.effect.each([
   { status: "completed", input: {}, refused: true },
-  // A render that failed never reached the learner.
+  // A render that failed never reached the learner, even when its HTML shows the answer.
   {
     status: "failed",
-    input: {},
+    input: { html: "<p>Regrade or re-run the failed check now.</p>" },
     refused: false,
   },
 ] as const)(

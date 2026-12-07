@@ -49,12 +49,12 @@ export function cardReplyProblem(input: {
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
   }
   // Opus at Extra High planned the first teaching in thinking and posted only a picture and a card (walk r19b).
-  if (
-    input.afterOpeningCheck &&
-    input.purpose === undefined &&
-    input.shownBefore < MIN_CARD_REPLY_CHARS
-  )
-    return `This is the first card after their opening answer, and since it they have seen ${input.shownBefore === 0 ? "none" : `only ${input.shownBefore} characters`} of your teaching: your verdict and this card's reply don't count, text written before a tool call may reach them only as a one-line summary, and they never see your thinking. First send the teaching with send_to_user: the idea in plain words, each term and symbol this card uses, and any formula with every symbol explained; a picture's labels don't teach on their own. Then call the card again.`;
+  // With the verdict in its own field, the first visible message is teaching, not the verdict.
+  const taught = input.verdict?.trim()
+    ? Math.max(input.shownBefore, (input.shownText ?? "").trim().length)
+    : input.shownBefore;
+  if (input.afterOpeningCheck && input.purpose === undefined && taught < MIN_CARD_REPLY_CHARS)
+    return `This is the first card after their opening answer, and since it they have seen ${taught === 0 ? "none" : `only ${taught} characters`} of your teaching: your verdict and this card's reply don't count, text written before a tool call may reach them only as a one-line summary, and they never see your thinking. First send the teaching with send_to_user: the idea in plain words, each term and symbol this card uses, and any formula with every symbol explained; a picture's labels don't teach on their own. Then call the card again.`;
   if (input.unknownNumber !== undefined) {
     const numbers =
       `${input.reply}\n${input.visibleSinceAnswer ? "" : (input.verdict ?? "")}\n${input.shownText ?? ""}`
@@ -388,15 +388,26 @@ export function withoutShownParagraphs(reply: string, shownText: string): string
   return kept.length === 0 ? reply : kept.join("\n\n");
 }
 
+const NEGATION = /\b(?:not|no|never)\b|n['’]t\b/iu;
+
 /** The verdict without sentences whose coverage the learner already saw above the card. */
 export function withoutShownVerdictSentences(verdict: string, shownText: string): string {
+  const covers = (seen: ReadonlySet<string>, tokens: ReadonlyArray<string>) =>
+    tokens.filter((token) => seen.has(token)).length >= 0.75 * tokens.length;
   const shown = new Set(coverageTokens(shownText));
+  // A correction can differ from the why by its "not" alone, which coverageTokens drops.
+  const shownNegations = shownText
+    .split(/(?<=[.!?])\s+|\n+/u)
+    .filter((sentence) => NEGATION.test(sentence))
+    .map((sentence) => new Set(coverageTokens(sentence)));
   const kept = verdict.split(/(?<=[.!?])\s+/u).filter((sentence) => {
     const tokens = coverageTokens(sentence).filter(
       (token) => !/^(?:right|wrong|correct|incorrect)$/u.test(token),
     );
     if (tokens.length === 0) return false;
-    return tokens.filter((token) => shown.has(token)).length < 0.75 * tokens.length;
+    return NEGATION.test(sentence)
+      ? !shownNegations.some((seen) => covers(seen, tokens))
+      : !covers(shown, tokens);
   });
   return kept.join(" ");
 }
