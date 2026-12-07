@@ -1046,6 +1046,7 @@ const pictureSpoilerTest = (tagged = false) => {
     },
   };
   let turnItems: ReadonlyArray<unknown> = [picture, axisPicture];
+  let priorText = "";
   const provide = () =>
     Layer.mergeAll(
       Layer.succeed(HtmlRender.HtmlRender, {
@@ -1053,20 +1054,28 @@ const pictureSpoilerTest = (tagged = false) => {
         publish: () => Effect.die("unused"),
         readPublished: (attachmentId: string) =>
           Effect.succeed(
-            attachmentId.startsWith("axis-")
-              ? '<svg><line marker-end="url(#arrow)"/><text>1 2 3</text></svg>'
-              : attachmentId.startsWith("image-")
-                ? '<img src="data:image/png;base64,AAAA" alt="">'
-                : attachmentId.startsWith("css-")
-                  ? '<div style="background:url(data:image/png;base64,AAAA)"></div>'
-                  : attachmentId.startsWith("tail-")
-                    ? "<p>The junk tail: 100,000 tokens at logit 0.</p>"
-                    : attachmentId.startsWith("canvas-")
-                      ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
-                      : attachmentId.startsWith("script-")
-                        ? "<script>document.body.textContent = 'draw';</script>"
-                        : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
-                          "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
+            attachmentId.startsWith("axis-context-")
+              ? "<p>slope = 1</p>"
+              : attachmentId.startsWith("axis-")
+                ? '<svg><line marker-end="url(#arrow)"/><text>1 2 3</text></svg>'
+                : attachmentId.startsWith("image-")
+                  ? '<img src="data:image/png;base64,AAAA" alt="">'
+                  : attachmentId.startsWith("css-")
+                    ? '<div style="background:url(data:image/png;base64,AAAA)"></div>'
+                    : attachmentId.startsWith("tail-")
+                      ? "<p>The junk tail: 100,000 tokens at logit 0.</p>"
+                      : attachmentId.startsWith("tolerance-")
+                        ? "<p>Board B: 0.2404, fail.</p>"
+                        : attachmentId.startsWith("constant-")
+                          ? "<p>Pass mark: 0.5.</p>"
+                          : attachmentId.startsWith("period-")
+                            ? "<p>uses T = 1.</p>"
+                            : attachmentId.startsWith("canvas-")
+                              ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
+                              : attachmentId.startsWith("script-")
+                                ? "<script>document.body.textContent = 'draw';</script>"
+                                : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
+                                  "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
           ),
         readPublishedText: (attachmentId: string) =>
           attachmentId.startsWith("script-answer-")
@@ -1095,6 +1104,23 @@ const pictureSpoilerTest = (tagged = false) => {
         getProjectThreadRecords: (_input, _fields, filter) =>
           Effect.succeed({
             ...projection,
+            messages:
+              priorText === ""
+                ? projection.messages
+                : [
+                    {
+                      id: "assistant-prior",
+                      role: "assistant",
+                      text: priorText,
+                      createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
+                    },
+                    {
+                      id: "user-prior",
+                      role: "user",
+                      text: "Continue.",
+                      createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
+                    },
+                  ],
             turnItems:
               filter?.turnItemRunIds === undefined
                 ? turnItems
@@ -1198,7 +1224,7 @@ const pictureSpoilerTest = (tagged = false) => {
       );
     }
     turnItems = [picture, axisPicture];
-    // A one-digit answer the picture shows is too common to refuse on, but it isn't flagged.
+    // A one-digit answer shown only as an axis tick no longer holds the picture back.
     const shortAnswer = yield* toolkit
       .handle("question_card", {
         ...card,
@@ -1207,7 +1233,68 @@ const pictureSpoilerTest = (tagged = false) => {
       })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(shortAnswer.at(-1)?.result).toHaveProperty("questionCard");
-    expect(shortAnswer.at(-1)?.result).not.toHaveProperty("questionCard.picturesChecked");
+    expect(shortAnswer.at(-1)?.result).toHaveProperty("questionCard.picturesChecked", true);
+    turnItems = [
+      {
+        ...picture,
+        output: {
+          htmlRender: { ...picture.output.htmlRender, attachmentId: "axis-context-0-html" },
+        },
+      },
+    ];
+    const contextualTick = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "What is the slope?",
+        number: { answer: 1, tolerance: 0 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(contextualTick.at(-1)?.result).toHaveProperty("questionCard");
+    expect(contextualTick.at(-1)?.result).not.toHaveProperty("questionCard.picturesChecked");
+    turnItems = [
+      {
+        ...picture,
+        output: { htmlRender: { ...picture.output.htmlRender, attachmentId: "tolerance-0-html" } },
+      },
+    ];
+    const withinTolerance = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "What is Q?",
+        number: { answer: 0.24, tolerance: 0.002 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(withinTolerance.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+    priorText = "The pass mark is exactly 0.5.";
+    turnItems = [
+      {
+        ...picture,
+        output: { htmlRender: { ...picture.output.htmlRender, attachmentId: "constant-0-html" } },
+      },
+    ];
+    const knownQuestionNumber = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "via_in_pad 0.5, Q 0.93",
+        number: { answer: 0.93, tolerance: 0.002 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(knownQuestionNumber.at(-1)?.result).toHaveProperty("questionCard.picturesChecked", true);
+    priorText = "";
+    turnItems = [
+      {
+        ...picture,
+        output: { htmlRender: { ...picture.output.htmlRender, attachmentId: "period-0-html" } },
+      },
+    ];
+    const endingPeriod = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "What is the value uses T = 1.",
+        number: { answer: 20, tolerance: 0 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(endingPeriod.at(-1)?.result).toHaveProperty("questionCard.picturesChecked", true);
     for (const [attachmentId, refused] of [
       ["script-answer-0-html", true],
       ["script-clean-0-html", false],

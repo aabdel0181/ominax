@@ -202,8 +202,10 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly blankAnswers?: ReadonlyArray<string>;
   readonly keyPoints?: ReadonlyArray<string>;
   readonly freeTextCard?: boolean;
-  readonly numberCard?: boolean;
+  readonly number?: { readonly answer: number; readonly tolerance: number };
   readonly quiz?: { readonly question: string; readonly wrongOptions: ReadonlyArray<string> };
+  readonly question?: string;
+  readonly terms?: ReadonlyArray<CardTerm>;
   readonly verdict: string | undefined;
 }) {
   const check = Effect.gen(function* () {
@@ -337,8 +339,11 @@ const pictureAnswers = (
   if (card === undefined) return [];
   const numbers =
     withoutThousandsCommas(card.question)
-      .match(/-?(?:\d+(?:\.\d*)?|\.\d+)/gu)
-      ?.filter((number) => number.replace(/^-/u, "").length >= 2) ?? [];
+      .match(/-?(?:\d+(?:\.\d+)?|\.\d+)/gu)
+      ?.filter((number) => {
+        const digits = number.replace(/^-/u, "");
+        return digits.includes(".") || digits.replace(/^\./u, "").length >= 3;
+      }) ?? [];
   return [...lessonCardAnswers(card), ...numbers];
 };
 
@@ -369,9 +374,20 @@ const statesNumber = (text: string, value: string) => {
   ).test(withoutThousandsCommas(text.replace(/[−–]/gu, "-")));
 };
 
+const pictureNumberWithinTolerance = (text: string, answer: number, tolerance: number) => {
+  const numbers = withoutThousandsCommas(text.replace(/[−–]/gu, "-")).match(
+    /-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu,
+  );
+  return (
+    numbers?.some((number) => Math.abs(Number(number) - answer) <= Math.max(tolerance, 1e-9)) ??
+    false
+  );
+};
+
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
   card: ReturnType<typeof readQuestionCard> | ReturnType<typeof readQuizCard>,
   runIdsSinceAnswer: ReadonlyArray<RunId> = [],
+  earlierText = "",
 ) {
   const context = yield* loadCaller();
   if (card === undefined || context.caller === undefined) return false;
@@ -449,19 +465,38 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
       continue;
     }
     const text = rendered ?? stripHtmlText(readable);
+    const numberAnswer = card !== undefined && "number" in card ? card.number : undefined;
+    const questionNumbers: ReadonlyArray<string> =
+      card === undefined
+        ? []
+        : (withoutThousandsCommas(card.question).match(/-?(?:\d+(?:\.\d+)?|\.\d+)/gu) ?? []);
+    const knownQuestionNumber = (candidate: string) =>
+      questionNumbers.includes(candidate) &&
+      (statesAnswer(earlierText, candidate) || statesNumber(earlierText, candidate));
     // Single digits are axis ticks and step numbers far more often than the answer.
     const answer = pictureAnswers(card).find(
       (candidate) =>
-        statesAnswer(readable, candidate) ||
+        (numberAnswer !== undefined &&
+          pictureNumberWithinTolerance(text, numberAnswer.answer, numberAnswer.tolerance)) ||
+        (statesAnswer(readable, candidate) && !knownQuestionNumber(candidate)) ||
         ("keyPoints" in card &&
           card.keyPoints?.includes(candidate) === true &&
           answerIsRestated(text, candidate)) ||
-        (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate)),
+        (candidate.replace(/^-/u, "").length >= 2 &&
+          statesNumber(text, candidate) &&
+          !knownQuestionNumber(candidate)),
     );
     // Too short to refuse on (ticks, step numbers, symbols), but not proven absent either.
     if (
       answer === undefined &&
-      lessonCardAnswers(card).some((candidate) => statesShortAnswer(text, candidate))
+      lessonCardAnswers(card).some((candidate) => {
+        if (!statesShortAnswer(text, candidate)) return false;
+        const normalized = candidate.trim().replace(/[−–]/gu, "-");
+        if (!/^-?\d$/u.test(normalized)) return true;
+        return new RegExp(`(?:=|≈|\\\\approx\\b|:)\\s*${normalized}(?![\\d\\p{L}_])`, "iu").test(
+          text,
+        );
+      })
     ) {
       if (!tagged) checked = false;
       continue;
@@ -498,12 +533,18 @@ const handlers = {
         purpose: input.purpose,
         verdict: input.verdict,
         answers: lessonCardAnswers(card),
+        question: card.question,
+        terms: input.terms,
         quiz: {
           question: card.question,
           wrongOptions: card.wrongOptions.map((wrong) => wrong.option),
         },
       });
-      const picturesChecked = yield* checkEarlierPictures(card, shown?.runIdsSinceAnswer);
+      const picturesChecked = yield* checkEarlierPictures(
+        card,
+        shown?.runIdsSinceAnswer,
+        shown?.earlierText,
+      );
       return {
         quizCard: {
           ...card,
@@ -545,11 +586,17 @@ const handlers = {
         verdict: input.verdict,
         answers: lessonCardAnswers(card),
         blankAnswers: card.blanks?.flatMap((blank) => blank.answers) ?? [],
-        numberCard: card.number !== undefined,
+        ...(card.number === undefined ? {} : { number: card.number }),
+        question: card.question,
+        terms: input.terms,
         ...(card.keyPoints === undefined ? {} : { keyPoints: card.keyPoints }),
         freeTextCard: card.number === undefined && card.blanks === undefined,
       });
-      const picturesChecked = yield* checkEarlierPictures(card, shown?.runIdsSinceAnswer);
+      const picturesChecked = yield* checkEarlierPictures(
+        card,
+        shown?.runIdsSinceAnswer,
+        shown?.earlierText,
+      );
       return {
         questionCard: {
           ...card,

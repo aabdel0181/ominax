@@ -18,7 +18,7 @@ export function cardReplyProblem(input: {
   readonly purpose?: CardPurpose | undefined;
   readonly shownBefore: number;
   readonly shownText?: string;
-  readonly numberCard?: boolean;
+  readonly number?: { readonly answer: number; readonly tolerance: number };
   /** The lesson's visible text before the learner's last message. */
   readonly earlierText?: string;
   readonly answeredCard?: boolean;
@@ -30,6 +30,8 @@ export function cardReplyProblem(input: {
   /** What would give the card away (`lessonCardAnswers`); a quiz's right option comes first. */
   readonly answers?: ReadonlyArray<string>;
   readonly quiz?: { readonly question: string; readonly wrongOptions: ReadonlyArray<string> };
+  readonly question?: string;
+  readonly terms?: ReadonlyArray<CardTerm>;
   /** A blank card's accepted answers: checked at any length, unlike short quiz options. */
   readonly blankAnswers?: ReadonlyArray<string>;
   /** Hidden grading points for an open-text card. */
@@ -101,8 +103,46 @@ export function cardReplyProblem(input: {
     if (leadPicksOption(shown, input.quiz.question, answers[0], input.quiz.wrongOptions))
       return "The text right above this card points to its right option and to none of the others, so it can be picked by matching words. Teach the idea without pointing at one option, or ask a case that needs a step the text doesn't do.";
   }
+  const greekIn = (text: string) => {
+    const read = asRead(withoutCodeOrTags(text));
+    return [...new Set(read.match(/[α-ωΑ-Ω]/gu) ?? [])];
+  };
+  const cardGreek = new Set(
+    [
+      input.question,
+      input.quiz?.question,
+      ...answers,
+      ...(input.quiz?.wrongOptions ?? []),
+      input.reply,
+      input.verdict,
+    ]
+      .filter((text): text is string => text !== undefined)
+      .flatMap(greekIn),
+  );
+  cardGreek.delete("Ω");
+  if (cardGreek.size > 0) {
+    const visibleGreek = new Set(
+      [input.earlierText, input.shownText, input.answeredFeedback, input.reply, input.verdict]
+        .filter((text): text is string => text !== undefined)
+        .flatMap(greekIn),
+    );
+    for (const term of input.terms ?? [])
+      for (const letter of greekIn(term.term)) visibleGreek.add(letter);
+    const missing = [...cardGreek].filter((letter) => !visibleGreek.has(letter));
+    if (missing.length > 0)
+      return `This card uses ${missing.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
+  }
   if (input.purpose !== undefined) return undefined;
-  if (input.numberCard) {
+  if (input.number !== undefined) {
+    if (
+      numericAnswerWithinTolerance(
+        shown,
+        input.previousText,
+        input.number.answer,
+        input.number.tolerance,
+      )
+    )
+      return "The answer is stated just above; pose a new case that needs one more step.";
     const shownEquations = new Set(
       generalEquations(`${input.shownText ?? ""}\n${input.earlierText ?? ""}`),
     );
@@ -133,6 +173,19 @@ function numericAnswerAppears(
       "iu",
     ).test(shown.replace(/[−–]/gu, "-"));
   return statesAnswer(`${shown}\n${previousText ?? ""}`, answer);
+}
+
+function numericAnswerWithinTolerance(
+  shown: string,
+  previousText: string | undefined,
+  answer: number,
+  tolerance: number,
+): boolean {
+  const text = `${shown}\n${previousText ?? ""}`
+    .replace(/[−–]/gu, "-")
+    .replace(/(?<=\d)(?:,|\{,\})(?=\d{3}\b)/gu, "");
+  const numbers = text.match(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)?.map(Number) ?? [];
+  return numbers.some((number) => Math.abs(number - answer) <= Math.max(tolerance, 1e-9));
 }
 
 // Subscripts and commands dropped, to tell a rule ($f = \mu F_N$) from a value ($R_1 = 10$).
@@ -998,21 +1051,47 @@ const TEX_CHARACTERS: Record<string, string> = {
   alpha: "α",
   beta: "β",
   gamma: "γ",
+  Gamma: "Γ",
   delta: "δ",
   Delta: "Δ",
   epsilon: "ε",
+  varepsilon: "ε",
+  zeta: "ζ",
+  eta: "η",
   theta: "θ",
+  vartheta: "θ",
+  iota: "ι",
+  kappa: "κ",
   lambda: "λ",
+  Lambda: "Λ",
   mu: "μ",
+  nu: "ν",
+  xi: "ξ",
+  Xi: "Ξ",
   pi: "π",
+  Pi: "Π",
   rho: "ρ",
+  varrho: "ρ",
   sigma: "σ",
   Sigma: "Σ",
+  varsigma: "σ",
   tau: "τ",
   phi: "φ",
+  varphi: "φ",
+  varkappa: "κ",
+  varpi: "π",
+  Phi: "Φ",
   omega: "ω",
   Omega: "Ω",
+  chi: "χ",
+  psi: "ψ",
+  Psi: "Ψ",
+  Upsilon: "Υ",
+  upsilon: "υ",
+  Theta: "Θ",
   approx: "≈",
+  times: "×",
+  div: "÷",
   pm: "±",
   exp: "exp",
 };
@@ -1052,6 +1131,7 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
     when: /geometr|\bparallel lines\b|\b(?:ramps?|slopes?|inclines?|surfaces?|axis|axes|planes?)\b/iu,
   },
   { term: "÷", meaning: "divided by" },
+  { term: "×", meaning: "multiplied by" },
   {
     term: "exp",
     meaning:
@@ -1135,7 +1215,7 @@ export function withTermMeanings(input: {
   const originalProse = withoutCodeOrTags(original);
   let reply = input.reply;
   const insertions: Array<{ at: number; text: string }> = [];
-  const lines: Array<string> = [];
+  const lines: Array<{ readonly text: string; readonly paragraph?: number }> = [];
   for (const { term, meaning } of [...input.terms, ...symbols]) {
     const name = term.trim();
     const plain = meaning.trim().replace(/[.\s]+$/u, "");
@@ -1188,7 +1268,13 @@ export function withTermMeanings(input: {
       before.split("(").length > before.split(")").length ||
       /^\s*\(/u.test(input.reply.slice(end))
     ) {
-      lines.push(`${glossName}: ${plain}.`);
+      const paragraph = input.reply
+        .split(/\n{2,}/u)
+        .findIndex((part) => new RegExp(at, flags).test(asRead(withoutCodeOrTags(part))));
+      lines.push({
+        text: `${glossName}: ${plain}.`,
+        ...(paragraph < 0 ? {} : { paragraph }),
+      });
       continue;
     }
     if (insertions.some((insertion) => insertion.at === end)) continue;
@@ -1197,5 +1283,12 @@ export function withTermMeanings(input: {
   for (const insertion of insertions.sort((left, right) => right.at - left.at)) {
     reply = `${reply.slice(0, insertion.at)}${insertion.text}${reply.slice(insertion.at)}`;
   }
-  return lines.length === 0 ? reply : `${reply}\n\n${lines.join("\n\n")}`;
+  if (lines.length === 0) return reply;
+  const paragraphs = reply.split(/\n{2,}/u);
+  const end = lines.filter((line) => line.paragraph === undefined).map((line) => line.text);
+  for (let index = paragraphs.length - 1; index >= 0; index -= 1) {
+    const after = lines.filter((line) => line.paragraph === index).map((line) => line.text);
+    if (after.length > 0) paragraphs.splice(index + 1, 0, after.join("\n\n"));
+  }
+  return [...paragraphs, ...(end.length === 0 ? [] : [end.join("\n\n")])].join("\n\n");
 }
