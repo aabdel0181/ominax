@@ -9,6 +9,7 @@ import type {
   PullRequestViewerPermissions,
 } from "@t3tools/contracts";
 import { decodeJsonResult } from "@t3tools/shared/schemaJson";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as ForgejoCli from "./ForgejoCli.ts";
 import { parseDiffFileRevisions } from "@t3tools/source-control-core/server/diffFileRevisions";
 import {
@@ -85,8 +86,7 @@ const ForgejoUserSearch = Schema.Struct({
 const UNAVAILABLE_REQUIREMENT = {
   missing:
     "Install Forgejo CLI (`fj` 0.6 or later) from https://codeberg.org/forgejo-contrib/forgejo-cli or Gitea CLI (`gt` 2.0 or later) from https://gitea.com/gitea/cli to browse Forgejo pull requests.",
-  unauthenticated:
-    "Authenticate your Forgejo or Gitea server with `fj --host <server-url> auth add-token` on the T3 Code server. If fj is missing or unconfigured for that server, use `gt auth login`. A configured fj account must be repaired with fj.",
+  unauthenticated: `Authenticate your Forgejo or Gitea server with \`fj --host <server-url> auth add-token\` on the ${T3_LEARN_PRODUCT_NAME} server. If fj is missing or unconfigured for that server, use \`gt auth login\`. A configured fj account must be repaired with fj.`,
 };
 
 const repoPath = (input: ProviderRepositoryRef) =>
