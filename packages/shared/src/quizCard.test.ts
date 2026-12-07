@@ -108,6 +108,13 @@ describe("quiz cards", () => {
       "Now run it backwards.",
     );
     expect(withoutShownParagraphs(example, example)).toBe(example);
+    const sent = "So the cat ≈ 2.7 times the dog, which means the cat is much heavier.";
+    expect(
+      withoutShownParagraphs(
+        `${sent}\n\nNow try this one.`,
+        withTermMeanings({ reply: sent, terms: [], around: "", answers: [] }),
+      ),
+    ).toBe("Now try this one.");
   });
 
   it("finds the card the lesson still shows open and spots a picture that states its answer", () => {

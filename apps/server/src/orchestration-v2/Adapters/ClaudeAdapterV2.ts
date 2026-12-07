@@ -11615,7 +11615,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             isLessonCardAnswerTurn(input.context.input) &&
             cardAnswerGraded(input.context.input.message.text) &&
             input.context.assistant.emittedNativeItemIds.size === 0
-              ? stripLeadingCardGrade(input.text) || input.text
+              ? stripLeadingCardGrade(input.text)
               : input.text;
           input.context.assistant.emittedNativeItemIds.add(input.nativeItemId);
           const now = yield* DateTime.now;

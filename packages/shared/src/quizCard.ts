@@ -367,7 +367,10 @@ export function stripLeadingCardGrade(text: string) {
 
 /** The reply without paragraphs the learner already sees word for word above the card. */
 export function withoutShownParagraphs(reply: string, shownText: string): string {
-  const shown = collapse(shownText);
+  // Sent lesson text carries inline symbol glosses that the reply's copy of it lacks.
+  const shown = collapse(
+    SYMBOL_TERMS.reduce((text, { meaning }) => text.replaceAll(` (${meaning})`, ""), shownText),
+  );
   const kept = reply
     .split(/\n{2,}/u)
     .filter((paragraph) => collapse(paragraph).length < 40 || !shown.includes(collapse(paragraph)));
