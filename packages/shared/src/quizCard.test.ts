@@ -1148,6 +1148,19 @@ The full recipe for a block sliding down a ramp:
       "You're right that your hand pushes the book.",
       "You're right that your hand pushes the book.",
     ],
+    [
+      "Right, and the reason is that the net force is zero. Next, add friction.",
+      "The reason is that the net force is zero. Next, add friction.",
+    ],
+    [
+      "Your answer is right, but the method isn't correct. You divided instead.",
+      "The method isn't correct. You divided instead.",
+    ],
+    [
+      "That's the trap, and here's why: it's from the vertical.",
+      "That's the trap, and here's why: it's from the vertical.",
+    ],
+    ["That's exactly the chain. Now add a ramp.", "Now add a ramp."],
   ])("strips only a leading grade clause", (input, expected) => {
     expect(stripLeadingCardGrade(input)).toBe(expected);
   });

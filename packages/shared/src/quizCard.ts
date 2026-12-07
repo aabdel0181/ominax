@@ -365,16 +365,17 @@ export function foldCardReply(reply: string, source: string, verdict?: string) {
 }
 
 // A whole praise sentence goes: cutting only its first words left "That's the trap…", which read as
-// a wrong verdict (APP-193). Praise phrases only, so "Right angles…" and "You're right that…" stay.
+// a wrong verdict (APP-193). Praise phrases only, so "Right angles…" and "You're right that…" stay,
+// and fixed words only, so "Right, and the reason is…" keeps its reason.
 const APPROVAL_SENTENCE =
-  /^\s*[*_~`]*(?:exactly|spot on|correct|right|yes|good|great|nice|perfect|well done|(?:exactly|absolutely|perfectly|quite) right|good (?:reasoning|thinking|work|catch)|that['’]s (?:exactly |just |absolutely )?(?:right|correct|it|the (?:right )?\p{L}+)|(?:every|each) step\b[^.!?\n]{0,80}?\b(?:right|correct|holds?)|your (?:working|reasoning|answer|logic|method|thinking|chain)\b[^.!?\n]{0,60}?\b(?:right|correct|holds?|sound|spot on)(?: at every step)?)(?:,\s+(?:and|including)\b[^.!?\n]{0,200})?[*_~`]*[.!]+[*_~`]*(?=\s|$)/iu;
+  /^\s*[*_~`]*(?:exactly|spot on|correct|right|yes|good|great|nice|perfect|well done|(?:exactly|absolutely|perfectly|quite) right|good (?:reasoning|thinking|work|catch)|that['’]s (?:exactly |just |absolutely )?(?:right|correct|it|the right \p{L}+)|that['’]s exactly the \p{L}+|(?:every|each) step(?: in (?:that|the|your) chain)? (?:was|is) (?:right|correct)|your (?:working|reasoning|answer|logic|method|thinking|chain) (?:is |was )?(?:exactly )?(?:right|correct|sound|spot on|holds?)(?: at every step)?)(?:,\s+(?:including\b|and that['’]s the trap\b)[^.!?\n]{0,200})?[*_~`]*[.!]+[*_~`]*(?=\s|$)/iu;
 
 /** Remove a graded card's repeated opening verdict from tutor text. */
-export function stripLeadingCardGrade(text: string): string {
-  const praise = APPROVAL_SENTENCE.exec(text);
-  if (praise !== null) {
-    const rest = text.slice(praise[0].length).trimStart();
-    return rest === "" ? text : stripLeadingCardGrade(rest);
+export function stripLeadingCardGrade(text: string) {
+  let praise = APPROVAL_SENTENCE.exec(text);
+  while (praise !== null && text.slice(praise[0].length).trim() !== "") {
+    text = text.slice(praise[0].length).trimStart();
+    praise = APPROVAL_SENTENCE.exec(text);
   }
   const match =
     /^\s*(?:[*_~`]*)(?:that['’]s\s+right|your\s+(?:working|reasoning|answer)\s+is\s+(?:exactly\s+)?(?:right|correct|spot\s+on)|(?:exactly\s+right|spot\s+on|not\s+quite|partly\s+right|right|correct|wrong|incorrect))(?:[*_~`]*)\s*(?:(?:,\s+(?:and|but)\b)|(?:[,.!?…:;—–]+|-(?=\s)))(?:[*_~`]*)\s*([\s\S]*)$/iu.exec(
@@ -857,8 +858,8 @@ const WHY_FIRST = sendFirst("just that in a line or two");
 const TEACH_IN_WORDS =
   "Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.";
 
-/** send_to_user's result for the first message after a card answer. */
-// Walk r20 said a wrong answer's reason again in the next lead and a picture caption.
+// send_to_user's result for the first message after a card answer. Walk r20 said a wrong answer's
+// reason again in the next lead and a picture caption.
 export const AFTER_WHY_SENT = `Shown to the learner. Don't say it again, now or later (in a lead, reply or picture). ${TEACH_IN_WORDS}`;
 
 function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
