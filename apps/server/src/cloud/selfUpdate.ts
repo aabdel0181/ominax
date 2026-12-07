@@ -44,7 +44,7 @@ import { bootServiceProgramOf, bootServiceUnitPath } from "./bootService.ts";
 import { runStagedServicePreflight } from "./servicePreflight.ts";
 import * as ServiceLauncherClient from "./serviceLauncherClient.ts";
 import { decodeServiceUnit, isExactServiceVersion } from "./serviceProtocol.ts";
-import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
+import { T3_LEARN_COMMAND, T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 export function resolveServerSelfUpdateCapability(input: {
   readonly desktopManaged: boolean;
@@ -192,14 +192,14 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
         );
       }
       return yield* failWith(
-        "This server is managed by the T3 Code desktop app on its machine; update the desktop app to update it.",
+        `This server is managed by the ${T3_LEARN_PRODUCT_NAME} desktop app on its machine; update the desktop app to update it.`,
       );
     }
     // The target must accept the launcher that will run it, which can be older than this server.
     const launcherProtocol = launcher.protocol;
     if (capability === null || launcherProtocol === undefined) {
       return yield* failWith(
-        `Remote updates require the T3 Code background service. Run \`${T3_LEARN_COMMAND} service install\` on the server machine.`,
+        `Remote updates require the ${T3_LEARN_PRODUCT_NAME} background service. Run \`${T3_LEARN_COMMAND} service install\` on the server machine.`,
       );
     }
 
