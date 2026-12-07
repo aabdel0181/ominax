@@ -37,7 +37,7 @@ import {
   type MessagesTimelineRow,
   timelineRowHistoryEndOrdinal,
   workEntryDisplayLabel,
-  isLessonCardAnswerRun,
+  lessonCardAnswerRun,
   workEntryIsVisibleInGroup,
 } from "./MessagesTimeline.logic";
 
@@ -3878,7 +3878,7 @@ it("turns a question card into an unanswered quiz-card row", () => {
   expect(withChangedFiles.some((entry) => entry.kind === "message")).toBe(false);
 });
 
-describe("isLessonCardAnswerRun", () => {
+describe("lessonCardAnswerRun", () => {
   const answer = {
     kind: "message",
     message: { role: "user", runId: "run-2", text: "Because it slows.\n\n(card card-1)" },
@@ -3897,7 +3897,15 @@ describe("isLessonCardAnswerRun", () => {
     }) as never;
 
   it("labels only a live lesson run started by a card answer", () => {
-    expect(isLessonCardAnswerRun([answer], run("run-2", null), null, true)).toBe(true);
+    expect(lessonCardAnswerRun([answer], run("run-2", null), null, true)).toBe("why-pending");
+    const sent: TimelineEntry = {
+      kind: "sent-message",
+      id: "sent-1",
+      createdAt: "2026-12-04T10:00:30Z",
+      runId: RunId.make("run-2"),
+      text: "Drag grows with speed.",
+    };
+    expect(lessonCardAnswerRun([answer, sent], run("run-2", null), null, true)).toBe("why-shown");
     const card: TimelineEntry = {
       kind: "quiz-card",
       id: "card-1",
@@ -3905,7 +3913,7 @@ describe("isLessonCardAnswerRun", () => {
       runId: RunId.make("run-2"),
       quizCard: { question: "Why?" },
     };
-    expect(isLessonCardAnswerRun([answer, card], run("run-2", null), null, true)).toBe(false);
+    expect(lessonCardAnswerRun([answer, card], run("run-2", null), null, true)).toBeNull();
     const save: TimelineEntry = {
       kind: "work",
       id: "save",
@@ -3942,12 +3950,12 @@ describe("isLessonCardAnswerRun", () => {
         },
       } as never,
     };
-    expect(isLessonCardAnswerRun([answer, save], run("run-2", null), null, true)).toBe(false);
-    expect(isLessonCardAnswerRun([answer], run("run-2", "2026-12-04T10:01:00Z"), null, true)).toBe(
-      false,
-    );
-    expect(isLessonCardAnswerRun([answer, question], run("run-3", null), null, true)).toBe(false);
-    expect(isLessonCardAnswerRun([answer], run("run-2", null), null, false)).toBe(false);
+    expect(lessonCardAnswerRun([answer, save], run("run-2", null), null, true)).toBeNull();
+    expect(
+      lessonCardAnswerRun([answer], run("run-2", "2026-12-04T10:01:00Z"), null, true),
+    ).toBeNull();
+    expect(lessonCardAnswerRun([answer, question], run("run-3", null), null, true)).toBeNull();
+    expect(lessonCardAnswerRun([answer], run("run-2", null), null, false)).toBeNull();
   });
 });
 

@@ -1,4 +1,6 @@
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { AFTER_WHY_SENT } from "@t3tools/shared/quizCard";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -44,6 +46,31 @@ const run = (messages: ReadonlyArray<unknown>) => {
     ),
   );
 };
+
+describe("send_to_user after a card answer", () => {
+  const answer = {
+    id: "answer",
+    role: "user",
+    text: 'Number answer: "2 V", wrong.\n\n(card c-1)',
+    createdAt: DateTime.makeUnsafe("2026-12-07T10:00:00Z"),
+  };
+  it.effect("gives the rest of the step only once the why is out", () =>
+    Effect.gen(function* () {
+      const first = yield* run([answer]);
+      expect(first.at(-1)?.result).toMatchObject({ message: AFTER_WHY_SENT });
+      const why = {
+        id: "why",
+        role: "assistant",
+        text: "Current splits between the two paths.",
+        createdAt: DateTime.makeUnsafe("2026-12-07T10:00:03Z"),
+      };
+      const later = yield* run([answer, why]);
+      expect(later.at(-1)?.result).toMatchObject({
+        message: "Shown to the user. Don't repeat it.",
+      });
+    }),
+  );
+});
 
 describe("send_to_user term meanings", () => {
   it.effect("adds built-in glosses to lesson text", () =>

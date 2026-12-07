@@ -364,8 +364,18 @@ export function foldCardReply(reply: string, source: string, verdict?: string) {
   return trimmedSource === "" ? shownReply : `${shownReply}\n\nSource: ${trimmedSource}`;
 }
 
+// A whole praise sentence goes: cutting only its first words left "That's the trap…", which read as
+// a wrong verdict (APP-193). Praise phrases only, so "Right angles…" and "You're right that…" stay.
+const APPROVAL_SENTENCE =
+  /^\s*[*_~`]*(?:exactly|spot on|correct|right|yes|good|great|nice|perfect|well done|(?:exactly|absolutely|perfectly|quite) right|good (?:reasoning|thinking|work|catch)|that['’]s (?:exactly |just |absolutely )?(?:right|correct|it|the (?:right )?\p{L}+)|(?:every|each) step\b[^.!?\n]{0,80}?\b(?:right|correct|holds?)|your (?:working|reasoning|answer|logic|method|thinking|chain)\b[^.!?\n]{0,60}?\b(?:right|correct|holds?|sound|spot on)(?: at every step)?)(?:,\s+(?:and|including)\b[^.!?\n]{0,200})?[*_~`]*[.!]+[*_~`]*(?=\s|$)/iu;
+
 /** Remove a graded card's repeated opening verdict from tutor text. */
 export function stripLeadingCardGrade(text: string) {
+  const praise = APPROVAL_SENTENCE.exec(text);
+  if (praise !== null) {
+    const rest = text.slice(praise[0].length).trimStart();
+    return rest === "" ? text : stripLeadingCardGrade(rest);
+  }
   const match =
     /^\s*(?:[*_~`]*)(?:that['’]s\s+right|your\s+(?:working|reasoning|answer)\s+is\s+(?:exactly\s+)?(?:right|correct|spot\s+on)|(?:exactly\s+right|spot\s+on|not\s+quite|partly\s+right|right|correct|wrong|incorrect))(?:[*_~`]*)\s*(?:(?:,\s+(?:and|but)\b)|(?:[,.!?…:;—–]+|-(?=\s)))(?:[*_~`]*)\s*([\s\S]*)$/iu.exec(
       text,
@@ -781,9 +791,22 @@ export function cardAnswerId(text: string): string | undefined {
   return CARD_ANSWER_TAG.exec(text)?.[1];
 }
 
-/** The lesson progress label after a card answer: checking at once, writing from 10 s. */
-export function lessonAnswerProgressStage(elapsedSeconds: number): "checking" | "writing" {
-  return elapsedSeconds < 10 ? "checking" : "writing";
+/** A lesson run started by a card answer, and whether the learner sees a why for it yet. */
+export type LessonAnswerRun = "why-pending" | "why-shown";
+
+/** A quiz card shows its own explanation; other answers wait for the tutor's first words. */
+export function lessonAnswerRun(answerText: string, tutorWordsInRun: boolean): LessonAnswerRun {
+  return tutorWordsInRun || parseCardAnswer(withoutCardAnswerTag(answerText))?.kind === "quiz"
+    ? "why-shown"
+    : "why-pending";
+}
+
+/** The lesson progress label after a card answer: checking until a why is out, writing from 10 s. */
+export function lessonAnswerProgressStage(
+  elapsedSeconds: number,
+  run: LessonAnswerRun,
+): "checking" | "writing" {
+  return run === "why-shown" && elapsedSeconds >= 10 ? "writing" : "checking";
 }
 
 export function cardAnswerMessage(text: string, cardId: string) {

@@ -83,7 +83,13 @@ import {
   lessonCardReplyMessageId,
 } from "@t3tools/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
-import { cardAnswerId, isCardAnswered, type LessonCard } from "@t3tools/shared/quizCard";
+import {
+  cardAnswerId,
+  isCardAnswered,
+  type LessonAnswerRun,
+  lessonAnswerRun,
+  type LessonCard,
+} from "@t3tools/shared/quizCard";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcpApp";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
@@ -982,12 +988,12 @@ function deriveUnsettledRunId(
   return isSettled ? null : latestRun.runId;
 }
 
-export function isLessonCardAnswerRun(
+export function lessonCardAnswerRun(
   entries: ReadonlyArray<TimelineEntry>,
   latestRun: TimelineLatestRun | null,
   runningRunId: RunId | null,
   lesson: boolean,
-): boolean {
+): LessonAnswerRun | null {
   // A settled run, or a card answer still waiting for its run, keeps the ordinary rows.
   const runId = deriveUnsettledRunId(latestRun, runningRunId);
   const runPostedCardOrSavedKnowledge = entries.some((entry) => {
@@ -1002,17 +1008,25 @@ export function isLessonCardAnswerRun(
       !compactDynamicToolOutput(item.output)?.isError
     );
   });
-  return (
-    lesson &&
-    runId !== null &&
-    !runPostedCardOrSavedKnowledge &&
+  if (!lesson || runId === null || runPostedCardOrSavedKnowledge) return null;
+  const answer = entries.find(
+    (entry) =>
+      entry.kind === "message" &&
+      entry.message.role === "user" &&
+      entry.message.runId === runId &&
+      cardAnswerId(entry.message.text) !== undefined,
+  );
+  if (answer?.kind !== "message") return null;
+  return lessonAnswerRun(
+    answer.message.text,
     entries.some(
       (entry) =>
-        entry.kind === "message" &&
-        entry.message.role === "user" &&
-        entry.message.runId === runId &&
-        cardAnswerId(entry.message.text) !== undefined,
-    )
+        (entry.kind === "sent-message" && entry.runId === runId) ||
+        (entry.kind === "message" &&
+          entry.message.role === "assistant" &&
+          entry.message.runId === runId &&
+          entry.message.text.trim() !== ""),
+    ),
   );
 }
 
