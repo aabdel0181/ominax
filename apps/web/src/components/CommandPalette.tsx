@@ -97,7 +97,7 @@ import {
 import { openThreadFind } from "./chat/threadFindStore";
 import { openWelcomeGuide } from "./onboarding/WelcomeGuideDialog";
 import { openWhatsNew } from "./onboarding/WhatsNewDialog";
-import { newLessonRequest, openNewLesson } from "./lesson/NewLessonDialog";
+import { newLessonRequest, openNewLesson } from "./lesson/NewLessonDialogHost";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";

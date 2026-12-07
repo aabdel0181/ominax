@@ -183,7 +183,7 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
-import { openNewLesson } from "./lesson/NewLessonDialog";
+import { openNewLesson } from "./lesson/NewLessonDialogHost";
 import { APP_BASE_NAME } from "../branding";
 import { isElectron } from "../env";
 import { useActiveThreadRef } from "../hooks/useActiveThreadRef";
