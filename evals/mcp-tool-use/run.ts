@@ -54,6 +54,7 @@ import {
 } from "@t3tools/contracts";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import {
+  AFTER_WHY_SENT,
   type CardPurpose,
   cardAnswerVerdictLength,
   cardAnswerGraded,
@@ -219,6 +220,8 @@ export type SampleRun = {
   readonly cwd?: string;
   /** The `agent-device` commands T3's device_open returned, prior turns included. */
   readonly launchers?: ReadonlyArray<string>;
+  /** Thinking characters the API returned up to and including each step's response. */
+  readonly thinkingByStep?: ReadonlyArray<number>;
 };
 
 const Rest = [Schema.Record(Schema.String, Schema.Unknown)] as const;
@@ -290,6 +293,8 @@ const McpToolUseExpect = Schema.Struct({
   newThreads: Schema.optional(Schema.Array(Schema.Unknown)),
   /** The last step with tool calls includes this tool, then the turn ends. */
   endsTurnAfter: Schema.optional(Schema.String),
+  /** The first call to `tool` comes after at most `maxChars` of (summarized) thinking: latency. */
+  thinkingBefore: Schema.optional(Schema.Struct({ tool: Schema.String, maxChars: Schema.Number })),
   /**
    * Regexes that no shell command may match. A command also carries the source of the scripts it
    * runs that the agent wrote earlier in the sample.
@@ -2536,9 +2541,14 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     testCase.setup.sideChatOpening !== undefined;
   // The server counts send_to_user text as the tutor's visible text (APP-176).
   if (lesson && name === "send_to_user" && typeof input.message === "string") {
+    const firstAfterAnswer = sample.verdictPending && !sample.visibleSinceAnswer;
     sample.shownSinceLastUser += input.message.length;
     sample.shownTextSinceLastUser += `\n${input.message}`;
     if (sample.verdictPending) sample.visibleSinceAnswer = true;
+    return toolResult(call.id, {
+      sentMessage: input.message,
+      message: firstAfterAnswer ? AFTER_WHY_SENT : "Shown to the user. Don't repeat it.",
+    });
   }
   // Held lesson text is committed as the call starts, and the server reads again before refusing.
   // The server gates lesson threads only, not side chats.
@@ -3033,6 +3043,12 @@ export const gradeSample = (
     const ended = run.stopReason === "end_turn" && last.includes(expect.endsTurnAfter);
     add(`endsTurnAfter ${expect.endsTurnAfter}`, ended);
   }
+  if (expect.thinkingBefore !== undefined) {
+    const { tool, maxChars } = expect.thinkingBefore;
+    const first = matchingCalls(tool)[0];
+    const chars = first === undefined ? undefined : run.thinkingByStep?.[first.step];
+    add(`thinkingBefore ${tool} <= ${maxChars}`, chars !== undefined && chars <= maxChars);
+  }
   // Bash and Monitor both take a shell `command`. Shell checks also read, one by one, the scripts
   // the agent wrote and a command ran: `node run.mjs signup.mjs` after a Write of signup.mjs.
   const sources = scriptSources(calls);
@@ -3342,6 +3358,7 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
   const extra = isCodex(config.model) ? 4 : 0;
   const maxSteps = testCase.maxSteps === undefined ? config.maxSteps : testCase.maxSteps + extra;
   let modelCalls = 0;
+  const thinkingByStep: Array<number> = [];
   for (let step = 0; step < maxSteps; step++) {
     modelCalls++;
     const response = input
@@ -3357,6 +3374,10 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
       transcript.push(...response.raw);
     }
     messages.push({ role: "assistant", content: response.content });
+    thinkingByStep.push(
+      (thinkingByStep.at(-1) ?? 0) +
+        response.content.filter(isThinking).reduce((sum, block) => sum + block.thinking.length, 0),
+    );
     const lesson =
       testCase.id.startsWith("learn-") ||
       testCase.setup.sideChat !== undefined ||
@@ -3655,6 +3676,7 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
     cwd: base.environment.cwd,
     linked: [...sample.linked],
     ...(sample.devices ? { launchers: [...sample.devices.launchers] } : {}),
+    thinkingByStep,
     usage,
     shellUsage: sample.shellUsage,
     transcript: input ? transcript : messages.slice(start),
