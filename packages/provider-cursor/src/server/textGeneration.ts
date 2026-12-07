@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as FileSystem from "effect/FileSystem";
 
 import type { AgentOptions, RunResult, SDKModel } from "@cursor/sdk";
@@ -210,7 +211,7 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
     if (!cursorSettings.enabled) {
       return yield* new TextGenerationError({
         operation,
-        detail: "Grok Build is disabled in T3 Code settings.",
+        detail: `Grok Build is disabled in ${T3_LEARN_PRODUCT_NAME} settings.`,
       });
     }
 
