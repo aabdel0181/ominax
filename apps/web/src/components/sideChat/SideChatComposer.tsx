@@ -42,9 +42,11 @@ import { useComposerAttachmentIntake } from "../chat/useComposerAttachmentIntake
 import { ComposerAttachmentMediaRow } from "../chat/ComposerAttachmentStrip";
 import {
   classifyComposerAttachmentFile,
+  clipboardImageNotReady,
   readComposerImageBytes,
   shouldHandleComposerAttachmentPaste,
 } from "../chat/composerAttachmentFiles";
+import { splitTransferredFiles } from "../chat/workspaceFileDrop";
 import { prepareImageForAttachment } from "../../lib/imageCompression";
 import { prepareTurnAttachments, restoreComposerDraft } from "../chat/chatViewSend";
 import { optimisticMessageAttachments, snapshotComposerSend } from "../ChatView.logic";
@@ -88,6 +90,8 @@ import {
 } from "../ComposerPromptEditorTiptap";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
+import { msg } from "gt-react";
+import { m as resolveMessage } from "../../i18n/messages";
 import { appendComposerSnippet, sideChatComposerStatus } from "./sideChatPanel.logic";
 import { alternateComposerDispatchAction } from "@t3tools/client-runtime/state/composer-dispatch";
 
@@ -674,6 +678,21 @@ export function SideChatComposer(props: {
             return false;
           }}
           onPaste={(event) => {
+            if (
+              clipboardImageNotReady({
+                types: event.clipboardData.types,
+                ...splitTransferredFiles(event.clipboardData),
+              })
+            ) {
+              event.preventDefault();
+              toastManager.add({
+                type: "error",
+                title: resolveMessage(
+                  msg("The pasted image has not finished copying. Paste again in a moment."),
+                ),
+              });
+              return;
+            }
             const files = [...event.clipboardData.files];
             if (
               files.length > 0 &&

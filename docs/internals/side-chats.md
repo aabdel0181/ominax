@@ -89,11 +89,13 @@ expanded ([WireProjection](../../apps/server/src/orchestration-v2/WireProjection
 ## Locks, chain-up and reopen
 
 Every command on a side chat takes its lesson's lock before its own. Done, cascade Done and auto-Done
-write descendants holding only that lock, so a late write (a completion, a reopen) that read a row
-before Done could otherwise overwrite Done's `done`. The locks are not reentrant, so the order is
-always lesson, then thread, then that thread's upstream side chats, which upstream's delete cascade
-locks. Neither kind of side chat may start the other (ThreadForkService and `thread.side_chat.open`
-refuse it); either nesting would invert that order.
+write descendants under that lock, so a late write (a completion, a reopen) that read a row before
+Done could otherwise overwrite Done's `done`. Done and Discard also hold each nested side chat's own
+lock, parents first, because they can delete it and a provider session attach checks for deletion
+under only that lock. The locks are not reentrant, so the order is always lesson, then thread, then
+that thread's side chats (upstream ones are locked by upstream's delete cascade). Neither kind of
+side chat may start the other (ThreadForkService and `thread.side_chat.open` refuse it); either
+nesting would invert that order.
 
 A side chat's note writer reads every ready note of its direct children, received or not (an earlier
 note carrying one may never have reached the lesson), and counts them delivered when its own note
