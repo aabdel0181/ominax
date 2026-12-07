@@ -54,7 +54,7 @@ export function buildLessonOpening(
     lesson.goal !== undefined
       ? `, for ${lesson.goal}`
       : lesson.purpose === "outcome"
-        ? " I haven't named yet, so ask me what it is early on"
+        ? " I haven't named yet, so ask me what it is with your first questions"
         : "";
   const history =
     lesson.history === undefined ? "" : `\nHistory: ${LESSON_HISTORY_LABELS[lesson.history]}`;
