@@ -359,11 +359,7 @@ function OpenQuestionCard(props: {
           {skipped || savedAnswer?.kind === "skipped" ? (
             <>
               <CardText
-                text={
-                  savedAnswer?.kind === "skipped"
-                    ? savedAnswer.label
-                    : questionCardUnknownMessage(props.card)
-                }
+                text={savedAnswer?.kind === "skipped" ? savedAnswer.label : "I don't know."}
               />
               {props.card.explanation && props.card.number ? (
                 <p>Expected {numberAnswerExpected(props.card.number)}</p>
