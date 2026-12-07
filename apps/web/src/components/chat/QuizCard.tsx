@@ -488,7 +488,7 @@ function MultipleChoiceCard(props: {
       >
         {options.map((option) => (
           <label key={option.option} className="flex items-center gap-2">
-            <RadioGroupItem value={option.option} aria-label={option.option} />
+            <RadioGroupItem value={option.option} aria-label={option.option.replaceAll("$", "")} />
             <span>
               <CardText text={option.option} inline option />
               {revealed && option.correct ? " (right)" : ""}

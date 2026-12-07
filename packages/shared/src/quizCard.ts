@@ -268,9 +268,11 @@ export const stripHtmlText = (html: string) =>
 
 /** Whether `text` (HTML markup, scripts and styles ignored) states `answer` as a whole word or number. */
 export function statesAnswer(text: string, answer: string): boolean {
-  const wanted = collapse(withoutEmphasis(answer)).replace(/[−–]/gu, "-");
+  // Maths delimiters dropped, so "$T = 2$" and "T = 2" state the same answer.
+  const wanted = collapse(withoutEmphasis(answer).replaceAll("$", "")).replace(/[−–]/gu, "-");
   if (wanted.length < 3) return false;
   const plain = withoutEmphasis(text)
+    .replaceAll("$", "")
     .replace(/[−–]/gu, "-")
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/giu, " ")
     .replace(/<[^>]*>/gu, " ")
