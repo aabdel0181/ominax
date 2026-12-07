@@ -335,6 +335,15 @@ The full recipe for a block sliding down a ramp:
     ).toBeUndefined();
     expect(cardReplyProblem({ ...input, question: "What does Ω represent?" })).toBeUndefined();
     expect(cardReplyProblem({ ...input, question: "Which 10 μF capacitor?" })).toBeUndefined();
+    // Wrong options may name symbols the lesson never used.
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: "μ is the grip number.",
+        answers: ["μ"],
+        quiz: { question: "Which symbol is the grip number?", wrongOptions: ["θ", "ρ"] },
+      }),
+    ).toBeUndefined();
   });
 
   it("a Source line that states the answer refuses the card", () => {
@@ -1422,6 +1431,15 @@ The full recipe for a block sliding down a ramp:
     ).toBe(
       "First paragraph uses $T \\approx 1$.\n\n≈: about equal to.\n\nSecond paragraph continues.",
     );
+    // Never inside a display block that spans a blank line.
+    expect(
+      withTermMeanings({
+        reply: "$$\nT \\approx 1\n\n$$\n\nThe sum.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toBe("$$\nT \\approx 1\n\n$$\n\nThe sum.\n\n≈: about equal to.");
   });
 
   // The old tag pattern took 212 s on 10,000 spaces; a linear one takes about 5 ms.

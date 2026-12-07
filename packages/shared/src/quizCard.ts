@@ -103,28 +103,25 @@ export function cardReplyProblem(input: {
     if (leadPicksOption(shown, input.quiz.question, answers[0], input.quiz.wrongOptions))
       return "The text right above this card points to its right option and to none of the others, so it can be picked by matching words. Teach the idea without pointing at one option, or ask a case that needs a step the text doesn't do.";
   }
-  // A symbol taught only in a picture's labels (walk r19 forces μ). Ω has a built-in gloss; μF is micro.
-  const greekIn = (text: string) =>
-    asRead(withoutCodeOrTags(text))
-      .replace(/μ(?=[A-Za-zΩ])/gu, "")
-      .match(/[α-ωΑ-Ω]/gu) ?? [];
-  const seenGreek = new Set(
+  // A symbol taught only in a picture's labels (walk r19 forces μ). Ω has a built-in gloss; μF is
+  // micro. Wrong options may name symbols the lesson never used.
+  const seenGreek = asRead(
     [
       input.earlierText,
       input.shownText,
       input.answeredFeedback,
       lead,
       ...(input.terms ?? []).map((term) => term.term),
-    ].flatMap((text) => (text === undefined ? [] : greekIn(text))),
+    ].join("\n"),
   );
   const untaught = [
     ...new Set(
-      [
-        input.question,
-        ...(input.quiz === undefined ? [] : [answers[0], ...input.quiz.wrongOptions]),
-      ]
-        .flatMap((text) => (text === undefined ? [] : greekIn(text)))
-        .filter((letter) => letter !== "Ω" && !seenGreek.has(letter)),
+      asRead(
+        withoutCodeOrTags(`${input.question ?? ""}\n${input.quiz === undefined ? "" : answers[0]}`),
+      )
+        .replace(/μ(?=[A-Za-zΩ])/gu, "")
+        .match(/[α-ωΑ-Ω]/gu)
+        ?.filter((letter) => letter !== "Ω" && !seenGreek.includes(letter)),
     ),
   ];
   if (untaught.length > 0)
@@ -1303,9 +1300,12 @@ export function withTermMeanings(input: {
       before.split("(").length > before.split(")").length ||
       /^\s*\(/u.test(input.reply.slice(end))
     ) {
-      const paragraph = input.reply
-        .split(/\n{2,}/u)
-        .findIndex((part) => new RegExp(at, flags).test(asRead(withoutCodeOrTags(part))));
+      // Not inside a $$ block or code fence that spans a blank line.
+      let fences = 0;
+      const paragraph = input.reply.split(/\n{2,}/u).findIndex((part) => {
+        fences += part.match(/\$\$|```/gu)?.length ?? 0;
+        return fences % 2 === 0 && new RegExp(at, flags).test(asRead(withoutCodeOrTags(part)));
+      });
       lines.push({
         text: `${glossName}: ${plain}.`,
         ...(paragraph < 0 ? {} : { paragraph }),
