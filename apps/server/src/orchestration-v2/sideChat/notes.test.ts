@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ScheduledTaskId, SIDE_CHAT_NOTE_MAX_CHARS } from "@t3tools/contracts";
+import {
+  type OrchestrationV2TurnItem,
+  ScheduledTaskId,
+  SIDE_CHAT_NOTE_MAX_CHARS,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 
 import {
   SIDE_CHAT_NOTES_HEADER,
@@ -10,6 +15,7 @@ import {
   isUserAuthoredSideChatTrigger,
   nestedSideChatNotesFallback,
   normalizeSideChatNote,
+  sideChatTranscript,
 } from "./notes.ts";
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
@@ -96,6 +102,43 @@ describe("side-chat notes", () => {
     ).toBe(false);
     expect(isUserAuthoredSideChatTrigger(userMessage({ text: "/compact" }))).toBe(false);
   });
+});
+
+it("reads a side chat's send_to_user answers into its transcript, in time order", () => {
+  const at = (seconds: number) => DateTime.makeUnsafe(Date.UTC(2026, 11, 7, 2, 49, seconds));
+  const answer = "Opposite is the side across from the angle; adjacent is the side touching it.";
+  // Walk r19b: the answer was only a send_to_user item, so the note said the side chat didn't answer.
+  expect(
+    sideChatTranscript({
+      messages: [
+        { role: "user", text: "what is opposite vs adjacent?", createdAt: at(0), runId: null },
+        {
+          role: "assistant",
+          text: "Your scale question is still open in the lesson.",
+          createdAt: at(30),
+          runId: null,
+        },
+      ],
+      turnItems: [
+        {
+          id: "turn-item:toolu_sent",
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__send_to_user",
+          status: "completed",
+          runId: null,
+          startedAt: at(20),
+          updatedAt: at(20),
+          input: { message: answer },
+          output: { structuredContent: { sentMessage: answer } },
+        } as unknown as OrchestrationV2TurnItem,
+      ],
+      skippedRunIds: new Set(),
+    }),
+  ).toEqual([
+    { role: "user", text: "what is opposite vs adjacent?" },
+    { role: "assistant", text: answer },
+    { role: "assistant", text: "Your scale question is still open in the lesson." },
+  ]);
 });
 
 describe("buildSideChatOutcomeInput", () => {

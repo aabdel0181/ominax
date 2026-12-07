@@ -2704,6 +2704,9 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
               ? "Add keyPoints: 1–3 plain sentences that a right free-text answer must make."
               : undefined;
       if (problem !== undefined) return failed(problem);
+      const answeredPriorCard = (testCase.setup.priorTurns ?? [])
+        .flatMap((turn) => turn.toolCalls ?? [])
+        .findLast((call) => call.tool === "question_card" || call.tool === "quiz_card");
       const replyProblem = cardReplyProblem({
         reply,
         source: input.source,
@@ -2711,6 +2714,22 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         shownBefore: sample.shownSinceLastUser,
         shownText: sample.shownTextSinceLastUser,
         answeredCard: withoutCardAnswerTag(testCase.prompt) !== testCase.prompt,
+        ...(answeredPriorCard?.tool === "quiz_card" && isRecord(answeredPriorCard.input)
+          ? {
+              answeredFeedback: [
+                valueText(answeredPriorCard.input.explanation),
+                ...(Array.isArray(answeredPriorCard.input.wrongOptions)
+                  ? answeredPriorCard.input.wrongOptions.map((wrong) =>
+                      isRecord(wrong) ? valueText(wrong.wrongIdea) : "",
+                    )
+                  : []),
+              ].join("\n"),
+            }
+          : {}),
+        afterOpeningCheck:
+          withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
+          isRecord(answeredPriorCard?.input) &&
+          answeredPriorCard.input.purpose === "opening-check",
         cardGraded:
           withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
           cardAnswerGraded(testCase.prompt),
