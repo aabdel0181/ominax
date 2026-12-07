@@ -847,7 +847,7 @@ function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
     return `The card shows them nothing more. Work its answer out first: ${sendFirst("that working in a few short plain steps")}`;
   // A quiz card shows its explanation too, so a why repeated it (APP-190).
   if (parsed.kind === "quiz")
-    return `The card already shows the learner ${parsed.grade === "unknown" ? "the right answer, its explanation and the wrong idea behind each option; don't repeat or rework them" : "this grade, its explanation and the wrong idea behind their pick; don't repeat them"}, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
+    return `The card already shows the learner ${parsed.grade === "unknown" ? "the right answer, its explanation and the wrong idea behind each option; don't repeat or rework them or reuse its numbers (teach on with a new case)" : "this grade, its explanation and the wrong idea behind their pick; don't repeat them"}, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
   return `The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST}`;
 }
 
