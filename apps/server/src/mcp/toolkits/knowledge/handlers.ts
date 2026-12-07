@@ -2,8 +2,10 @@ import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import {
   cardAnswerId,
+  EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
   explainBackRetestProblem,
+  parseCardAnswer,
 } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput, lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
@@ -11,6 +13,7 @@ import { compactDynamicToolOutput, lessonCardFromToolItem } from "@t3tools/share
 import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { readShownTutor } from "../quiz/handlers.ts";
 import { readThread } from "../../threadAccess.ts";
 import { KnowledgeToolkit } from "./tools.ts";
 
@@ -97,6 +100,36 @@ const handlers = {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
           message: claimsProblem,
+        });
+      }
+      const explainBackVerdictProblem = Effect.gen(function* () {
+        const shown = yield* readShownTutor;
+        if (
+          shown?.answeredCardId === undefined ||
+          shown.visibleSinceAnswer ||
+          parseCardAnswer(shown.answeredCardText ?? "")?.kind === "skipped"
+        )
+          return undefined;
+        const { projection: cards } = yield* readThread(undefined, ["turnItems"], {
+          turnItemTypes: ["dynamic_tool"],
+        });
+        const answeredCard = cards.turnItems.find(
+          (item) =>
+            item.type === "dynamic_tool" &&
+            item.id === shown.answeredCardId &&
+            (item.input as { readonly purpose?: unknown } | null)?.purpose === "explain-back",
+        );
+        return answeredCard === undefined ? undefined : EXPLAIN_BACK_VERDICT_REQUIRED;
+      });
+      const firstVerdictProblem = yield* explainBackVerdictProblem;
+      const verdictProblem =
+        firstVerdictProblem === undefined
+          ? undefined
+          : yield* Effect.andThen(Effect.sleep("1 second"), explainBackVerdictProblem);
+      if (verdictProblem !== undefined) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: verdictProblem,
         });
       }
       const { projection } = yield* readThread(undefined, ["messages", "turnItems"], {

@@ -59,10 +59,12 @@ import {
   cardAnswerVerdictLength,
   cardAnswerGraded,
   cardReplyProblem,
+  EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
   foldCardReply,
   lessonCardAnswers,
   MAX_REPLY,
+  parseCardAnswer,
   replyCoverage,
   quizCardProblem,
   readQuestionCard,
@@ -2588,6 +2590,19 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const claimsProblem = explainBackClaimsProblem(input.claims);
     if (claimsProblem !== undefined) return failed(claimsProblem);
   }
+  if (
+    isT3Name(call.name) &&
+    name === "knowledge_map_mark_done" &&
+    sample.verdictPending &&
+    !sample.visibleSinceAnswer &&
+    parseCardAnswer(testCase.prompt)?.kind !== "skipped"
+  ) {
+    const answered = (testCase.setup.priorTurns ?? [])
+      .flatMap((turn) => turn.toolCalls ?? [])
+      .findLast((prior) => prior.tool === "question_card" || prior.tool === "quiz_card");
+    if (isRecord(answered?.input) && answered.input.purpose === "explain-back")
+      return failed(EXPLAIN_BACK_VERDICT_REQUIRED);
+  }
   // T3 answers device calls from the world. A mock that is a T3 device error fails inside T3.
   const failure = deviceFailure(mock);
   const fromWorld = mock === undefined || mock === "default" || failure !== undefined;
@@ -2673,6 +2688,19 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
       if (!Array.isArray(input.terms))
         return failed(`Invalid parameters for tool '${name}': Missing key at ["terms"]`);
       const keyed = name === "quiz_card" ? readQuizCard(input) : readQuestionCard(input);
+      const priorVisibleText = (testCase.setup.priorTurns ?? [])
+        .filter((turn) => turn.role === "assistant")
+        .flatMap((turn) => [
+          turn.text ?? "",
+          ...(turn.toolCalls ?? []).flatMap((call) =>
+            call.tool === "send_to_user" &&
+            isRecord(call.input) &&
+            typeof call.input.message === "string"
+              ? [call.input.message]
+              : [],
+          ),
+        ])
+        .join("\n");
       const verdict = sample.visibleSinceAnswer ? undefined : valueText(input.verdict);
       const withMeanings = foldCardReply(
         withTermMeanings({
@@ -2687,9 +2715,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             valueText(input.verdict),
             valueText(input.question),
           ].join("\n"),
-          earlier: (sample.testCase.setup.priorTurns ?? [])
-            .flatMap((turn) => (turn.role === "assistant" ? [turn.text ?? ""] : []))
-            .join("\n"),
+          earlier: priorVisibleText,
           answers: keyed === undefined ? [] : lessonCardAnswers(keyed),
         }),
         input.source,
@@ -2719,6 +2745,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
       const answeredPriorCard = (testCase.setup.priorTurns ?? [])
         .flatMap((turn) => turn.toolCalls ?? [])
         .findLast((call) => call.tool === "question_card" || call.tool === "quiz_card");
+      const cardQuestion = quiz?.question ?? question?.question;
       const replyProblem = cardReplyProblem({
         reply,
         source: input.source,
@@ -2749,13 +2776,17 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         ...(typeof input.verdict === "string" ? { verdict: input.verdict } : {}),
         answers: lessonCardAnswers(quiz ?? question!),
         blankAnswers: question?.blanks?.flatMap((blank) => blank.answers) ?? [],
-        numberCard: question?.number !== undefined,
+        ...(question?.number === undefined ? {} : { number: question.number }),
+        ...(cardQuestion === undefined ? {} : { question: cardQuestion }),
+        terms: input.terms.flatMap((entry) =>
+          isRecord(entry) && typeof entry.term === "string" && typeof entry.meaning === "string"
+            ? [{ term: entry.term, meaning: entry.meaning }]
+            : [],
+        ),
         ...(question?.keyPoints === undefined ? {} : { keyPoints: question.keyPoints }),
         freeTextCard:
           question !== undefined && question.number === undefined && question.blanks === undefined,
-        earlierText: (testCase.setup.priorTurns ?? [])
-          .flatMap((turn) => (turn.role === "assistant" ? [turn.text ?? ""] : []))
-          .join("\n"),
+        earlierText: priorVisibleText,
         ...(quiz === undefined
           ? {}
           : {

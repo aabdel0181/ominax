@@ -10,7 +10,8 @@ import {
   sanitizeSideChatText,
   splitsSurrogatePair,
 } from "@t3tools/provider-core/server/textGenerationUtils";
-import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
+import { stripHtmlText } from "@t3tools/shared/quizCard";
+import { htmlRenderFromToolItem, sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 
 import { isNativeMaintenanceCommand } from "../CommandPolicy.ts";
@@ -171,7 +172,15 @@ export function sideChatTranscript(input: {
       role === "system" ? [] : [{ role, text, createdAt, runId }],
     ),
     ...input.turnItems.flatMap((item) => {
-      const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
+      if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
+      const picture = htmlRenderFromToolItem(item);
+      const html = (item.input as { readonly html?: unknown } | null)?.html;
+      // A side chat may answer with a picture alone (walk r20 cw2).
+      const text =
+        sentMessageFromToolItem(item) ??
+        (picture === undefined
+          ? undefined
+          : `[Picture: ${picture.title}] ${typeof html === "string" ? clipLine(stripHtmlText(html), 600) : ""}`.trimEnd());
       return text === undefined
         ? []
         : [

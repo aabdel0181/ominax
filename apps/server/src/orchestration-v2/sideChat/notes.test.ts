@@ -141,6 +141,58 @@ it("reads a side chat's send_to_user answers into its transcript, in time order"
   ]);
 });
 
+it("reads a side chat's pictures into its transcript (walk r20 cw2)", () => {
+  const at = (seconds: number) => DateTime.makeUnsafe(Date.UTC(2026, 11, 7, 2, 49, seconds));
+  expect(
+    sideChatTranscript({
+      messages: [{ role: "user", text: "show me the relationship", createdAt: at(0), runId: null }],
+      turnItems: [
+        {
+          id: "turn-item:picture",
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__html_render",
+          status: "completed",
+          runId: null,
+          startedAt: at(10),
+          updatedAt: at(10),
+          input: { title: "The relationship", html: "<h1>Inputs</h1><p>x → y</p>" },
+          output: {
+            structuredContent: {
+              htmlRender: { attachmentId: "picture", title: "The relationship", height: 100 },
+            },
+          },
+        },
+        {
+          id: "turn-item:failed-picture",
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__animation_render",
+          status: "completed",
+          runId: null,
+          startedAt: at(20),
+          updatedAt: at(20),
+          input: { title: "Failed animation", html: "<p>not visible</p>" },
+          output: { isError: true },
+        },
+        {
+          id: "turn-item:refused-picture",
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__html_render",
+          status: "completed",
+          runId: null,
+          startedAt: at(30),
+          updatedAt: at(30),
+          input: { title: "Refused picture", html: "<p>not visible</p>" },
+          output: { structuredContent: { isError: true } },
+        },
+      ] as unknown as ReadonlyArray<OrchestrationV2TurnItem>,
+      skippedRunIds: new Set(),
+    }),
+  ).toEqual([
+    { role: "user", text: "show me the relationship" },
+    { role: "assistant", text: "[Picture: The relationship] Inputs x → y" },
+  ]);
+});
+
 describe("buildSideChatOutcomeInput", () => {
   const messages = [
     { role: "user", text: "What is an observation space?" },
