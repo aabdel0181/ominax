@@ -851,7 +851,7 @@ export function cardAnswerGraded(text: string) {
 // teach it: walk r20 waited 21-110 s for the why, learn.4's shorter note 2-5 s (r19b). So the rest
 // of the step comes in send_to_user's result (AFTER_WHY_SENT), once the why is out.
 const sendFirst = (what: string) =>
-  `before any other tool call, send ${what} with send_to_user. Until it is sent, think only about those lines: no picture, card or next step yet; plan those after it is sent.`;
+  `before any other tool call, send ${what} with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.`;
 const WHY_FIRST = sendFirst("just that in a line or two");
 // At High, Opus kept the teaching it planned after the why in thinking and picture labels (APP-190).
 const TEACH_IN_WORDS =
@@ -864,7 +864,7 @@ export const AFTER_WHY_SENT = `Shown to the learner. Don't say it again, now or 
 function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
   // Free text (opening checks too): a quick verdict once used terms before teaching defined them (APP-185).
   if (parsed === undefined)
-    return `The card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card. Otherwise give your verdict (what holds and what is missing or wrong) in plain words, using no term you haven't taught: ${WHY_FIRST}`;
+    return `The card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card. Otherwise give your verdict (what holds and what is missing or wrong, judged against the answer you wrote before asking) in plain words, using no term you haven't taught: ${WHY_FIRST}`;
   // A number or blanks card shows nothing after "I don't know".
   if (parsed.kind === "skipped")
     return `The card shows them nothing more. Work its answer out first: ${sendFirst("that working in a few short plain steps")}`;
