@@ -182,6 +182,27 @@ describe("QuizCardTimelineCard", () => {
     expect(screen.getByText("Because the force divided by mass gives the speed.")).toBeVisible();
   });
 
+  it("shows a blanks card's accepted answers after I don't know", async () => {
+    const onSendMessage = vi.fn().mockResolvedValue(undefined);
+    await using screen = await render(
+      <QuizCardTimelineCard
+        quizCard={{
+          question: "Friction points ___.",
+          blanks: [{ answers: ["down the slope", "downhill"] }],
+          explanation: "Friction opposes the sliding, which is up the slope.",
+        }}
+        seed="blanks-explanation-1"
+        answered={false}
+        onSendMessage={onSendMessage}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "I don't know" }));
+    expect(onSendMessage).toHaveBeenCalledWith(
+      "Blanks answer: I don't know.\n\n(card blanks-explanation-1)",
+    );
+    expect(screen.getByText("Blank 1: down the slope / downhill")).toBeVisible();
+  });
+
   it("renders math in card text and keeps the option accessible name", async () => {
     await using screen = await render(
       <QuizCardTimelineCard

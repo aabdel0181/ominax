@@ -230,7 +230,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
             "explanation" in card ? card.explanation : undefined,
             ...("wrongOptions" in card ? card.wrongOptions.map((wrong) => wrong.wrongIdea) : []),
           ]
-            .filter((text): text is string => typeof text === "string" && text.trim().length > 0)
+            .filter(Boolean)
             .join("\n");
         }
         if (

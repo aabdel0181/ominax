@@ -2151,8 +2151,19 @@ function AnsweredQuestionCard(props: {
       {answer?.kind === "skipped" ? (
         <>
           {renderCardText(answer.label, "mt-2 text-sm text-foreground-muted")}
-          {answer.explained === true && props.card.number
+          {props.card.explanation && props.card.number
             ? renderCardText(`Expected ${numberAnswerExpected(props.card.number)}`, "mt-2 text-sm")
+            : null}
+          {props.card.explanation
+            ? props.card.blanks?.map((blank, index) => (
+                // oxlint-disable-next-line react/no-array-index-key -- blanks are ordered answers
+                <View key={index}>
+                  {renderCardText(
+                    `Blank ${index + 1}: ${blank.answers.join(" / ")}`,
+                    "mt-2 text-sm",
+                  )}
+                </View>
+              ))
             : null}
         </>
       ) : answer?.kind === "number" ? (

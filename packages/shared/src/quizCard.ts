@@ -459,8 +459,8 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   const explanation = boundedString(record.explanation, MAX_CARD_EXPLANATION);
   const reply = readReply(record);
   if (question === undefined || reply === undefined) return undefined;
-  const hasExplanation = Object.hasOwn(record, "explanation");
-  if (hasExplanation && explanation === undefined) return undefined;
+  if (Object.hasOwn(record, "explanation") && explanation === undefined) return undefined;
+  const explained = explanation === undefined ? {} : { explanation };
   const hasBlanks = Object.hasOwn(record, "blanks");
   const hasNumber = Object.hasOwn(record, "number");
   const points = Array.isArray(record.keyPoints)
@@ -502,7 +502,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
         /[\\^_{=]/u.test(tex) && !/_{3,}/u.test(tex) ? `$${tex.trim()}$` : span,
       ),
       blanks,
-      ...(hasExplanation ? { explanation: explanation! } : {}),
+      ...explained,
       ...(keyPoints === undefined ? {} : { keyPoints }),
       ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
     };
@@ -531,7 +531,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
     const card = {
       ...reply,
       question,
-      ...(hasExplanation ? { explanation: explanation! } : {}),
+      ...explained,
       number: { answer: number.answer, tolerance: number.tolerance, ...(unit ? { unit } : {}) },
       ...(keyPoints === undefined ? {} : { keyPoints }),
       ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
@@ -541,7 +541,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   const card = {
     ...reply,
     question,
-    ...(hasExplanation ? { explanation: explanation! } : {}),
+    ...explained,
     ...(keyPoints === undefined ? {} : { keyPoints }),
     ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
   };
@@ -771,9 +771,7 @@ export type ParsedCardAnswer =
     };
 
 export function parseCardAnswer(text: string): ParsedCardAnswer | undefined {
-  if (text.startsWith("Number answer: I don't know."))
-    return { kind: "skipped", label: "I don't know.", explained: true };
-  if (text.startsWith("Blanks answer: I don't know."))
+  if (/^(?:Number|Blanks) answer: I don't know\./u.test(text))
     return { kind: "skipped", label: "I don't know.", explained: true };
   if (text.trim() === "I don't know." || text === CARD_SKIPPED || text === CARD_REPLIED)
     return { kind: "skipped", label: text.trim() };
@@ -893,14 +891,17 @@ function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
     return `The card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card. Otherwise give your verdict (what holds and what is missing or wrong, judged against the answer you wrote before asking) in plain words, using no term you haven't taught: ${WHY_FIRST}`;
   if (parsed.kind === "skipped" && parsed.explained !== true)
     return `The card shows them nothing more. Work its answer out first: ${sendFirst("that working in a few short plain steps")}`;
-  // A quiz card shows its explanation too, so a why repeated it (APP-190).
-  if (parsed.kind === "quiz")
-    return `The card already shows the learner ${parsed.grade === "unknown" ? "the right answer, its explanation and the wrong idea behind each option; don't repeat or rework them or reuse its numbers (teach on with a new case)" : "this grade, its explanation and the wrong idea behind their pick; don't repeat them"}, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
-  if (parsed.kind === "number" || parsed.kind === "blanks")
-    return `The card already shows the learner this grade, the right answer and its explanation; don't repeat them, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
-  if (parsed.kind === "skipped" && parsed.explained === true)
-    return `The card already shows the learner the right answer and its explanation; don't repeat or rework them or reuse its numbers (teach on with a new case), now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
-  return `The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST}`;
+  // Quiz, number and blanks cards show their explanation, so a why repeated it (APP-190, APP-196).
+  const rework = "don't repeat or rework them or reuse its numbers (teach on with a new case)";
+  const shown =
+    parsed.kind === "quiz"
+      ? parsed.grade === "unknown"
+        ? `the right answer, its explanation and the wrong idea behind each option; ${rework}`
+        : "this grade, its explanation and the wrong idea behind their pick; don't repeat them"
+      : parsed.kind === "skipped"
+        ? `the right answer and its explanation; ${rework}`
+        : "this grade, the right answer and its explanation; don't repeat them";
+  return `The card already shows the learner ${shown}, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
 }
 
 export function withCardGradeNote(text: string) {
