@@ -370,7 +370,7 @@ const APPROVAL_SENTENCE =
   /^\s*[*_~`]*(?:exactly|spot on|correct|right|yes|good|great|nice|perfect|well done|(?:exactly|absolutely|perfectly|quite) right|good (?:reasoning|thinking|work|catch)|that['’]s (?:exactly |just |absolutely )?(?:right|correct|it|the (?:right )?\p{L}+)|(?:every|each) step\b[^.!?\n]{0,80}?\b(?:right|correct|holds?)|your (?:working|reasoning|answer|logic|method|thinking|chain)\b[^.!?\n]{0,60}?\b(?:right|correct|holds?|sound|spot on)(?: at every step)?)(?:,\s+(?:and|including)\b[^.!?\n]{0,200})?[*_~`]*[.!]+[*_~`]*(?=\s|$)/iu;
 
 /** Remove a graded card's repeated opening verdict from tutor text. */
-export function stripLeadingCardGrade(text: string) {
+export function stripLeadingCardGrade(text: string): string {
   const praise = APPROVAL_SENTENCE.exec(text);
   if (praise !== null) {
     const rest = text.slice(praise[0].length).trimStart();
