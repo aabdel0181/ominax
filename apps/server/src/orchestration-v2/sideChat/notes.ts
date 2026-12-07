@@ -3,11 +3,15 @@ import {
   SIDE_CHAT_SUMMARIZER_INPUT_BUDGET_CHARS,
   type OrchestrationV2ContextHandoff,
   type OrchestrationV2ConversationMessage,
+  type OrchestrationV2TurnItem,
+  type RunId,
 } from "@t3tools/contracts";
 import {
   sanitizeSideChatText,
   splitsSurrogatePair,
 } from "@t3tools/provider-core/server/textGenerationUtils";
+import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
+import * as DateTime from "effect/DateTime";
 
 import { isNativeMaintenanceCommand } from "../CommandPolicy.ts";
 
@@ -152,6 +156,37 @@ export function nestedSideChatNotesFallback(input: NestedSideChatNotes): string 
     line.startsWith(NOTE_BULLET) ? line.slice(NOTE_BULLET.length) : line,
   );
   return notes.length === 0 ? null : normalizeSideChatNote(notes.join("; "));
+}
+
+/** The side chat as the user saw it: its messages, and the answers it sent with `send_to_user`. */
+export function sideChatTranscript(input: {
+  readonly messages: ReadonlyArray<
+    Pick<OrchestrationV2ConversationMessage, "role" | "text" | "createdAt" | "runId">
+  >;
+  readonly turnItems: ReadonlyArray<OrchestrationV2TurnItem>;
+  readonly skippedRunIds: ReadonlySet<RunId>;
+}): ReadonlyArray<{ readonly role: "user" | "assistant"; readonly text: string }> {
+  return [
+    ...input.messages.flatMap(({ role, text, createdAt, runId }) =>
+      role === "system" ? [] : [{ role, text, createdAt, runId }],
+    ),
+    ...input.turnItems.flatMap((item) => {
+      const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
+      return text === undefined
+        ? []
+        : [
+            {
+              role: "assistant" as const,
+              text,
+              createdAt: item.startedAt ?? item.updatedAt,
+              runId: item.runId,
+            },
+          ];
+    }),
+  ]
+    .filter(({ runId }) => runId === null || !input.skippedRunIds.has(runId))
+    .toSorted((a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt))
+    .map(({ role, text }) => ({ role, text }));
 }
 
 /**
