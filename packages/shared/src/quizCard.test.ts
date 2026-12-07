@@ -229,13 +229,15 @@ describe("quiz cards", () => {
     expect(replies.has("new")).toBe(false);
   });
 
-  it("statesAnswer reads through Markdown emphasis", () => {
+  it("statesAnswer reads through Markdown emphasis and maths delimiters", () => {
     expect(statesAnswer("friction pulls it back *down* the slope", "Down the slope")).toBe(true);
     expect(statesAnswer("friction pulls it back down the slope", "**Down** the _slope_")).toBe(
       true,
     );
     expect(statesAnswer("the start speed v_0 = 5", "v_0")).toBe(true);
     expect(statesAnswer("so 2*15 = 30", "215")).toBe(false);
+    expect(statesAnswer("so sample at T = 0.25 here", "$T = 0.25$")).toBe(true);
+    expect(statesAnswer("so sample at $T = 0.25$ here", "T = 0.25")).toBe(true);
   });
 
   it("refuses a number card when the text above restates an earlier formula", () => {
