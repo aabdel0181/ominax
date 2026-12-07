@@ -988,7 +988,7 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   { term: "Ω", meaning: "ohms, the unit of electrical resistance; kΩ is a thousand ohms" },
   { term: "<", meaning: "less than" },
   { term: ">", meaning: "greater than" },
-  { term: "°", meaning: "degrees, the unit for angles (a full turn is 360°)" },
+  { term: "°", meaning: "degrees, the unit for angles; a full turn is 360°" },
   {
     term: "logarithm",
     meaning: "the power you raise a base to, to get a number: log₁₀ 1000 = 3 because 10³ = 1000",

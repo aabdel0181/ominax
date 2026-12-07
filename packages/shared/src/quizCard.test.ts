@@ -1327,7 +1327,7 @@ The full recipe for a block sliding down a ramp:
     const meanings = [
       ["<", "$T < 1$", "less than"],
       [">", "x > 0", "greater than"],
-      ["°", "Turn 30°.", "degrees, the unit for angles (a full turn is 360°)"],
+      ["°", "Turn 30°.", "degrees, the unit for angles; a full turn is 360°"],
       [
         "logarithm",
         "Use a logarithm.",
