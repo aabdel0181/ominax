@@ -1424,10 +1424,11 @@ it.effect(
   () => pictureSpoilerTest(true),
 );
 
-it.effect("a just-answered number card's explanation counts as shown text", () => {
+it.effect("a just-answered quiz card's explanation counts as shown text", () => {
   const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-feedback-test"));
   const projection = McpToolAccessTestkit.idleThreadProjection(shell);
   let explanation = "The box is moving up the slope, so friction points down the slope.";
+  let wrongIdea = "Confuses the direction of motion with the direction of friction.";
   const ask = (reply = "x".repeat(250)) =>
     Effect.gen(function* () {
       const toolkit = yield* QuizToolkit;
@@ -1437,9 +1438,9 @@ it.effect("a just-answered number card's explanation counts as shown text", () =
           reply,
           source: "",
           verdict: "Right.",
-          question: "What is the force?",
-          number: { answer: 2, tolerance: 0 },
-          explanation: "Because the taught rule determines this answer in short steps.",
+          question: "Which direction does friction point? ___",
+          blanks: [{ answers: ["Down the slope"] }],
+          explanation: "Friction acts against the sliding, which is up the slope.",
         })
         .pipe(Stream.unwrap, Stream.runCollect);
     }).pipe(Effect.forkChild);
@@ -1447,14 +1448,18 @@ it.effect("a just-answered number card's explanation counts as shown text", () =
     const copied = yield* ask();
     yield* TestClock.adjust("1 second");
     expect((yield* Fiber.join(copied)).at(-1)?.result).toMatchObject({
-      questionCard: {},
+      code: "invalid_request",
+      message: expect.stringContaining("answer is stated"),
     });
     explanation = "Friction opposes sliding.";
+    wrongIdea = "Misses that the friction arrow points down the slope.";
     const wrongOptionFeedback = yield* ask();
     yield* TestClock.adjust("1 second");
     expect((yield* Fiber.join(wrongOptionFeedback)).at(-1)?.result).toMatchObject({
-      questionCard: {},
+      code: "invalid_request",
+      message: expect.stringContaining("answer is stated"),
     });
+    wrongIdea = "x".repeat(300);
     const short = yield* ask("New case.");
     yield* TestClock.adjust("1 second");
     expect((yield* Fiber.join(short)).at(-1)?.result).toMatchObject({
@@ -1484,7 +1489,110 @@ it.effect("a just-answered number card's explanation counts as shown text", () =
           getProjectThreadRecords: () =>
             Effect.succeed({
               ...projection,
-              messages: [at(26, "user", 'Number answer: "2", right.\n\n(card card-2)')],
+              messages: [at(26, "user", 'Quiz answer: "Down", right.\n\n(card card-2)')],
+            } as unknown as OrchestrationV2ThreadProjection),
+          getTurnItem: () =>
+            Effect.succeed({
+              item: {
+                type: "dynamic_tool",
+                toolName: "quiz_card",
+                status: "completed",
+                input: {},
+                output: {
+                  quizCard: {
+                    question: "Which direction?",
+                    answer: "Down",
+                    explanation,
+                    level: "apply",
+                    wrongOptions: [
+                      { option: "Up", wrongIdea },
+                      { option: "Into the ramp", wrongIdea: "Confuses the two axes." },
+                    ],
+                  },
+                },
+              } as never,
+            }),
+        }),
+      ),
+    ),
+  );
+});
+
+it.effect("an answered number card's explanation stands in for the why", () => {
+  const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("number-feedback-test"));
+  const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+  let answerText = 'Number answer: "2 N", right.';
+  let explanation: string | undefined = "Friction points down the slope, so 5 - 3 = 2 N.";
+  const ask = (question: string, extra: object) =>
+    Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      return yield* toolkit
+        .handle("question_card", {
+          terms: [],
+          reply: `A new block now sits on a steeper ramp. ${"x".repeat(250)}`,
+          source: "",
+          question,
+          explanation: "Because the taught rule gives it in short steps.",
+          ...extra,
+        })
+        .pipe(Stream.unwrap, Stream.runCollect);
+    }).pipe(Effect.forkChild);
+  const result = (fiber: Fiber.Fiber<ReadonlyArray<{ readonly result: unknown }>, unknown>) =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust("1 second");
+      return (yield* Fiber.join(fiber)).at(-1)?.result;
+    });
+  return Effect.gen(function* () {
+    // No verdict needed: the card already shows the why.
+    expect(
+      yield* result(yield* ask("How many newtons now?", { number: { answer: 7, tolerance: 0 } })),
+    ).toHaveProperty("questionCard");
+    expect(
+      yield* result(
+        yield* ask("Which way does friction point? ___", {
+          blanks: [{ answers: ["down the slope"] }],
+        }),
+      ),
+    ).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("answer is stated"),
+    });
+    // "I don't know" on an explained card needs no worked answer before a new card.
+    answerText = "Number answer: I don't know.";
+    expect(
+      yield* result(yield* ask("How many newtons now?", { number: { answer: 7, tolerance: 0 } })),
+    ).toHaveProperty("questionCard");
+    // A card from before explanations still needs a visible why.
+    answerText = "I don't know.";
+    explanation = undefined;
+    expect(
+      yield* result(yield* ask("How many newtons now?", { number: { answer: 7, tolerance: 0 } })),
+    ).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("answered a card"),
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-handler-environment"),
+          requestNamespace: "quiz-handler-provider-session",
+          thread: {
+            threadId: shell.id,
+            providerSessionId: "quiz-handler-provider-session",
+            providerInstanceId: ProviderInstanceId.make("codex"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed(shell),
+          getProjectThreadRecords: () =>
+            Effect.succeed({
+              ...projection,
+              messages: [at(26, "user", `${answerText}\n\n(card card-2)`)],
             } as unknown as OrchestrationV2ThreadProjection),
           getTurnItem: () =>
             Effect.succeed({
@@ -1495,9 +1603,9 @@ it.effect("a just-answered number card's explanation counts as shown text", () =
                 input: {},
                 output: {
                   questionCard: {
-                    question: "What is the force?",
-                    explanation,
-                    number: { answer: 2, tolerance: 0 },
+                    question: "How many newtons?",
+                    number: { answer: 2, tolerance: 0, unit: "N" },
+                    ...(explanation === undefined ? {} : { explanation }),
                   },
                 },
               } as never,
