@@ -41,9 +41,9 @@ export function cardReplyProblem(input: {
   /** The learner's last message answered the opening check. */
   readonly afterOpeningCheck?: boolean;
 }): string | undefined {
-  // A graded quiz already shows its explanation, so a required why only repeated it (APP-190).
-  const quizExplained = input.cardGraded === true && Boolean(input.answeredFeedback?.trim());
-  if (input.answeredCard && !input.visibleSinceAnswer && !input.verdict?.trim() && !quizExplained) {
+  // Explained cards already show their why, so a required why only repeats it (APP-190/196).
+  const cardExplained = Boolean(input.answeredFeedback?.trim());
+  if (input.answeredCard && !input.visibleSinceAnswer && !input.verdict?.trim() && !cardExplained) {
     if (input.cardGraded)
       return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating the grade or the wrong idea, then call the card again.";
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
@@ -117,7 +117,7 @@ export function cardReplyProblem(input: {
       return "The learner has the formula restated right above, so a number card now is plug-in arithmetic. This turn, check the idea with a quiz_card on when or why it applies (or a question_card with blanks), without restating it. Next time, don't restate formulas already taught.";
   }
   if (input.shownBefore + input.reply.trim().length >= MIN_CARD_REPLY_CHARS) return undefined;
-  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : quizExplained ? "The card already shows right or wrong, its explanation and the wrong idea; don't repeat them." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If your earlier visible words already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it was taught only in a picture or your thinking, or not at all, teach it in words (any formula with each symbol explained) and why it holds, without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
+  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : cardExplained ? "The card already shows right or wrong, its explanation and the wrong idea; don't repeat them." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If your earlier visible words already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it was taught only in a picture or your thinking, or not at all, teach it in words (any formula with each symbol explained) and why it holds, without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
 }
 
 function numericAnswerAppears(
@@ -315,6 +315,7 @@ export interface QuestionCard {
   /** The tutor's reply to the learner's last answer, shown as its message text before the card. */
   readonly reply?: string;
   readonly question: string;
+  readonly explanation?: string;
   readonly blanks?: ReadonlyArray<{ readonly answers: ReadonlyArray<string> }>;
   readonly number?: { readonly answer: number; readonly tolerance: number; readonly unit?: string };
   /** Hidden grading points for an open-text card; never rendered to the learner. */
@@ -342,6 +343,7 @@ export const MAX_REPLY = 3200;
 const MAX_OPTION = 300;
 const MAX_WRONG_IDEA = 500;
 const MAX_EXPLANATION = 1500;
+const MAX_CARD_EXPLANATION = 600;
 const MAX_WRONG_OPTIONS = 4;
 const MIN_WRONG_OPTIONS = 2;
 const MAX_CARD_BYTES = 7_000;
@@ -454,8 +456,11 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const record = value as Record<string, unknown>;
   const question = boundedString(record.question, MAX_QUESTION);
+  const explanation = boundedString(record.explanation, MAX_CARD_EXPLANATION);
   const reply = readReply(record);
   if (question === undefined || reply === undefined) return undefined;
+  const hasExplanation = Object.hasOwn(record, "explanation");
+  if (hasExplanation && explanation === undefined) return undefined;
   const hasBlanks = Object.hasOwn(record, "blanks");
   const hasNumber = Object.hasOwn(record, "number");
   const points = Array.isArray(record.keyPoints)
@@ -497,6 +502,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
         /[\\^_{=]/u.test(tex) && !/_{3,}/u.test(tex) ? `$${tex.trim()}$` : span,
       ),
       blanks,
+      ...(hasExplanation ? { explanation: explanation! } : {}),
       ...(keyPoints === undefined ? {} : { keyPoints }),
       ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
     };
@@ -525,6 +531,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
     const card = {
       ...reply,
       question,
+      ...(hasExplanation ? { explanation: explanation! } : {}),
       number: { answer: number.answer, tolerance: number.tolerance, ...(unit ? { unit } : {}) },
       ...(keyPoints === undefined ? {} : { keyPoints }),
       ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
@@ -534,6 +541,7 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
   const card = {
     ...reply,
     question,
+    ...(hasExplanation ? { explanation: explanation! } : {}),
     ...(keyPoints === undefined ? {} : { keyPoints }),
     ...(record.picturesChecked === true ? { picturesChecked: true as const } : {}),
   };
@@ -726,6 +734,14 @@ export function numberAnswerMessage(input: {
   return `${result}${thinking ? ` My thinking: ${thinking}` : ""}`;
 }
 
+export function questionCardUnknownMessage(card: QuestionCard) {
+  return card.number !== undefined && card.explanation !== undefined
+    ? "Number answer: I don't know."
+    : card.blanks !== undefined && card.explanation !== undefined
+      ? "Blanks answer: I don't know."
+      : "I don't know.";
+}
+
 /** The grade in a `quizAnswerMessage`, so analytics can count answers without their text. */
 export function quizAnswerGrade(text: string): "right" | "wrong" | "unknown" | undefined {
   if (text.startsWith("Quiz answer: I don't know.")) return "unknown";
@@ -735,7 +751,7 @@ export function quizAnswerGrade(text: string): "right" | "wrong" | "unknown" | u
 }
 
 export type ParsedCardAnswer =
-  | { readonly kind: "skipped"; readonly label: string }
+  | { readonly kind: "skipped"; readonly label: string; readonly explained?: true }
   | {
       readonly kind: "quiz";
       readonly answer: string | null;
@@ -755,6 +771,10 @@ export type ParsedCardAnswer =
     };
 
 export function parseCardAnswer(text: string): ParsedCardAnswer | undefined {
+  if (text.startsWith("Number answer: I don't know."))
+    return { kind: "skipped", label: "I don't know.", explained: true };
+  if (text.startsWith("Blanks answer: I don't know."))
+    return { kind: "skipped", label: "I don't know.", explained: true };
   if (text.trim() === "I don't know." || text === CARD_SKIPPED || text === CARD_REPLIED)
     return { kind: "skipped", label: text.trim() };
   if (text.startsWith("Quiz answer: I don't know.")) {
@@ -797,7 +817,12 @@ export type LessonAnswerRun = "why-pending" | "why-shown";
 
 /** A quiz card shows its own explanation; other answers wait for the tutor's first words. */
 export function lessonAnswerRun(answerText: string, tutorWordsInRun: boolean): LessonAnswerRun {
-  return tutorWordsInRun || parseCardAnswer(withoutCardAnswerTag(answerText))?.kind === "quiz"
+  const answer = parseCardAnswer(withoutCardAnswerTag(answerText));
+  return tutorWordsInRun ||
+    answer?.kind === "quiz" ||
+    answer?.kind === "number" ||
+    answer?.kind === "blanks" ||
+    answer?.explained === true
     ? "why-shown"
     : "why-pending";
 }
@@ -866,12 +891,15 @@ function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
   // Free text (opening checks too): a quick verdict once used terms before teaching defined them (APP-185).
   if (parsed === undefined)
     return `The card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card. Otherwise give your verdict (what holds and what is missing or wrong, judged against the answer you wrote before asking) in plain words, using no term you haven't taught: ${WHY_FIRST}`;
-  // A number or blanks card shows nothing after "I don't know".
-  if (parsed.kind === "skipped")
+  if (parsed.kind === "skipped" && parsed.explained !== true)
     return `The card shows them nothing more. Work its answer out first: ${sendFirst("that working in a few short plain steps")}`;
   // A quiz card shows its explanation too, so a why repeated it (APP-190).
   if (parsed.kind === "quiz")
     return `The card already shows the learner ${parsed.grade === "unknown" ? "the right answer, its explanation and the wrong idea behind each option; don't repeat or rework them or reuse its numbers (teach on with a new case)" : "this grade, its explanation and the wrong idea behind their pick; don't repeat them"}, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
+  if (parsed.kind === "number" || parsed.kind === "blanks")
+    return `The card already shows the learner this grade, the right answer and its explanation; don't repeat them, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
+  if (parsed.kind === "skipped" && parsed.explained === true)
+    return `The card already shows the learner the right answer and its explanation; don't repeat or rework them or reuse its numbers (teach on with a new case), now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
   return `The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST}`;
 }
 
