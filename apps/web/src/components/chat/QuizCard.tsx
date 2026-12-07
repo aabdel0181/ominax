@@ -41,7 +41,7 @@ function CardText(props: {
   readonly option?: boolean;
 }) {
   const text = withBareMathSymbols(props.option ? stripCardLinks(props.text) : props.text);
-  if (!text.includes("$") && (props.inline || props.option || !text.includes("\n"))) {
+  if (!text.includes("$") && (props.inline || !text.includes("\n"))) {
     return props.inline ? (
       <span className={props.className}>{text}</span>
     ) : (

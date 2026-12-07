@@ -268,8 +268,7 @@ function formatToolValue(
         error._tag === "OrchestratorMcpFailure" &&
         typeof error.message === "string"
       ) {
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- server-provided refusal message stays verbatim
-        return `Error: ${error.message}`;
+        return error.message;
       }
     }
     return trimmed ? prettyJsonText(text) : null;

@@ -300,7 +300,7 @@ describe("tool text output formatting", () => {
           _meta: { source: "claude" },
         }),
       ),
-    ).toBe("Error: This card is refused because …");
+    ).toBe("This card is refused because …");
   });
 
   it("shows a Claude MCP result's JSON text once when the envelope includes metadata", () => {
