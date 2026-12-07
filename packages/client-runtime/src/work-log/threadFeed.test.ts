@@ -790,6 +790,24 @@ function assistantMessage(updatedAt = "2026-06-20T00:00:03.000Z") {
   };
 }
 
+it("says a lesson card answer's why is pending until the tutor's first words in its run", () => {
+  const answer = { ...userMessage(), text: 'Number answer: "40 N", wrong.\n\n(card c-1)' };
+  const answerRow = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
+    deriveThreadFeedPresentation(
+      buildThreadFeed(items.map((item, position) => projected(item, position))),
+      { runId, status: "running", startedAt: "2026-06-20T00:00:01.000Z", completedAt: null },
+      new Set(),
+      new Set(),
+      "2026-06-20T00:00:01.000Z",
+      false,
+      undefined,
+      undefined,
+      true,
+    ).find((entry) => "lessonCardAnswer" in entry && entry.lessonCardAnswer !== undefined);
+  expect(answerRow([answer])).toMatchObject({ lessonCardAnswer: "why-pending" });
+  expect(answerRow([answer, assistantMessage()])).toMatchObject({ lessonCardAnswer: "why-shown" });
+});
+
 describe("buildThreadFeed", () => {
   it("removes a cancelled side-chat handoff from the feed", () => {
     const item: OrchestrationV2TurnItem = {

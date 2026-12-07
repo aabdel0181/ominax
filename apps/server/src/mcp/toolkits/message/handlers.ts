@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 
 import {
+  AFTER_WHY_SENT,
   cardAnswerGraded,
   stripLeadingCardGrade,
   withTermMeanings,
@@ -19,10 +20,9 @@ const handlers = {
           message: "Shown to the user. Don't repeat it.",
         };
       const shown = yield* readShownTutor;
+      const firstAfterAnswer = shown?.answeredCard === true && shown.visibleSinceAnswer === false;
       const sentMessage =
-        shown?.answeredCard === true &&
-        shown.visibleSinceAnswer === false &&
-        cardAnswerGraded(shown.answeredCardText ?? "")
+        firstAfterAnswer && cardAnswerGraded(shown.answeredCardText ?? "")
           ? stripLeadingCardGrade(input.message)
           : input.message;
       return {
@@ -33,7 +33,7 @@ const handlers = {
           answers: [],
           ...(shown === undefined ? {} : { earlier: `${shown.earlierText}\n${shown.text}` }),
         }),
-        message: "Shown to the user. Don't repeat it.",
+        message: firstAfterAnswer ? AFTER_WHY_SENT : "Shown to the user. Don't repeat it.",
       };
     }),
   ),

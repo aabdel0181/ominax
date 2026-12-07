@@ -23,6 +23,7 @@ import {
   blanksAnswerMessage,
   cardAnswerMessage,
   lessonAnswerProgressStage,
+  lessonAnswerRun,
   numberAnswerMessage,
   numberAnswerExpected,
   numberAnswerRight,
@@ -41,9 +42,16 @@ import {
 } from "./quizCard.ts";
 
 describe("lessonAnswerProgressStage", () => {
-  it("checks the answer for 10 s, then writes the next question", () => {
-    expect(lessonAnswerProgressStage(9)).toBe("checking");
-    expect(lessonAnswerProgressStage(10)).toBe("writing");
+  it("checks the answer for 10 s, then writes the next question once a why is out", () => {
+    expect(lessonAnswerProgressStage(9, "why-shown")).toBe("checking");
+    expect(lessonAnswerProgressStage(10, "why-shown")).toBe("writing");
+    expect(lessonAnswerProgressStage(60, "why-pending")).toBe("checking");
+  });
+  it("counts a quiz card's own explanation as the why", () => {
+    expect(lessonAnswerRun('Quiz answer: "A", wrong.\n\n(card c1)', false)).toBe("why-shown");
+    expect(lessonAnswerRun("Quiz answer: I don't know.\n\n(card c1)", false)).toBe("why-shown");
+    expect(lessonAnswerRun('Number answer: "3 N", wrong.\n\n(card c1)', false)).toBe("why-pending");
+    expect(lessonAnswerRun("I don't know.\n\n(card c1)", true)).toBe("why-shown");
   });
 });
 
@@ -490,23 +498,27 @@ The full recipe for a block sliding down a ramp:
   it.each([
     [
       'Number answer: "6 V", wrong. My thinking: bigger share',
-      `Number answer: "6 V", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent. Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. My thinking: bigger share`,
+      'Number answer: "6 V", wrong. The card already shows the learner this grade; don\'t restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. My thinking: bigger share',
     ],
     [
       'Quiz answer: "Turn right.", right. Confidence: 80%.',
-      `Quiz answer: "Turn right.", right. The card already shows the learner this grade, its explanation and the wrong idea behind their pick; don't repeat them. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent. Otherwise send no why. Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. Confidence: 80%.`,
+      "Quiz answer: \"Turn right.\", right. The card already shows the learner this grade, its explanation and the wrong idea behind their pick; don't repeat them, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. Otherwise send no why. Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. Confidence: 80%.",
     ],
     [
       'Blanks answer: 1. "Ohm", right; 2. "volt", wrong.',
-      `Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent. Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.`,
+      'Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don\'t restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.',
     ],
     [
       'Quiz answer: I don\'t know. Options as shown: 1. "A".',
-      'Quiz answer: I don\'t know. Options as shown: 1. "A".',
+      "Quiz answer: I don't know. Options as shown: 1. \"A\".\n\nThe card already shows the learner the right answer, its explanation and the wrong idea behind each option; don't repeat or rework them or reuse its numbers (teach on with a new case), now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. Otherwise send no why. Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.",
     ],
     [
       "Why is it right?",
-      "Why is it right?\n\nThe card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card.",
+      "Why is it right?\n\nThe card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card. Otherwise give your verdict (what holds and what is missing or wrong, judged against the answer you wrote before asking) in plain words, using no term you haven't taught: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.",
+    ],
+    [
+      "I don't know.",
+      "I don't know.\n\nThe card shows them nothing more. Work its answer out first: before any other tool call, send that working in a few short plain steps with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.",
     ],
   ])("notes a card-graded answer for the tutor: %s", (text, expected) => {
     expect(withCardGradeNote(cardAnswerMessage(text, "c-1"))).toBe(
@@ -1118,6 +1130,37 @@ The full recipe for a block sliding down a ramp:
     ["Right-hand rule: curl your fingers.", "Right-hand rule: curl your fingers."],
     ["Right and left hands give opposite torques.", "Right and left hands give opposite torques."],
     ["Right.", "Right."],
+    ["Exactly. The snow's $F_N$ cancels 470 N.", "The snow's $F_N$ cancels 470 N."],
+    [
+      "Exactly right, and that's the trap most people fall into. Friction comes from $F_N$.",
+      "Friction comes from $F_N$.",
+    ],
+    ["That's exactly right, including the trap. The block moves up.", "The block moves up."],
+    ["Every step in that chain was right. You split the weight.", "You split the weight."],
+    ["That's the right reasoning. The ratio is 1.58.", "The ratio is 1.58."],
+    ["Your reasoning holds at every step. Now add friction.", "Now add friction."],
+    ["That's the trap most people fall into.", "That's the trap most people fall into."],
+    [
+      "Every step after this uses the right formula.",
+      "Every step after this uses the right formula.",
+    ],
+    [
+      "You're right that your hand pushes the book.",
+      "You're right that your hand pushes the book.",
+    ],
+    [
+      "Right, and the reason is that the net force is zero. Next, add friction.",
+      "The reason is that the net force is zero. Next, add friction.",
+    ],
+    [
+      "Your answer is right, but the method isn't correct. You divided instead.",
+      "The method isn't correct. You divided instead.",
+    ],
+    [
+      "That's the trap, and here's why: it's from the vertical.",
+      "That's the trap, and here's why: it's from the vertical.",
+    ],
+    ["That's exactly the chain. Now add a ramp.", "Now add a ramp."],
   ])("strips only a leading grade clause", (input, expected) => {
     expect(stripLeadingCardGrade(input)).toBe(expected);
   });

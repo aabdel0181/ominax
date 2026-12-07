@@ -65,6 +65,7 @@ import {
   workEntryIconName,
 } from "./TimelineWorkEntryRow.logic";
 import { formatWorkingTimerNow, lessonAnswerProgressText } from "./TimelineWorkGroupRows.logic";
+import type { LessonAnswerRun } from "@t3tools/shared/quizCard";
 import { useMcpServerIcon } from "./McpServerIconsContext";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
@@ -365,7 +366,7 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   ) : compacting ? (
     <CompactingLabel createdAt={row.createdAt} />
   ) : lessonCardAnswerRun && row.createdAt ? (
-    <LessonAnswerProgressLabel createdAt={row.createdAt} />
+    <LessonAnswerProgressLabel createdAt={row.createdAt} run={lessonCardAnswerRun} />
   ) : row.createdAt ? (
     <T>
       Working for <WorkingTimer createdAt={row.createdAt} />
@@ -391,13 +392,19 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   );
 }
 
-function LessonAnswerProgressLabel({ createdAt }: { createdAt: string }) {
+function LessonAnswerProgressLabel({
+  createdAt,
+  run,
+}: {
+  createdAt: string;
+  run: LessonAnswerRun;
+}) {
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);
   const m = useMessages();
   return (
     <span
       ref={tickTextContent(
-        (nowMs) => lessonAnswerProgressText(createdAt, activeThreadEnvironmentId, nowMs, m),
+        (nowMs) => lessonAnswerProgressText(createdAt, activeThreadEnvironmentId, nowMs, run, m),
         true,
       )}
       className="tabular-nums"
