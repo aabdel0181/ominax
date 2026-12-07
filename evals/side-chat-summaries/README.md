@@ -1,6 +1,6 @@
 # Side-chat summaries
 
-This eval asks the real opening-summary prompt to summarize two authored lesson shapes and the outcome-note prompt to report a learner's question faithfully. It checks that the learner's state leads, the summary stays short and ends cleanly, and a Haiku judge can find the long case's specific confusion near the start or reject a note that invents a misconception.
+This eval asks the real opening-summary prompt to summarize authored lesson shapes and the outcome-note prompt to report a learner's question faithfully. It checks that the learner's state leads, the summary stays short and ends cleanly, and a Haiku judge can find the long case's specific confusion near the start or reject a note that invents a misconception.
 
 The cases cite `~/t3-learn-notes/context-management/lesson.md` near line 969, where the 63% cap finding was recorded. They contain no user data.
 

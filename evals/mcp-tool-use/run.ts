@@ -1521,6 +1521,8 @@ const DEFAULT_THREAD = {
 };
 const HTML_RENDERED =
   "Shown to the reader above your reply. Don't mention or describe the page; reply with only what it doesn't already say.";
+const HTML_RENDERED_PICTURE_ONLY =
+  "Shown to the reader above your reply. Don't mention or describe the page, but it doesn't answer them: they have read nothing from you since their message. Answer their question in words now.";
 
 const PULL_REQUEST_URL = /\/pull\/\d+\/?$/;
 
@@ -2784,7 +2786,14 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         return failed(`No check is named ${valueText(input.check)}. Checks: ${names}.`);
       }
     }
-    const value = t3Default(sample, name, input);
+    // Mirrors html_render's note to a side chat that drew before saying anything (APP-191).
+    const pictureOnly =
+      name === "html_render" &&
+      (testCase.setup.sideChat !== undefined || testCase.setup.sideChatOpening !== undefined) &&
+      sample.shownSinceLastUser === 0;
+    const value = pictureOnly
+      ? { ...(t3Default(sample, name, input) as object), message: HTML_RENDERED_PICTURE_ONLY }
+      : t3Default(sample, name, input);
     if (name === "request_secret") savedSecretFile(sample, input, value);
     recordForgeChange(sample, name, input, value);
     return toolResult(
