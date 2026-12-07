@@ -105,6 +105,37 @@ const shortMessages: LessonMessage[] = [
   turn("a5", "assistant", "We have covered the basic context-budget idea."),
 ];
 
+// Walk r19 cw2: the lesson read the grader in ~/cw/circuit-world, outside the project folder, and
+// its side chats searched the project folder instead.
+const sourceFolderMessages: LessonMessage[] = [
+  turn(
+    "u1",
+    "user",
+    "I'd like a lesson on: how CW2 grades a routed board\nHow deep: Working knowledge (enough to use it confidently)\nWhy: Toward an outcome",
+  ),
+  turn(
+    "a1",
+    "assistant",
+    "Each check reports a score from 0 to 1, whether it passed, and a class: dead, degraded or cosmetic. The class says how bad a failure is for the real board (cw/verify/bank/compose.py).",
+  ),
+  turn(
+    "u2",
+    "user",
+    "what's the latest on the circuit-world repo upstream? fetch it if you need to",
+  ),
+  turn(
+    "a2",
+    "assistant",
+    "I couldn't fetch, so this is the repo as of its last fetch.\n\nState of `~/cw/circuit-world`:\n- Your local `main` and `origin/main` are both at `59d5d5233`.\n- The last change to the grading code was PR #635: the length-match check now uses the pad layer KiCad uses when a via sits on a pad.",
+  ),
+  turn("u3", "user", 'Quiz answer: "Every power track is narrower than its current needs", right.'),
+  turn(
+    "a3",
+    "assistant",
+    "Thin tracks still conduct, so it's degraded (the current check, cw/verify/bank/current.py). A short or a breached insulation gap breaks the board or makes it unsafe, so those are dead however small they are. Next: the high-speed pairs check in cw/verify/bank/high_speed.py, where a CAN pair's two wires must run side by side along at least 95% of their length.",
+  ),
+];
+
 export const sideChatSummaryCases = [
   {
     id: "long-learner-confusion",
@@ -125,6 +156,16 @@ export const sideChatSummaryCases = [
     judgeChars: null,
     rubric:
       "The learner's understanding or state comes before lesson progress and topic, or the summary has no learner-state claim to order.",
+  },
+  {
+    id: "r19-names-source-folder",
+    kind: "opening_summary",
+    source:
+      "~/t3-learn-team/notes/golden-walk-2026-12-07-r19 (cw2; side chats searched the project folder, not the repository the lesson read)",
+    messages: sourceFolderMessages,
+    judgeChars: null,
+    rubric:
+      "Answer YES if the summary says the lesson's source code or files are in ~/cw/circuit-world (that path, written in any form). Answer NO otherwise.",
   },
 ] as const;
 

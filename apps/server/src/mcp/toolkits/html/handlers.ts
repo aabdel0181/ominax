@@ -13,7 +13,7 @@ import { lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
 import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
-import { loadCaller } from "../../threadAccess.ts";
+import { type Caller, loadCaller } from "../../threadAccess.ts";
 import { HtmlPreviewToolkit, HtmlRenderToolkit, type HtmlToolkit } from "./tools.ts";
 import { readShownTutor } from "../quiz/handlers.ts";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
@@ -116,6 +116,22 @@ const refuseOpenCardSpoiler = Effect.fn("HtmlToolkit.refuseOpenCardSpoiler")(fun
   });
 });
 
+const RENDERED = "Shown to the reader above your reply. Don't mention or describe the page";
+// Walk r19 math: a side chat drew a picture, then sent only "your card is still open".
+const renderedMessage = Effect.fn("HtmlToolkit.renderedMessage")(function* ({ caller }: Caller) {
+  // Claude's text before this call is committed as the call starts, racing this read.
+  const silent = (shown: { readonly visibleSinceLastUser: boolean } | undefined) =>
+    shown !== undefined && !shown.visibleSinceLastUser;
+  const pictureOnly =
+    caller !== undefined &&
+    isSideChatThread(caller) &&
+    silent(yield* readShownTutor) &&
+    silent(yield* Effect.andThen(Effect.sleep("1 second"), readShownTutor));
+  return pictureOnly
+    ? `${RENDERED}, but it doesn't answer them: they have read nothing from you since their message. Answer their question in words now.`
+    : `${RENDERED}; reply with only what it doesn't already say.`;
+});
+
 // Lesson drafts waited behind silent preview loops (walk r17), so the text comes first.
 const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(function* () {
   const { caller, threads } = yield* loadCaller();
@@ -180,7 +196,7 @@ const handlers = {
       };
     }),
   ),
-  html_render: McpToolAccess.actsAsCaller((input) =>
+  html_render: McpToolAccess.actsAsCaller((input, caller) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const { thread } = yield* McpInvocationContext.requireThreadScope(scope, "html_render");
@@ -195,8 +211,7 @@ const handlers = {
         .pipe(Effect.mapError(toFailure));
       return {
         htmlRender: { ...reference, ...(input.forCard ? { forCard: input.forCard } : {}) },
-        message:
-          "Shown to the reader above your reply. Don't mention or describe the page; reply with only what it doesn't already say.",
+        message: yield* renderedMessage(caller),
       };
     }),
   ),
