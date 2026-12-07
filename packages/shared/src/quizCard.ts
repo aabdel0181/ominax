@@ -374,6 +374,19 @@ export function withoutShownParagraphs(reply: string, shownText: string): string
   return kept.length === 0 ? reply : kept.join("\n\n");
 }
 
+/** The verdict without sentences whose coverage the learner already saw above the card. */
+export function withoutShownVerdictSentences(verdict: string, shownText: string): string {
+  const shown = new Set(coverageTokens(shownText));
+  const kept = verdict.split(/(?<=[.!?])\s+/u).filter((sentence) => {
+    const tokens = coverageTokens(sentence).filter(
+      (token) => !/^(?:right|wrong|correct|incorrect)$/u.test(token),
+    );
+    if (tokens.length === 0) return false;
+    return tokens.filter((token) => shown.has(token)).length < 0.75 * tokens.length;
+  });
+  return kept.join(" ");
+}
+
 /** Words of 4+ letters and tokens with a digit: what replyCoverage counts. */
 export const coverageTokens = (value: string) =>
   [...value.toLocaleLowerCase().matchAll(/[\p{L}\p{N}]+(?:['.][\p{L}\p{N}]+)*/gu)]

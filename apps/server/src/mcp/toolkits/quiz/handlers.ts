@@ -26,6 +26,7 @@ import {
   withTermMeanings,
   withBareMathSymbols,
   stripLeadingCardGrade,
+  withoutShownVerdictSentences,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
@@ -61,13 +62,18 @@ export const shownTutorText = (
     readonly creationSource?: string;
     readonly runId?: RunId | null;
   }>,
+  activeRunId?: RunId | null,
 ) => {
   const ordered = messages.toSorted(
     (a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt),
   );
-  const lastUser = ordered.findLastIndex(
-    (message) => message.role === "user" && message.creationSource !== "server",
-  );
+  const activeRunStart =
+    activeRunId === undefined || activeRunId === null
+      ? -1
+      : ordered.findIndex((message) => message.runId === activeRunId);
+  const lastUser = (
+    activeRunStart === -1 ? ordered : ordered.slice(0, activeRunStart + 1)
+  ).findLastIndex((message) => message.role === "user" && message.creationSource !== "server");
   const texts: string[] = [];
   let verdictPending =
     lastUser !== -1 && withoutCardAnswerTag(ordered[lastUser]!.text) !== ordered[lastUser]!.text;
@@ -75,6 +81,7 @@ export const shownTutorText = (
   const answeredCardId = lastUser === -1 ? undefined : cardAnswerId(ordered[lastUser]!.text);
   const answeredCardText =
     lastUser === -1 ? undefined : withoutCardAnswerTag(ordered[lastUser]!.text);
+  const answerRunId = lastUser === -1 ? undefined : ordered[lastUser]!.runId;
   const isShown = (message: (typeof ordered)[number]) =>
     message.role === "assistant" &&
     !/(?::|%3A)thinking(?::|%3A)/iu.test(message.id) &&
@@ -118,34 +125,42 @@ export const shownTutorText = (
     previousText,
     // A server message (nudge, /compact) starts its own run after the learner's.
     runIdsSinceAnswer: [
-      ...new Set(ordered.slice(Math.max(lastUser, 0)).flatMap((message) => message.runId ?? [])),
+      ...new Set(
+        activeRunStart === -1
+          ? ordered.slice(Math.max(lastUser, 0)).flatMap((message) => message.runId ?? [])
+          : [answerRunId, activeRunId].flatMap((id) => id ?? []),
+      ),
     ],
   };
 };
 
 // Opus teaches mostly through send_to_user, which clients show as the tutor's own text (APP-176).
-export const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
-  turnItemTypes: ["dynamic_tool"],
-  turnItemStatuses: ["completed"],
-}).pipe(
-  Effect.map(({ projection }) => ({
-    ...shownTutorText([
-      ...projection.messages,
-      ...projection.turnItems.flatMap((item) => {
-        const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
-        return text === undefined
-          ? []
-          : [
-              {
-                id: item.id,
-                role: "assistant",
-                text,
-                createdAt: item.startedAt ?? item.updatedAt,
-                runId: item.runId,
-              },
-            ];
-      }),
-    ]),
+export const readShownTutor = Effect.gen(function* () {
+  const { caller, projection } = yield* readThread(undefined, ["messages", "turnItems"], {
+    turnItemTypes: ["dynamic_tool"],
+    turnItemStatuses: ["completed"],
+  });
+  return {
+    ...shownTutorText(
+      [
+        ...projection.messages,
+        ...projection.turnItems.flatMap((item) => {
+          const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
+          return text === undefined
+            ? []
+            : [
+                {
+                  id: item.id,
+                  role: "assistant",
+                  text,
+                  createdAt: item.startedAt ?? item.updatedAt,
+                  runId: item.runId,
+                },
+              ];
+        }),
+      ],
+      caller?.activeRunId,
+    ),
     // Clients close a card left open before a free message once a newer card arrives.
     skippedCardId: (() => {
       const open = openLessonCardItemId(projection.messages);
@@ -163,9 +178,8 @@ export const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
         ? open
         : undefined;
     })(),
-  })),
-  Effect.orElseSucceed(() => undefined),
-);
+  };
+}).pipe(Effect.orElseSucceed(() => undefined));
 
 const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: {
   readonly reply: string;
@@ -274,11 +288,19 @@ const shownReply = (
       foldCardReply(
         reply,
         input.source,
-        shown?.visibleSinceAnswer
-          ? undefined
-          : shown?.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
-            ? stripLeadingCardGrade(input.verdict ?? "")
-            : input.verdict,
+        (() => {
+          if (!shown?.visibleSinceAnswer) {
+            return shown?.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
+              ? stripLeadingCardGrade(input.verdict ?? "")
+              : input.verdict;
+          }
+          const verdict =
+            shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
+              ? stripLeadingCardGrade(input.verdict ?? "")
+              : (input.verdict ?? "");
+          const remaining = withoutShownVerdictSentences(verdict, shown.text);
+          return remaining.trim() === "" ? undefined : remaining;
+        })(),
       ),
     );
   const reply = withoutShownParagraphs(input.reply, shown?.text ?? "");
@@ -365,10 +387,10 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     if (item.type !== "dynamic_tool") return [];
     const tool = resolveT3McpToolId(item.toolName);
     if (tool !== "html_render" && tool !== "animation_render") return [];
+    if (item.status === "failed") return [];
     const reference = htmlRenderFromToolItem(item);
     // A picture still being drawn shows moments later; a failed one never does.
     const inputHtml =
-      item.status !== "failed" &&
       typeof (item.input as { readonly html?: unknown } | null)?.html === "string"
         ? (item.input as { readonly html: string }).html
         : undefined;
