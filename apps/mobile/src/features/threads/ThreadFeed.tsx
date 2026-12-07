@@ -2154,29 +2154,50 @@ function AnsweredQuestionCard(props: {
       ) : (
         <Text className="font-t3-medium text-base">{props.card.question}</Text>
       )}
-      {answer?.kind === "skipped"
-        ? renderCardText(answer.label, "mt-2 text-sm text-foreground-muted")
-        : answer?.kind === "number"
-          ? renderCardText(
-              `Your answer: ${answer.answer}. ${answer.grade === "right" ? "Right." : "Wrong."} Expected ${props.card.number ? numberAnswerExpected(props.card.number) : ""}`,
-              `mt-2 text-sm ${answer.grade === "right" ? "text-success" : "text-danger"}`,
-              answer.grade === "right" ? successColor : dangerColor,
-            )
-          : answer?.kind === "blanks"
-            ? answer.answers.map((entry, index) => (
+      {answer?.kind === "skipped" ? (
+        <>
+          {renderCardText(answer.label, "mt-2 text-sm text-foreground-muted")}
+          {props.card.explanation && props.card.number
+            ? renderCardText(`Expected ${numberAnswerExpected(props.card.number)}`, "mt-2 text-sm")
+            : null}
+          {props.card.explanation
+            ? props.card.blanks?.map((blank, index) => (
                 // oxlint-disable-next-line react/no-array-index-key -- blanks are ordered answers
                 <View key={index}>
                   {renderCardText(
-                    `Blank ${index + 1}: ${entry.answer}. ${entry.grade === "right" ? "Right." : "Wrong."}`,
-                    entry.grade === "right" ? "text-success" : "text-danger",
-                    entry.grade === "right" ? successColor : dangerColor,
+                    `Blank ${index + 1}: ${blank.answers.join(" / ")}`,
+                    "mt-2 text-sm",
                   )}
                 </View>
               ))
-            : renderCardText(
-                props.answered ? "Answered." : "Answer in the chat",
-                "mt-2 text-sm text-foreground-muted",
-              )}
+            : null}
+        </>
+      ) : answer?.kind === "number" ? (
+        renderCardText(
+          `Your answer: ${answer.answer}. ${answer.grade === "right" ? "Right." : "Wrong."} Expected ${props.card.number ? numberAnswerExpected(props.card.number) : ""}`,
+          `mt-2 text-sm ${answer.grade === "right" ? "text-success" : "text-danger"}`,
+          answer.grade === "right" ? successColor : dangerColor,
+        )
+      ) : answer?.kind === "blanks" ? (
+        answer.answers.map((entry, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- blanks are ordered answers
+          <View key={index}>
+            {renderCardText(
+              `Blank ${index + 1}: ${entry.answer}. ${entry.grade === "right" ? "Right." : "Wrong."}`,
+              entry.grade === "right" ? "text-success" : "text-danger",
+              entry.grade === "right" ? successColor : dangerColor,
+            )}
+          </View>
+        ))
+      ) : (
+        renderCardText(
+          props.answered ? "Answered." : "Answer in the chat",
+          "mt-2 text-sm text-foreground-muted",
+        )
+      )}
+      {answer !== undefined && props.card.explanation
+        ? renderCardText(props.card.explanation, "mt-2 text-sm")
+        : null}
     </View>
   );
 }

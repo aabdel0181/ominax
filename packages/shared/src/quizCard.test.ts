@@ -27,6 +27,7 @@ import {
   numberAnswerMessage,
   numberAnswerExpected,
   numberAnswerRight,
+  questionCardUnknownMessage,
   quizAnswerGrade,
   quizAnswerMessage,
   quizCardProblem,
@@ -50,8 +51,83 @@ describe("lessonAnswerProgressStage", () => {
   it("counts a quiz card's own explanation as the why", () => {
     expect(lessonAnswerRun('Quiz answer: "A", wrong.\n\n(card c1)', false)).toBe("why-shown");
     expect(lessonAnswerRun("Quiz answer: I don't know.\n\n(card c1)", false)).toBe("why-shown");
-    expect(lessonAnswerRun('Number answer: "3 N", wrong.\n\n(card c1)', false)).toBe("why-pending");
+    expect(lessonAnswerRun('Number answer: "3 N", wrong.\n\n(card c1)', false)).toBe("why-shown");
+    expect(lessonAnswerRun("Number answer: I don't know.\n\n(card c1)", false)).toBe("why-shown");
+    expect(lessonAnswerRun("I don't know.\n\n(card c1)", false)).toBe("why-pending");
     expect(lessonAnswerRun("I don't know.\n\n(card c1)", true)).toBe("why-shown");
+  });
+});
+
+describe("question card explanations", () => {
+  it("readQuestionCard keeps a number or blanks card's explanation", () => {
+    expect(
+      readQuestionCard({
+        question: "How much?",
+        reply: "Work it out.",
+        number: { answer: 2, tolerance: 0 },
+        explanation: "Because two steps give 2.",
+      }),
+    ).toMatchObject({ explanation: "Because two steps give 2." });
+    expect(
+      readQuestionCard({
+        question: "Fill ___",
+        reply: "Recall it.",
+        blanks: [{ answers: ["x"] }],
+        explanation: "The symbol names the value.",
+      }),
+    ).toMatchObject({ explanation: "The symbol names the value." });
+    expect(
+      readQuestionCard({
+        question: "How much?",
+        reply: "Work it out.",
+        number: { answer: 2, tolerance: 0 },
+        explanation: " ",
+      }),
+    ).toBeUndefined();
+    expect(
+      readQuestionCard({
+        question: "How much?",
+        reply: "Work it out.",
+        number: { answer: 2, tolerance: 0 },
+        explanation: "x".repeat(601),
+      }),
+    ).toBeUndefined();
+    expect(
+      readQuestionCard({
+        question: "How much?",
+        reply: "Work it out.",
+        number: { answer: 2, tolerance: 0 },
+      }),
+    ).toMatchObject({ number: { answer: 2 } });
+  });
+
+  it("parseCardAnswer reads an explained card's I don't know as an explained skip", () => {
+    expect(parseCardAnswer("Number answer: I don't know.")).toEqual({
+      kind: "skipped",
+      label: "I don't know.",
+      explained: true,
+    });
+    expect(parseCardAnswer("Blanks answer: I don't know.")).toEqual({
+      kind: "skipped",
+      label: "I don't know.",
+      explained: true,
+    });
+    expect(
+      questionCardUnknownMessage({
+        question: "?",
+        number: { answer: 1, tolerance: 0 },
+        explanation: "Because.",
+      }),
+    ).toBe("Number answer: I don't know.");
+  });
+
+  it("withCardGradeNote tells the tutor an explained card's skip shows the answer", () => {
+    expect(withCardGradeNote(cardAnswerMessage("Number answer: I don't know.", "c-1"))).toContain(
+      "right answer and its explanation; don't repeat or rework them",
+    );
+    expect(withCardGradeNote(cardAnswerMessage("I don't know.", "c-1"))).toContain(
+      "Work its answer out first",
+    );
   });
 });
 
@@ -537,7 +613,7 @@ The full recipe for a block sliding down a ramp:
   it.each([
     [
       'Number answer: "6 V", wrong. My thinking: bigger share',
-      'Number answer: "6 V", wrong. The card already shows the learner this grade; don\'t restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. My thinking: bigger share',
+      "Number answer: \"6 V\", wrong. The card already shows the learner this grade, the right answer and its explanation; don't repeat them, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. Otherwise send no why. Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. My thinking: bigger share",
     ],
     [
       'Quiz answer: "Turn right.", right. Confidence: 80%.',
@@ -545,7 +621,7 @@ The full recipe for a block sliding down a ramp:
     ],
     [
       'Blanks answer: 1. "Ohm", right; 2. "volt", wrong.',
-      'Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don\'t restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.',
+      "Blanks answer: 1. \"Ohm\", right; 2. \"volt\", wrong. The card already shows the learner this grade, the right answer and its explanation; don't repeat them, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. Otherwise send no why. Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.",
     ],
     [
       'Quiz answer: I don\'t know. Options as shown: 1. "A".',

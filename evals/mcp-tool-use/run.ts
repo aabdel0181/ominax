@@ -2735,12 +2735,19 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             : quizCardProblem(quiz)
           : question === undefined
             ? "Invalid question card."
-            : question.number === undefined &&
-                question.blanks === undefined &&
-                question.keyPoints === undefined &&
-                input.purpose !== "opening-check"
-              ? "Add keyPoints: 1–3 plain sentences that a right free-text answer must make."
-              : undefined;
+            : (question.number !== undefined || question.blanks !== undefined) &&
+                question.explanation === undefined
+              ? "Add explanation: why the answer holds, in a few short plain steps; the card shows it the moment the learner answers."
+              : question.number === undefined &&
+                  question.blanks === undefined &&
+                  question.explanation !== undefined
+                ? "explanation goes only with number or blanks; leave it out for a free-text card."
+                : question.number === undefined &&
+                    question.blanks === undefined &&
+                    question.keyPoints === undefined &&
+                    input.purpose !== "opening-check"
+                  ? "Add keyPoints: 1–3 plain sentences that a right free-text answer must make."
+                  : undefined;
       if (problem !== undefined) return failed(problem);
       const answeredPriorCard = (testCase.setup.priorTurns ?? [])
         .flatMap((turn) => turn.toolCalls ?? [])
@@ -2753,7 +2760,9 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         shownBefore: sample.shownSinceLastUser,
         shownText: sample.shownTextSinceLastUser,
         answeredCard: withoutCardAnswerTag(testCase.prompt) !== testCase.prompt,
-        ...(answeredPriorCard?.tool === "quiz_card" && isRecord(answeredPriorCard.input)
+        ...((answeredPriorCard?.tool === "quiz_card" ||
+          answeredPriorCard?.tool === "question_card") &&
+        isRecord(answeredPriorCard.input)
           ? {
               answeredFeedback: [
                 valueText(answeredPriorCard.input.explanation),

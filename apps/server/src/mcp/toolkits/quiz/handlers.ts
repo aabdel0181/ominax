@@ -46,7 +46,7 @@ const QUIZ_CARD_SHOWN = `Shown to the learner as a card. Don't repeat the questi
 - Two right in a row with high confidence means the items are too easy: go up.`;
 
 const QUESTION_CARD_SHOWN =
-  "Shown to the learner as a card. Don't repeat the question. Draw nothing now. Before asking, write the full answer privately; for a free-text card, its hidden keyPoints are the points that answer must make and are never shown to the learner. Graded cards already show right or wrong (and a quiz shows its explanation and the wrong idea behind the learner's pick), so start with why and don't restate the grade or that wrong idea; for free-text cards, give the verdict (right or wrong, and why) first, as text or in the next card's `verdict`. If this turn's teaching owes a picture, give the verdict as text, then draw it (tag it with that answered card's id using forCard) before any new teaching, as that turn's only picture; then end your turn. Their answer arrives as their next message. Grade open text strictly against the answer you wrote before asking: say plainly what holds and what is missing or wrong, never soften a wrong idea.";
+  "Shown to the learner as a card. Don't repeat the question. Draw nothing now. Before asking, write the full answer privately; for a free-text card, its hidden keyPoints are the points that answer must make and are never shown to the learner. Graded number or blanks cards show right or wrong, the right answer and their explanation, so start with what their thinking adds and don't restate them; a picture is owed only if the explanation doesn't give it. For free-text cards, give the verdict (right or wrong, and why) first, as text or in the next card's `verdict`. If this turn's teaching owes a picture, give the verdict as text, then draw it (tag it with that answered card's id using forCard) before any new teaching, as that turn's only picture; then end your turn. Their answer arrives as their next message. Grade open text strictly against the answer you wrote before asking: say plainly what holds and what is missing or wrong, never soften a wrong idea.";
 
 // "Checking one thing in the code: …" says what the tutor is doing, not what the learner got right (APP-130).
 const STATUS_LINE =
@@ -227,11 +227,21 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
         });
         const item = result.item?.type === "dynamic_tool" ? result.item : undefined;
         const card = item === undefined ? undefined : lessonCardFromToolItem(item);
-        if (card !== undefined && "explanation" in card)
-          feedback = [card.explanation, ...card.wrongOptions.map((wrong) => wrong.wrongIdea)].join(
-            "\n",
-          );
-        if (skipped && card !== undefined && "number" in card && card.number !== undefined)
+        if (card !== undefined) {
+          feedback = [
+            "explanation" in card ? card.explanation : undefined,
+            ...("wrongOptions" in card ? card.wrongOptions.map((wrong) => wrong.wrongIdea) : []),
+          ]
+            .filter(Boolean)
+            .join("\n");
+        }
+        if (
+          skipped &&
+          card !== undefined &&
+          "number" in card &&
+          card.number !== undefined &&
+          !card.explanation
+        )
           unknownNumber = { answer: card.number.answer, tolerance: card.number.tolerance };
         const purpose = (item?.input as { readonly purpose?: unknown } | null)?.purpose;
         afterOpeningCheck = purpose === "opening-check";
@@ -558,6 +568,27 @@ const handlers = {
           code: "invalid_request",
           message:
             "Invalid question card: provide a non-empty question of at most 2000 characters; for blanks, provide one entry per ___ in the question and list every accepted answer; for number, provide answer and tolerance ≥ 0; do not provide both; keep reply under 2000 characters, source under 500, and the whole card under about 7 KB.",
+        });
+      }
+      if (
+        (card.number !== undefined || card.blanks !== undefined) &&
+        card.explanation === undefined
+      ) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "Add explanation: why the answer holds, in a few short plain steps; the card shows it the moment the learner answers.",
+        });
+      }
+      if (
+        card.number === undefined &&
+        card.blanks === undefined &&
+        card.explanation !== undefined
+      ) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "explanation goes only with number or blanks; leave it out for a free-text card.",
         });
       }
       const { caller } = yield* loadCaller();

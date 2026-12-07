@@ -6,6 +6,7 @@ import {
   numberAnswerMessage,
   numberAnswerExpected,
   numberAnswerRight,
+  questionCardUnknownMessage,
   parseNumberAnswer,
   parseCardAnswer,
   quizAnswerMessage,
@@ -338,7 +339,7 @@ function OpenQuestionCard(props: {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => void send("I don't know.", true)}
+                  onClick={() => void send(questionCardUnknownMessage(props.card), true)}
                   disabled={sending}
                 >
                   I don't know
@@ -356,9 +357,21 @@ function OpenQuestionCard(props: {
       {revealed ? (
         <div className="mt-4 space-y-2 text-sm">
           {skipped || savedAnswer?.kind === "skipped" ? (
-            <CardText
-              text={savedAnswer?.kind === "skipped" ? savedAnswer.label : "I don't know."}
-            />
+            <>
+              <CardText
+                text={savedAnswer?.kind === "skipped" ? savedAnswer.label : "I don't know."}
+              />
+              {props.card.explanation && props.card.number ? (
+                <p>Expected {numberAnswerExpected(props.card.number)}</p>
+              ) : null}
+              {props.card.explanation &&
+                props.card.blanks?.map((blank, index) => (
+                  // oxlint-disable-next-line react/no-array-index-key -- blanks are ordered answers
+                  <p key={index}>
+                    Blank {index + 1}: {blank.answers.join(" / ")}
+                  </p>
+                ))}
+            </>
           ) : props.card.blanks ? (
             props.answered && !submitted && savedBlanks === undefined ? (
               <>
@@ -405,6 +418,7 @@ function OpenQuestionCard(props: {
           ) : (
             <p>Answered.</p>
           )}
+          {props.card.explanation ? <CardText text={props.card.explanation} /> : null}
         </div>
       ) : null}
     </div>

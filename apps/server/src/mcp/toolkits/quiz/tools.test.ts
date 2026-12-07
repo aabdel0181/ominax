@@ -16,6 +16,7 @@ describe("QuestionCardInput", () => {
       source: "",
       question: "v = ___ + ___ t",
       blanks: [{ answers: ["v0", "v₀", "u", "v_0"] }, { answers: ["a"] }],
+      explanation: "The blanks are the initial value and acceleration.",
     };
     expect(decode(blanks)).toEqual(blanks);
     expect(
@@ -26,6 +27,7 @@ describe("QuestionCardInput", () => {
         purpose: "opening-check",
         question: "How fast?",
         number: { answer: 10, tolerance: 0.1 },
+        explanation: "The taught rule gives this speed.",
       }),
     ).toEqual({
       reply: "Check.",
@@ -34,6 +36,7 @@ describe("QuestionCardInput", () => {
       purpose: "opening-check",
       question: "How fast?",
       number: { answer: 10, tolerance: 0.1 },
+      explanation: "The taught rule gives this speed.",
     });
     expect(() =>
       decode({
@@ -42,6 +45,7 @@ describe("QuestionCardInput", () => {
         source: "",
         question: "x ___",
         blanks: [{ answers: [] }],
+        explanation: "Because the taught rule determines this answer in short steps.",
       }),
     ).toThrow();
     expect(() =>
@@ -51,6 +55,7 @@ describe("QuestionCardInput", () => {
         source: "",
         question: "x ___",
         blanks: [{ answers: ["a", "b", "c", "d", "e"] }],
+        explanation: "Because the taught rule determines this answer in short steps.",
       }),
     ).toThrow();
   });

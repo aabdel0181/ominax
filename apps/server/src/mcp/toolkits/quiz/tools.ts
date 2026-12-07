@@ -97,8 +97,15 @@ export const QuestionCardInput = Schema.Struct({
   reply,
   source,
   purpose: Schema.optional(purpose),
+  explanation: Schema.optional(
+    Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(600)).annotate({
+      description:
+        'Required with number or blanks; leave it out otherwise. Shown in the card the moment the learner answers (right, wrong or "I don\'t know"), with the right answer: why it holds, worked in a few short plain steps using only what was taught. It is your why for that answer: afterwards add only what their thinking needs.',
+    }),
+  ),
   question: Schema.String.pipe(Schema.check(Schema.isMaxLength(2000))).annotate({
-    description: "Write any maths as LaTeX in $…$, as in your messages.",
+    description:
+      "Write any maths as LaTeX in $…$, as in your messages; for number or blanks cards, also provide the explanation shown on answer.",
   }),
   blanks: Schema.optional(
     Schema.Array(

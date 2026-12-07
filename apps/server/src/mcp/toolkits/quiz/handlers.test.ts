@@ -236,6 +236,7 @@ describe("quiz card reply visibility", () => {
           source: "",
           question: "What is the force?",
           number: { answer: 20, tolerance: 0 },
+          explanation: "Because the taught rule determines this answer in short steps.",
         })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
       yield* TestClock.adjust("1 second");
@@ -381,6 +382,33 @@ it.effect("folds source into both returned card replies", () =>
     expect(questionResult.at(-1)?.result).toMatchObject({
       questionCard: { reply: `Right.\n\n${"x".repeat(250)}` },
     });
+    const missingExplanation = yield* toolkit
+      .handle("question_card", {
+        terms: [],
+        reply: "x".repeat(250),
+        source: "",
+        question: "How much?",
+        number: { answer: 2, tolerance: 0 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(missingExplanation.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("Add explanation"),
+    });
+    const freeTextExplanation = yield* toolkit
+      .handle("question_card", {
+        terms: [],
+        reply: "x".repeat(250),
+        source: "",
+        purpose: "opening-check",
+        question: "Why?",
+        explanation: "Because.",
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(freeTextExplanation.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("explanation goes only"),
+    });
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -464,6 +492,7 @@ it.effect("strips a folded verdict only after a graded card answer", () => {
         source: "",
         question: "Mass?",
         number: { answer: 3, tolerance: 0 },
+        explanation: "Because the taught rule determines this answer in short steps.",
         verdict: "Right. Because the balance is stable.",
       },
     ).pipe(Effect.forkChild({ startImmediately: true }));
@@ -490,6 +519,7 @@ it.effect("strips a folded verdict only after a graded card answer", () => {
         source: "",
         question: "Mass?",
         number: { answer: 3, tolerance: 0 },
+        explanation: "Because the taught rule determines this answer in short steps.",
         verdict: "Right. But your last claim was wrong: the balance does not force motion.",
       },
     ).pipe(Effect.forkChild({ startImmediately: true }));
@@ -601,6 +631,7 @@ it.effect("refuses thin teaching after a verdict and picture without repeating i
         source: "",
         question: "What is the mass?",
         number: { answer: 2.5, tolerance: 0.05, unit: "kg" },
+        explanation: "Because the taught rule determines this answer in short steps.",
       })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
     yield* TestClock.adjust("1 second");
@@ -626,6 +657,7 @@ it.effect("refuses thin teaching after a verdict and picture without repeating i
         source: "",
         question: "Distance?",
         number: { answer: 12, tolerance: 0, unit: "m" },
+        explanation: "Because the taught rule determines this answer in short steps.",
       })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
     yield* TestClock.adjust("1 second");
@@ -702,6 +734,7 @@ it.effect("counts send_to_user text as the tutor's visible text", () => {
         ...card,
         question: "What probability does cat get?",
         number: { answer: 0.705, tolerance: 0.001 },
+        explanation: "Because the taught rule determines this answer in short steps.",
       })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
     yield* TestClock.adjust("1 second");
@@ -928,6 +961,9 @@ it.effect(
             reply: "x".repeat(250),
             source: "",
             question: "Give run A's and run B's verdict and reward.",
+            ...(("number" in extra || "blanks" in extra) && !("explanation" in extra)
+              ? { explanation: "Because the taught rule determines this answer in short steps." }
+              : {}),
             ...extra,
           })
           .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
@@ -944,6 +980,7 @@ it.effect(
       const blank = yield* ask({
         question: "A failed dead check puts the run in the ___ band.",
         blanks: [{ answers: ["bottom"] }],
+        explanation: "Because the taught rule determines this answer in short steps.",
         reply: `The bottom band holds dead failures. ${"x".repeat(250)}`,
       });
       yield* TestClock.adjust("1 second");
@@ -1138,6 +1175,7 @@ const pictureSpoilerTest = (tagged = false) => {
     source: "",
     question: "What is the force along the slope?",
     number: { answer: 20, tolerance: 0, unit: "N" },
+    explanation: "Because the taught rule determines this answer in short steps.",
   };
   return Effect.gen(function* () {
     const toolkit = yield* QuizToolkit;
@@ -1150,6 +1188,7 @@ const pictureSpoilerTest = (tagged = false) => {
           source: card.source,
           question: "Which way does friction point? ___",
           blanks: [{ answers: ["Down the slope"] }],
+          explanation: "Because the taught rule determines this answer in short steps.",
         })
         .pipe(Stream.unwrap, Stream.runCollect);
       expect(spoiled.at(-1)?.result).toMatchObject({
@@ -1200,6 +1239,7 @@ const pictureSpoilerTest = (tagged = false) => {
         ...card,
         question: "How many 2 tokens are in the batch?",
         number: { answer: 4, tolerance: 0 },
+        explanation: "Because the taught rule determines this answer in short steps.",
       })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(axisLabels.at(-1)?.result).toMatchObject({ questionCard: { picturesChecked: true } });
@@ -1230,6 +1270,7 @@ const pictureSpoilerTest = (tagged = false) => {
         ...card,
         question: "How many forces act on the block?",
         number: { answer: 2, tolerance: 0 },
+        explanation: "Because the taught rule determines this answer in short steps.",
       })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(shortAnswer.at(-1)?.result).toHaveProperty("questionCard");
@@ -1486,6 +1527,7 @@ it.effect("a just-answered quiz card's explanation counts as shown text", () => 
           verdict: "Right.",
           question: "Which direction does friction point? ___",
           blanks: [{ answers: ["Down the slope"] }],
+          explanation: "Friction acts against the sliding, which is up the slope.",
         })
         .pipe(Stream.unwrap, Stream.runCollect);
     }).pipe(Effect.forkChild);
@@ -1553,6 +1595,104 @@ it.effect("a just-answered quiz card's explanation counts as shown text", () => 
                       { option: "Up", wrongIdea },
                       { option: "Into the ramp", wrongIdea: "Confuses the two axes." },
                     ],
+                  },
+                },
+              } as never,
+            }),
+        }),
+      ),
+    ),
+  );
+});
+
+it.effect("an answered number card's explanation stands in for the why", () => {
+  const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("number-feedback-test"));
+  const projection = McpToolAccessTestkit.idleThreadProjection(shell);
+  let answerText = 'Number answer: "2 N", right.';
+  let explanation: string | undefined = "Friction points down the slope, so 5 - 3 = 2 N.";
+  const ask = (question: string, extra: object) =>
+    Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      return yield* toolkit
+        .handle("question_card", {
+          terms: [],
+          reply: `A new block now sits on a steeper ramp. ${"x".repeat(250)}`,
+          source: "",
+          question,
+          explanation: "Because the taught rule gives it in short steps.",
+          ...extra,
+        })
+        .pipe(Stream.unwrap, Stream.runCollect);
+    }).pipe(Effect.forkChild);
+  const result = <E>(fiber: Fiber.Fiber<ReadonlyArray<{ readonly result: unknown }>, E>) =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust("1 second");
+      return (yield* Fiber.join(fiber)).at(-1)?.result;
+    });
+  return Effect.gen(function* () {
+    // No verdict needed: the card already shows the why.
+    expect(
+      yield* result(yield* ask("How many newtons now?", { number: { answer: 7, tolerance: 0 } })),
+    ).toHaveProperty("questionCard");
+    expect(
+      yield* result(
+        yield* ask("Which way does friction point? ___", {
+          blanks: [{ answers: ["down the slope"] }],
+        }),
+      ),
+    ).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("answer is stated"),
+    });
+    // "I don't know" on an explained card needs no worked answer before a new card.
+    answerText = "Number answer: I don't know.";
+    expect(
+      yield* result(yield* ask("How many newtons now?", { number: { answer: 7, tolerance: 0 } })),
+    ).toHaveProperty("questionCard");
+    // A card from before explanations still needs a visible why.
+    answerText = "I don't know.";
+    explanation = undefined;
+    expect(
+      yield* result(yield* ask("How many newtons now?", { number: { answer: 7, tolerance: 0 } })),
+    ).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("answered a card"),
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-handler-environment"),
+          requestNamespace: "quiz-handler-provider-session",
+          thread: {
+            threadId: shell.id,
+            providerSessionId: "quiz-handler-provider-session",
+            providerInstanceId: ProviderInstanceId.make("codex"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed(shell),
+          getProjectThreadRecords: () =>
+            Effect.succeed({
+              ...projection,
+              messages: [at(26, "user", `${answerText}\n\n(card card-2)`)],
+            } as unknown as OrchestrationV2ThreadProjection),
+          getTurnItem: () =>
+            Effect.succeed({
+              item: {
+                type: "dynamic_tool",
+                toolName: "question_card",
+                status: "completed",
+                input: {},
+                output: {
+                  questionCard: {
+                    question: "How many newtons?",
+                    number: { answer: 2, tolerance: 0, unit: "N" },
+                    ...(explanation === undefined ? {} : { explanation }),
                   },
                 },
               } as never,
