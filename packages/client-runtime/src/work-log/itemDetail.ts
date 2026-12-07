@@ -259,7 +259,21 @@ function formatToolValue(
     }
   }
   const text = textFromBlocks(value, 0, previewedImageBlocks);
-  if (text !== null) return text.trim() ? prettyJsonText(text) : null;
+  if (text !== null) {
+    const trimmed = text.trim();
+    if (trimmed.startsWith("Error: ")) {
+      const error = parseJson(trimmed.slice("Error: ".length));
+      if (
+        isRecord(error) &&
+        error._tag === "OrchestratorMcpFailure" &&
+        typeof error.message === "string"
+      ) {
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- server-provided refusal message stays verbatim
+        return `Error: ${error.message}`;
+      }
+    }
+    return trimmed ? prettyJsonText(text) : null;
+  }
   return formatJsonValue(value);
 }
 

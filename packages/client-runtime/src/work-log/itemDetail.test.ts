@@ -291,6 +291,18 @@ describe("tool image output parsing", () => {
 });
 
 describe("tool text output formatting", () => {
+  it("shows an MCP refusal message instead of its failure envelope", () => {
+    expect(
+      turnItemOutputText(
+        toolItem({
+          content:
+            'Error: {"_tag":"OrchestratorMcpFailure","code":"invalid_request","message":"This card is refused because …"}',
+          _meta: { source: "claude" },
+        }),
+      ),
+    ).toBe("Error: This card is refused because …");
+  });
+
   it("shows a Claude MCP result's JSON text once when the envelope includes metadata", () => {
     const payload = { projects: [{ id: "project-1", title: "Example" }], nextCursor: 20 };
     const output = {
