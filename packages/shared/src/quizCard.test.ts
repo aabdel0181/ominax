@@ -12,6 +12,7 @@ import {
   statesAnswer,
   hasUnrenderedPictureMath,
   withoutShownParagraphs,
+  withoutShownVerdictSentences,
   cardReplyProblem,
   explainBackClaimsProblem,
   explainBackRetestProblem,
@@ -115,6 +116,24 @@ describe("quiz cards", () => {
         withTermMeanings({ reply: sent, terms: [], around: "", answers: [] }),
       ),
     ).toBe("Now try this one.");
+  });
+
+  it("drops verdict sentences already covered by the sent why", () => {
+    const why =
+      "You worked out the formula at both times, which is the reliable method: −5 m puts the cart on the −x side, and moving to −5.61 m is a decrease, so it's heading toward −x.";
+    const verdict =
+      "The cart was right. But the last claim in your summary was wrong: a position vector pointing −î doesn't force motion toward −x. The lift was at −6 m and rising.";
+    expect(withoutShownVerdictSentences(verdict, why)).toBe(
+      "But the last claim in your summary was wrong: a position vector pointing −î doesn't force motion toward −x. The lift was at −6 m and rising.",
+    );
+    expect(withoutShownVerdictSentences(why, why)).toBe("");
+    // The correction's only new word is "not", which coverage tokens drop.
+    expect(
+      withoutShownVerdictSentences(
+        "But the force is not shared over more mass.",
+        "Doubling the mass halves the acceleration, because force is shared over more mass.",
+      ),
+    ).toBe("But the force is not shared over more mass.");
   });
 
   it("finds the card the lesson still shows open and spots a picture that states its answer", () => {
@@ -471,15 +490,15 @@ The full recipe for a block sliding down a ramp:
   it.each([
     [
       'Number answer: "6 V", wrong. My thinking: bigger share',
-      `Number answer: "6 V", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card. My thinking: bigger share`,
+      `Number answer: "6 V", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent. Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. My thinking: bigger share`,
     ],
     [
       'Quiz answer: "Turn right.", right. Confidence: 80%.',
-      `Quiz answer: "Turn right.", right. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card. Confidence: 80%.`,
+      `Quiz answer: "Turn right.", right. The card already shows the learner this grade, its explanation and the wrong idea behind their pick; don't repeat them. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent. Otherwise send no why. Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. Confidence: 80%.`,
     ],
     [
       'Blanks answer: 1. "Ohm", right; 2. "volt", wrong.',
-      `Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card.`,
+      `Blanks answer: 1. "Ohm", right; 2. "volt", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent. Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.`,
     ],
     [
       'Quiz answer: I don\'t know. Options as shown: 1. "A".',
@@ -554,6 +573,45 @@ The full recipe for a block sliding down a ramp:
       }),
     ).toMatch(/already gave your verdict on their answer, don't repeat it/u);
     expect(cardReplyProblem({ reply: "Short.", shownBefore: 0 })).toBeDefined();
+    // A graded quiz shows its own explanation, so no why is forced (walk r19 math run 7).
+    expect(
+      cardReplyProblem({
+        reply: "Short.",
+        purpose: "opening-check",
+        shownBefore: 0,
+        answeredCard: true,
+        cardGraded: true,
+        answeredFeedback: "Identical rollouts get the same reward, so every advantage is about 0.",
+      }),
+    ).toBeUndefined();
+  });
+  it("refuses the first card after the opening check until teaching text is shown", () => {
+    const setup = `A model has three tokens with logits 103, 101 and 100. ${"x".repeat(250)}`;
+    const afterOpening = {
+      reply: setup,
+      answeredCard: true,
+      afterOpeningCheck: true,
+      verdict: "Right: the model scores every token and softmax turns the scores into chances.",
+    };
+    expect(cardReplyProblem({ ...afterOpening, shownBefore: 0 })).toMatch(
+      /first card after their opening answer.*seen none.*send_to_user/su,
+    );
+    expect(cardReplyProblem({ ...afterOpening, shownBefore: 400 })).toBeUndefined();
+    // With the verdict in its own field, one paragraph of sent teaching counts in full.
+    const sent = "Softmax turns scores into probabilities. ".repeat(8);
+    expect(cardReplyProblem({ ...afterOpening, shownBefore: 0, shownText: sent })).toBeUndefined();
+    const { verdict: _, ...withoutVerdict } = afterOpening;
+    expect(
+      cardReplyProblem({
+        ...withoutVerdict,
+        visibleSinceAnswer: true,
+        shownBefore: 0,
+        shownText: `Right. ${sent}`,
+      }),
+    ).toMatch(/first card after their opening answer/u);
+    expect(cardReplyProblem({ ...afterOpening, shownBefore: 0, afterOpeningCheck: false })).toBe(
+      undefined,
+    );
   });
   it("refuses a reply that points back when nothing was taught visibly this turn", () => {
     const pointsBack = `Use the weights and band formulas I just gave: Q is the weighted average. ${"x".repeat(250)}`;

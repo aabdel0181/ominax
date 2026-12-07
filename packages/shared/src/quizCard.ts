@@ -8,7 +8,7 @@ export type CardPurpose = "opening-check" | "explain-back";
 
 // Phrases that point at teaching earlier in this turn; refused when nothing visible was taught yet.
 const POINTS_BACK =
-  /\bI (?:just|already) (?:gave|defined|showed|explained|described|covered)\b|\b(?:defined|given|shown|explained) (?:just )?above\b/iu;
+  /\bI (?:just|already) (?:gave|defined|showed|explained|described|covered)\b|\b(?:defined|given|shown|explained|covered) (?:just )?above\b/iu;
 
 export function cardReplyProblem(input: {
   readonly reply: string;
@@ -38,12 +38,23 @@ export function cardReplyProblem(input: {
   readonly freeTextCard?: boolean;
   /** The learner's last message answered an explain-back card and nothing was saved since. */
   readonly checksExplainBack?: boolean;
+  /** The learner's last message answered the opening check. */
+  readonly afterOpeningCheck?: boolean;
 }): string | undefined {
-  if (input.answeredCard && !input.visibleSinceAnswer && !input.verdict?.trim()) {
+  // A graded quiz already shows its explanation, so a required why only repeated it (APP-190).
+  const quizExplained = input.cardGraded === true && Boolean(input.answeredFeedback?.trim());
+  if (input.answeredCard && !input.visibleSinceAnswer && !input.verdict?.trim() && !quizExplained) {
     if (input.cardGraded)
       return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating the grade or the wrong idea, then call the card again.";
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
   }
+  // Opus at Extra High planned the first teaching in thinking and posted only a picture and a card (walk r19b).
+  // With the verdict in its own field, the first visible message is teaching, not the verdict.
+  const taught = input.verdict?.trim()
+    ? Math.max(input.shownBefore, (input.shownText ?? "").trim().length)
+    : input.shownBefore;
+  if (input.afterOpeningCheck && input.purpose === undefined && taught < MIN_CARD_REPLY_CHARS)
+    return `This is the first card after their opening answer, and since it they have seen ${taught === 0 ? "none" : `only ${taught} characters`} of your teaching: your verdict and this card's reply don't count, text written before a tool call may reach them only as a one-line summary, and they never see your thinking. First send the teaching with send_to_user: the idea in plain words, each term and symbol this card uses, and any formula with every symbol explained; a picture's labels don't teach on their own. Then call the card again.`;
   if (input.unknownNumber !== undefined) {
     const numbers =
       `${input.reply}\n${input.visibleSinceAnswer ? "" : (input.verdict ?? "")}\n${input.shownText ?? ""}`
@@ -106,7 +117,7 @@ export function cardReplyProblem(input: {
       return "The learner has the formula restated right above, so a number card now is plug-in arithmetic. This turn, check the idea with a quiz_card on when or why it applies (or a question_card with blanks), without restating it. Next time, don't restate formulas already taught.";
   }
   if (input.shownBefore + input.reply.trim().length >= MIN_CARD_REPLY_CHARS) return undefined;
-  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If this lesson already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it wasn't taught, teach it and why it holds without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
+  return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : quizExplained ? "The card already shows right or wrong, its explanation and the wrong idea; don't repeat them." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If your earlier visible words already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it was taught only in a picture or your thinking, or not at all, teach it in words (any formula with each symbol explained) and why it holds, without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
 }
 
 function numericAnswerAppears(
@@ -377,6 +388,30 @@ export function withoutShownParagraphs(reply: string, shownText: string): string
     .split(/\n{2,}/u)
     .filter((paragraph) => collapse(paragraph).length < 40 || !shown.includes(collapse(paragraph)));
   return kept.length === 0 ? reply : kept.join("\n\n");
+}
+
+const NEGATION = /\b(?:not|no|never)\b|n['’]t\b/iu;
+
+/** The verdict without sentences whose coverage the learner already saw above the card. */
+export function withoutShownVerdictSentences(verdict: string, shownText: string): string {
+  const covers = (seen: ReadonlySet<string>, tokens: ReadonlyArray<string>) =>
+    tokens.filter((token) => seen.has(token)).length >= 0.75 * tokens.length;
+  const shown = new Set(coverageTokens(shownText));
+  // A correction can differ from the why by its "not" alone, which coverageTokens drops.
+  const shownNegations = shownText
+    .split(/(?<=[.!?])\s+|\n+/u)
+    .filter((sentence) => NEGATION.test(sentence))
+    .map((sentence) => new Set(coverageTokens(sentence)));
+  const kept = verdict.split(/(?<=[.!?])\s+/u).filter((sentence) => {
+    const tokens = coverageTokens(sentence).filter(
+      (token) => !/^(?:right|wrong|correct|incorrect)$/u.test(token),
+    );
+    if (tokens.length === 0) return false;
+    return NEGATION.test(sentence)
+      ? !shownNegations.some((seen) => covers(seen, tokens))
+      : !covers(shown, tokens);
+  });
+  return kept.join(" ");
 }
 
 /** Words of 4+ letters and tokens with a digit: what replyCoverage counts. */
@@ -792,19 +827,26 @@ export function cardAnswerGraded(text: string) {
 // Opus at xhigh plans the whole next step before its first word, so the learner waited 30-60 s (APP-185).
 // Graded answers only: on free-text answers (opening checks) a quick why used terms before teaching defined them.
 const WHY_FIRST =
-  "before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent, then plan the teaching and any next card.";
+  "before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent.";
+// At High, Opus kept the teaching it planned after the why in thinking and picture labels (APP-190).
+const TEACH_IN_WORDS =
+  "Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.";
 
 export function withCardGradeNote(text: string) {
   const answer = withoutCardAnswerTag(text);
   if (answer === text) return text;
-  if (parseCardAnswer(answer) === undefined)
+  const parsed = parseCardAnswer(answer);
+  if (parsed === undefined)
     return text.replace(
       CARD_ANSWER_TAG,
       "\n\nThe card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card.$&",
     );
+  // A quiz card shows its explanation too, so a why repeated it (APP-190).
   return text.replace(
     CARD_GRADE,
-    `$& The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST}`,
+    parsed.kind === "quiz"
+      ? `$& The card already shows the learner this grade, its explanation and the wrong idea behind their pick; don't repeat them. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`
+      : `$& The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST} ${TEACH_IN_WORDS}`,
   );
 }
 

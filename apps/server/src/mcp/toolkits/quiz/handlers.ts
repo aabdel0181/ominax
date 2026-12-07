@@ -26,6 +26,7 @@ import {
   withTermMeanings,
   withBareMathSymbols,
   stripLeadingCardGrade,
+  withoutShownVerdictSentences,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
@@ -40,7 +41,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller, readThread } from "../../threadAccess.ts";
 import { QuizToolkit } from "./tools.ts";
 
-const QUIZ_CARD_SHOWN = `Shown to the learner as a card. Don't repeat the question or options. Draw nothing now. Graded cards already show right or wrong (and a quiz shows its explanation and the wrong idea behind the learner's pick), so start with why and don't restate the grade or that wrong idea; for free-text cards, give the verdict (right or wrong, and why) first, as text or in the next card's \`verdict\`. If this turn's teaching owes a picture, give the verdict as text, then draw it (tag it with that answered card's id using forCard) before any new teaching; then end your turn. Their pick, confidence and thinking arrive as their next message. Then:
+const QUIZ_CARD_SHOWN = `Shown to the learner as a card. Don't repeat the question or options. Draw nothing now. When they answer, the card shows right or wrong, its explanation and the wrong idea behind their pick, so don't restate any of them; answer only what their thinking adds (a slip, a wrong claim, a question). If this turn's teaching owes a picture, draw it (tag it with that answered card's id using forCard) before any new teaching; then end your turn. Their pick, confidence and thinking arrive as their next message. Then:
 - Read confidence with the verdict. Right and sure: step up a level. Right but unsure: one more item at this level. Wrong and sure: a real misconception; re-teach it, then retest the same wrong idea in a new setting. Wrong and unsure, or "don't know": a gap; a short fix is enough.
 - Two right in a row with high confidence means the items are too easy: go up.`;
 
@@ -61,13 +62,28 @@ export const shownTutorText = (
     readonly creationSource?: string;
     readonly runId?: RunId | null;
   }>,
+  activeRunId?: RunId | null,
 ) => {
   const ordered = messages.toSorted(
     (a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt),
   );
-  const lastUser = ordered.findLastIndex(
-    (message) => message.role === "user" && message.creationSource !== "server",
-  );
+  const isLearner = (message: (typeof ordered)[number]) =>
+    message.role === "user" && message.creationSource !== "server";
+  const activeRunStart =
+    activeRunId === undefined || activeRunId === null
+      ? -1
+      : ordered.findIndex((message) => message.runId === activeRunId);
+  // A steered answer joins the active run; a message queued mid-turn waits for its own (APP-190).
+  const steered =
+    activeRunStart === -1
+      ? -1
+      : ordered.findLastIndex((message) => isLearner(message) && message.runId === activeRunId);
+  const lastUser =
+    steered !== -1
+      ? steered
+      : (activeRunStart === -1 ? ordered : ordered.slice(0, activeRunStart + 1)).findLastIndex(
+          isLearner,
+        );
   const texts: string[] = [];
   let verdictPending =
     lastUser !== -1 && withoutCardAnswerTag(ordered[lastUser]!.text) !== ordered[lastUser]!.text;
@@ -118,34 +134,46 @@ export const shownTutorText = (
     previousText,
     // A server message (nudge, /compact) starts its own run after the learner's.
     runIdsSinceAnswer: [
-      ...new Set(ordered.slice(Math.max(lastUser, 0)).flatMap((message) => message.runId ?? [])),
+      ...new Set([
+        ...ordered
+          .slice(
+            Math.max(lastUser, 0),
+            activeRunStart === -1 ? undefined : Math.max(activeRunStart, lastUser) + 1,
+          )
+          .flatMap((message) => message.runId ?? []),
+        ...(activeRunStart === -1 ? [] : [activeRunId!]),
+      ]),
     ],
   };
 };
 
 // Opus teaches mostly through send_to_user, which clients show as the tutor's own text (APP-176).
-export const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
-  turnItemTypes: ["dynamic_tool"],
-  turnItemStatuses: ["completed"],
-}).pipe(
-  Effect.map(({ projection }) => ({
-    ...shownTutorText([
-      ...projection.messages,
-      ...projection.turnItems.flatMap((item) => {
-        const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
-        return text === undefined
-          ? []
-          : [
-              {
-                id: item.id,
-                role: "assistant",
-                text,
-                createdAt: item.startedAt ?? item.updatedAt,
-                runId: item.runId,
-              },
-            ];
-      }),
-    ]),
+export const readShownTutor = Effect.gen(function* () {
+  const { caller, projection } = yield* readThread(undefined, ["messages", "turnItems"], {
+    turnItemTypes: ["dynamic_tool"],
+    turnItemStatuses: ["completed"],
+  });
+  return {
+    ...shownTutorText(
+      [
+        ...projection.messages,
+        ...projection.turnItems.flatMap((item) => {
+          const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
+          return text === undefined
+            ? []
+            : [
+                {
+                  id: item.id,
+                  role: "assistant",
+                  text,
+                  createdAt: item.startedAt ?? item.updatedAt,
+                  runId: item.runId,
+                },
+              ];
+        }),
+      ],
+      caller?.activeRunId,
+    ),
     // Clients close a card left open before a free message once a newer card arrives.
     skippedCardId: (() => {
       const open = openLessonCardItemId(projection.messages);
@@ -163,9 +191,8 @@ export const readShownTutor = readThread(undefined, ["messages", "turnItems"], {
         ? open
         : undefined;
     })(),
-  })),
-  Effect.orElseSucceed(() => undefined),
-);
+  };
+}).pipe(Effect.orElseSucceed(() => undefined));
 
 const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: {
   readonly reply: string;
@@ -184,6 +211,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
     if (shown === undefined) return { shown, problem: undefined };
     let unknownNumber: { answer: number; tolerance: number } | undefined;
     let checksExplainBack = false;
+    let afterOpeningCheck = false;
     let feedback = "";
     const answer = parseCardAnswer(shown.answeredCardText ?? "");
     const skipped = answer?.kind === "skipped";
@@ -204,6 +232,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
         if (skipped && card !== undefined && "number" in card && card.number !== undefined)
           unknownNumber = { answer: card.number.answer, tolerance: card.number.tolerance };
         const purpose = (item?.input as { readonly purpose?: unknown } | null)?.purpose;
+        afterOpeningCheck = purpose === "opening-check";
         if (unkeyed && !skipped && purpose === "explain-back" && caller.activeRunId) {
           const records = yield* threads.getProjectThreadRecords(
             { projectId: caller.projectId, threadId: caller.id },
@@ -231,6 +260,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
       cardGraded: shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? ""),
       visibleSinceAnswer: shown.visibleSinceAnswer,
       checksExplainBack,
+      afterOpeningCheck,
       ...(unknownNumber === undefined ? {} : { unknownNumber }),
     };
     return {
@@ -268,19 +298,17 @@ const shownReply = (
     | undefined,
   card: LessonCard,
 ) => {
+  const verdict =
+    shown?.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
+      ? stripLeadingCardGrade(input.verdict ?? "")
+      : input.verdict;
+  // After a sent why, only what it didn't say, such as an explain-back correction (APP-190).
+  const shownVerdict = shown?.visibleSinceAnswer
+    ? withoutShownVerdictSentences(verdict ?? "", shown.text).trim() || undefined
+    : verdict;
   // Typeset after the glosses, so they still find F_N or T_max, and over the folded verdict too.
   const fold = (reply: string) =>
-    withBareMathSymbols(
-      foldCardReply(
-        reply,
-        input.source,
-        shown?.visibleSinceAnswer
-          ? undefined
-          : shown?.answeredCard && cardAnswerGraded(shown.answeredCardText ?? "")
-            ? stripLeadingCardGrade(input.verdict ?? "")
-            : input.verdict,
-      ),
-    );
+    withBareMathSymbols(foldCardReply(reply, input.source, shownVerdict));
   const reply = withoutShownParagraphs(input.reply, shown?.text ?? "");
   const withMeanings = fold(
     withTermMeanings({
@@ -300,12 +328,15 @@ const skippedCardNotice = (shown: { readonly skippedCardId: string | undefined }
     ? undefined
     : "An older open card was closed as skipped by the learner's free message. Do not point back to that card; re-ask it as a new card if it is still needed.";
 
+// "10,000" is one number; split, its "000" matched "100,000" in a picture (walk r19b math).
+const withoutThousandsCommas = (text: string) => text.replace(/(?<=\d),(?=\d{3}(?!\d))/gu, "");
+
 const pictureAnswers = (
   card: ReturnType<typeof readQuestionCard> | ReturnType<typeof readQuizCard>,
 ) => {
   if (card === undefined) return [];
   const numbers =
-    card.question
+    withoutThousandsCommas(card.question)
       .match(/-?(?:\d+(?:\.\d*)?|\.\d+)/gu)
       ?.filter((number) => number.replace(/^-/u, "").length >= 2) ?? [];
   return [...lessonCardAnswers(card), ...numbers];
@@ -335,7 +366,7 @@ const statesNumber = (text: string, value: string) => {
     // `-` needs no escape outside a class, and `\-` is an invalid escape under /u.
     `(?<![\\p{L}\\p{N}_])${value.replace(/\./gu, "\\.")}(?![\\p{L}\\p{N}_])`,
     "u",
-  ).test(text.replace(/[−–]/gu, "-"));
+  ).test(withoutThousandsCommas(text.replace(/[−–]/gu, "-")));
 };
 
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
@@ -365,10 +396,10 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     if (item.type !== "dynamic_tool") return [];
     const tool = resolveT3McpToolId(item.toolName);
     if (tool !== "html_render" && tool !== "animation_render") return [];
+    if (item.status === "failed") return [];
     const reference = htmlRenderFromToolItem(item);
     // A picture still being drawn shows moments later; a failed one never does.
     const inputHtml =
-      item.status !== "failed" &&
       typeof (item.input as { readonly html?: unknown } | null)?.html === "string"
         ? (item.input as { readonly html: string }).html
         : undefined;
