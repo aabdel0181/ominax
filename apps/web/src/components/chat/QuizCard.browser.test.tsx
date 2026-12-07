@@ -141,6 +141,47 @@ describe("QuizCardTimelineCard", () => {
     );
   });
 
+  it("shows a number card's explanation right after the answer", async () => {
+    const onSendMessage = vi.fn().mockResolvedValue(undefined);
+    await using screen = await render(
+      <QuizCardTimelineCard
+        quizCard={{
+          question: "What is the speed?",
+          number: { answer: 9.8, tolerance: 0.1 },
+          explanation: "Because the force divided by mass gives the speed.",
+        }}
+        seed="number-explanation-1"
+        answered={false}
+        onSendMessage={onSendMessage}
+      />,
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: "Your answer" }), "9.8");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByText("Because the force divided by mass gives the speed.")).toBeVisible();
+  });
+
+  it("shows the answer key and explanation after I don't know on an explained card", async () => {
+    const onSendMessage = vi.fn().mockResolvedValue(undefined);
+    await using screen = await render(
+      <QuizCardTimelineCard
+        quizCard={{
+          question: "What is the speed?",
+          number: { answer: 9.8, tolerance: 0.1, unit: "m/s" },
+          explanation: "Because the force divided by mass gives the speed.",
+        }}
+        seed="number-explanation-2"
+        answered={false}
+        onSendMessage={onSendMessage}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "I don't know" }));
+    expect(onSendMessage).toHaveBeenCalledWith(
+      "Number answer: I don't know.\n\n(card number-explanation-2)",
+    );
+    expect(screen.getByText("Expected 9.8 m/s (within 0.1)")).toBeVisible();
+    expect(screen.getByText("Because the force divided by mass gives the speed.")).toBeVisible();
+  });
+
   it("renders math in card text and keeps the option accessible name", async () => {
     await using screen = await render(
       <QuizCardTimelineCard
