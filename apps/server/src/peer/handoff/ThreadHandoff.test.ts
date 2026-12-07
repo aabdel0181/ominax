@@ -1272,6 +1272,7 @@ it.effect("a T3 Learn side chat stays with its lesson", () =>
             Layer.mock(PeerForwarding.PeerForwarding)({}),
             Layer.mock(PeerLinks.PeerLinks)({}),
             Layer.mock(HandoffGit.HandoffGit)({}),
+            Layer.mock(TaskFolders.TaskFolders)({}),
             Layer.mock(ServerEnvironment.ServerEnvironment)({
               getEnvironmentId: Effect.succeed(laptop.environmentId),
             }),
