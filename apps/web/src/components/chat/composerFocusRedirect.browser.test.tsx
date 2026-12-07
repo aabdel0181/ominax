@@ -65,6 +65,27 @@ it("routes typing inside the side-chat panel to the side chat and outside it to 
   expect(results).toEqual([false, true, true, false]);
 });
 
+it("leaves a digit typed in the side chat to the side chat while the lesson has a question open", async () => {
+  const results: boolean[] = [];
+  await using screen = await render(
+    <>
+      <TypingProbe scope="lesson" results={results} />
+      <TypingProbe scope="side-chat" results={results} />
+      <main tabIndex={-1} aria-label="Lesson">
+        <div data-pending-user-input-options="2" />
+      </main>
+      <section data-side-chat-panel tabIndex={-1} aria-label="Side chat" />
+    </>,
+    options,
+  );
+
+  await typeIn(screen.getByRole("region", { name: "Side chat" }), "1");
+  // The lesson's question owns the digit.
+  await typeIn(screen.getByRole("main", { name: "Lesson" }), "1");
+
+  expect(results).toEqual([false, true, false, false]);
+});
+
 it("lets the side chat take typing while its sheet is open", async () => {
   const results: boolean[] = [];
   const sheet = (

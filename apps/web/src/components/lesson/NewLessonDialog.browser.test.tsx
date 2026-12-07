@@ -48,12 +48,8 @@ vi.mock(import("../../state/use-atom-command"), () => ({
   useAtomCommand: () => state.createLesson,
 }));
 
-import {
-  lessonModelSelectionForModel,
-  NewLessonDialogHost,
-  newLessonRequest,
-  openNewLesson,
-} from "./NewLessonDialog";
+import { lessonModelSelectionForModel } from "./NewLessonDialog";
+import { NewLessonDialogHost, newLessonRequest, openNewLesson } from "./NewLessonDialogHost";
 
 const ENVIRONMENT_ID = EnvironmentId.make("environment-local");
 const PROJECT_ID = ProjectId.make("project-local");
