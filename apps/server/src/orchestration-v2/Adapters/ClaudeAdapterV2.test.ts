@@ -4609,6 +4609,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       shown: [["assistant_message", "Your answer holds up on the basics."]],
     },
     { text: "Let me open the file first.", shown: [["reasoning", "Let me open the file first."]] },
+    {
+      text: "Right, and the reason is that the higher setting spreads the chances out.",
+      shown: [
+        ["assistant_message", "The reason is that the higher setting spreads the chances out."],
+      ],
+    },
   ] as const)("shows a card-answer verdict before a Bash tool: $text", ({ text, shown }) =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
