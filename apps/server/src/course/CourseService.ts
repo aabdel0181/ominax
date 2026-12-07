@@ -720,7 +720,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
                 ({ unit }) => course.position !== undefined && unit > course.position.unit,
               );
               const methodNote = laterUnits.length
-                ? `Units ${laterUnits.map(({ unit, title }) => `${unit} (${title})`).join(", ")} used by this set's worked examples come after the learner's position (unit ${course.position!.unit}). Before assigning a problem, name in one line which problems need a method from them, teach just that step briefly (from course_read), then assign that problem's card in this same turn (after the learner picks a set, if asked); do not replace it with a practice card.`
+                ? `Units ${laterUnits.map(({ unit, title }) => `${unit} (${title})`).join(", ")} used by this set's worked examples come after the learner's position (unit ${course.position!.unit}). Before assigning a problem, name in one line which problems need a method from them, teach just that step briefly (from course_read) in words they see, with send_to_user or the card's reply (a picture's labels don't teach on their own), then assign that problem's card in this same turn (after the learner picks a set, if asked); do not replace it with a practice card.`
                 : "";
               return {
                 ...item,

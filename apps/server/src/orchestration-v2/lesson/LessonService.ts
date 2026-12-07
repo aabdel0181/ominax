@@ -49,7 +49,13 @@ export function buildLessonOpening(
 ): string {
   const [label, explanation] = LESSON_DEPTH_LABELS[lesson.depth];
   const why = lesson.purpose === "outcome" ? "Toward an outcome" : "Building prerequisites";
-  const goal = lesson.goal === undefined ? "" : `, for ${lesson.goal}`;
+  // Walk r19 cw2: with no outcome named, High never asked and guessed what examples to aim at.
+  const goal =
+    lesson.goal !== undefined
+      ? `, for ${lesson.goal}`
+      : lesson.purpose === "outcome"
+        ? " I haven't named yet, so ask me what it is early on"
+        : "";
   const history =
     lesson.history === undefined ? "" : `\nHistory: ${LESSON_HISTORY_LABELS[lesson.history]}`;
   const source =

@@ -427,3 +427,15 @@ it("asks to follow a course when the topic is a link", () => {
   } as Parameters<typeof LessonModule.buildLessonOpening>[0]);
   assert.match(opening, /^I'd like to follow this course: https:\/\/ocw\.mit\.edu/);
 });
+
+it("asks for the outcome when the learner named none", () => {
+  const opening = (goal?: string) =>
+    LessonModule.buildLessonOpening({
+      topic: "how CW2 grades a board",
+      depth: "working",
+      purpose: "outcome",
+      ...(goal === undefined ? {} : { goal }),
+    } as Parameters<typeof LessonModule.buildLessonOpening>[0]);
+  assert.include(opening(), "Why: Toward an outcome I haven't named yet, so ask me what it is");
+  assert.include(opening("judging scores"), "Why: Toward an outcome, for judging scores\n");
+});

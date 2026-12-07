@@ -13,11 +13,24 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Testkit from "../../McpToolAccess.testkit.ts";
-import { HtmlPreviewToolkit } from "./tools.ts";
+import { HtmlPreviewToolkit, HtmlRenderToolkit } from "./tools.ts";
 import * as Handlers from "./handlers.ts";
 
 const threadId = ThreadId.make("html-lesson-test");
 const runId = RunId.make("html-lesson-run");
+
+const scope = {
+  environmentId: EnvironmentId.make("html-lesson-environment"),
+  requestNamespace: "html-lesson-session",
+  thread: {
+    threadId,
+    providerSessionId: "html-lesson-session",
+    providerInstanceId: ProviderInstanceId.make("codex"),
+  },
+  client: undefined,
+  capabilities: new Set(["orchestration" as const]),
+  issuedAt: 0,
+} satisfies McpInvocationContext.McpInvocationScope;
 
 const run = (
   turnItems: ReadonlyArray<unknown>,
@@ -34,18 +47,6 @@ const run = (
     ...Testkit.liveThreadShell(threadId, { activeRunId: runId }),
     tags: ["lesson"],
   };
-  const scope = {
-    environmentId: EnvironmentId.make("html-lesson-environment"),
-    requestNamespace: "html-lesson-session",
-    thread: {
-      threadId,
-      providerSessionId: "html-lesson-session",
-      providerInstanceId: ProviderInstanceId.make("codex"),
-    },
-    client: undefined,
-    capabilities: new Set(["orchestration" as const]),
-    issuedAt: 0,
-  } satisfies McpInvocationContext.McpInvocationScope;
   const input = { html: "<p>picture</p>" };
   return Effect.gen(function* () {
     const toolkit = yield* HtmlPreviewToolkit;
@@ -106,5 +107,52 @@ it.effect("refuses the third lesson preview in one run", () =>
       expect(String(result.cause)).toContain(
         "You have used two previews; render with html_render now.",
       );
+  }),
+);
+
+const render = (messages: ReadonlyArray<unknown>) =>
+  Effect.gen(function* () {
+    const toolkit = yield* HtmlRenderToolkit;
+    return yield* toolkit
+      .handle("html_render", { html: "<p>picture</p>", title: "Picture", height: 100 })
+      .pipe(Stream.unwrap, Stream.runCollect);
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(Handlers.layerRender),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, scope),
+        Layer.mock(HtmlRender.HtmlRender)({
+          publish: () => Effect.succeed({ attachmentId: "picture", title: "Picture", height: 100 }),
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () =>
+            Effect.succeed({
+              ...Testkit.liveThreadShell(threadId, { activeRunId: runId }),
+              sideChat: { lessonThreadId: ThreadId.make("html-lesson-parent") },
+            } as never),
+          getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
+        }),
+      ),
+    ),
+  );
+
+it.effect("tells a side chat whose picture came before any words to answer in words", () =>
+  Effect.gen(function* () {
+    const question = {
+      id: "question",
+      role: "user",
+      text: "What is the plain softmax formula?",
+      createdAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
+      runId,
+    };
+    const fiber = yield* render([question]).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    expect(JSON.stringify(yield* Fiber.join(fiber))).toContain(
+      "Answer their question in words now",
+    );
+    const answer = { ...question, id: "answer", role: "assistant", text: "It divides exp(z_i)." };
+    expect(JSON.stringify(yield* render([question, answer]))).toContain(
+      "reply with only what it doesn't already say",
+    );
   }),
 );
