@@ -1,7 +1,6 @@
 import {
   CommandId,
   type OrchestrationV2AppThread,
-  type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
   type RunId,
   SIDE_CHAT_WAIT_CAP_MS,
@@ -35,6 +34,7 @@ import {
   nestedSideChatNoteLines,
   nestedSideChatNotesFallback,
   normalizeSideChatNote,
+  sideChatTranscript,
 } from "./notes.ts";
 import {
   readySideChatNotes,
@@ -117,10 +117,6 @@ type OutcomeResult =
   | ({ readonly status: "ready"; readonly note: string } & ChildNoteDeliveries)
   | ({ readonly status: "none"; readonly note: null } & ChildNoteDeliveries)
   | { readonly status: "failed"; readonly note: null; readonly error: string };
-
-type TranscriptMessage = OrchestrationV2ConversationMessage & {
-  readonly role: "user" | "assistant";
-};
 
 const isTextGenerationError = Schema.is(TextGenerationError);
 
@@ -249,8 +245,8 @@ const make = Effect.gen(function* () {
       const afterSequence = yield* eventSink.latestSequence();
       const records = yield* threads.getThreadRecords(
         input.threadId,
-        ["messages", "contextHandoffs", "runs"],
-        { messageRoles: ["user", "assistant"] },
+        ["messages", "contextHandoffs", "runs", "turnItems"],
+        { messageRoles: ["user", "assistant"], turnItemTypes: ["dynamic_tool"] },
       );
       const { thread } = records;
       const sideChat = thread.sideChat;
@@ -306,16 +302,11 @@ const make = Effect.gen(function* () {
         prompt: buildSideChatOutcomeInput({
           ...nestedNotes,
           excerpt: sideChat.excerpt,
-          messages: records.messages
-            .filter(
-              (message): message is TranscriptMessage =>
-                message.role !== "system" &&
-                !(message.runId !== null && cancelledBeforeStart.has(message.runId)),
-            )
-            .toSorted(
-              (left, right) =>
-                DateTime.toEpochMillis(left.createdAt) - DateTime.toEpochMillis(right.createdAt),
-            ),
+          messages: sideChatTranscript({
+            messages: records.messages,
+            turnItems: records.turnItems,
+            skippedRunIds: cancelledBeforeStart,
+          }),
           previousNote,
         }),
       });
