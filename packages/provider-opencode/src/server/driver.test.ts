@@ -68,6 +68,9 @@ const layer = Layer.mergeAll(
   Layer.succeed(OpenCodeRuntime.OpenCodeRuntime, openCode2Runtime),
 ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
+// Maintenance probes (`npm view`, `npm outdated`) would otherwise wait on the real registry.
+const noSpawn = ChildProcessSpawner.make(() => Effect.die("driver tests must not spawn"));
+
 const create = (config: Partial<OpenCodeSettings>, http: HttpClient.HttpClient, enabled = true) =>
   OpenCodeDriver.create({
     instanceId: ProviderInstanceId.make("opencode-test"),
@@ -76,7 +79,10 @@ const create = (config: Partial<OpenCodeSettings>, http: HttpClient.HttpClient, 
     enabled,
     usageAccess: Effect.succeed(true),
     config: { ...OpenCodeDriver.defaultConfig(), ...config },
-  }).pipe(Effect.provideService(HttpClient.HttpClient, http));
+  }).pipe(
+    Effect.provideService(HttpClient.HttpClient, http),
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, noSpawn),
+  );
 
 const noHttp = HttpClient.make(() => Effect.die("A local binary must not be probed over HTTP"));
 
