@@ -6,6 +6,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { it } from "@effect/vitest";
 import {
   EnvironmentId,
@@ -853,14 +854,58 @@ it.effect("a tab the desktop does not draw is marked headless, so the desktop st
   ).pipe(Effect.provide(layer)),
 );
 
+it.effect(
+  "a tab the connected desktop never attaches warns that it lacks the desktop profile",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { broker, tabId } = yield* ready;
+        desktopRendersNext = true;
+        const desktopTab = yield* broker.invoke<PreviewAutomationStatus>({
+          scope,
+          operation: "open",
+          input: { reuseExistingTab: false, show: false },
+        });
+        const headlessTab = yield* broker.invoke<PreviewAutomationStatus>({
+          scope,
+          tabId,
+          operation: "status",
+          input: {},
+        });
+
+        expect(headlessTab.profileWarning).toContain(`no ${T3_LEARN_PRODUCT_NAME} window`);
+        expect(desktopTab.profileWarning).toBeUndefined();
+
+        const events = yield* (yield* Manager.PreviewManager).subscribeEvents;
+        contexts[0]!.page.emit("popup", makeContext().page);
+        let event = yield* PubSub.take(events);
+        while (event.type !== "opened") event = yield* PubSub.take(events);
+        const popup = yield* broker.invoke<PreviewAutomationStatus>({
+          scope,
+          tabId: event.snapshot.tabId,
+          operation: "status",
+          input: {},
+        });
+        expect(popup.profileWarning).toContain(`no ${T3_LEARN_PRODUCT_NAME} window`);
+      }),
+    ).pipe(Effect.provide(layer)),
+);
+
 it.effect("a server started without the desktop browser channel marks its tabs headless", () =>
   Effect.scoped(
     Effect.gen(function* () {
-      const { tabId } = yield* ready;
+      const { broker, tabId } = yield* ready;
       const manager = yield* Manager.PreviewManager;
       const { sessions } = yield* manager.list({ threadId: scope.thread.threadId });
+      const status = yield* broker.invoke<PreviewAutomationStatus>({
+        scope,
+        tabId,
+        operation: "status",
+        input: {},
+      });
 
       expect(sessions.find((session) => session.tabId === tabId)?.headless).toBe(true);
+      expect(status.profileWarning).toBeUndefined();
     }),
   ).pipe(
     // A WSL-only desktop starts its backend without the browser fds.
@@ -4058,7 +4103,7 @@ it.effect("preview_open rejects a desktop navigation that failed before automati
   ).pipe(Effect.provide(layer)),
 );
 
-it.effect("a popup opens in its opener's appearance", () =>
+it.effect("a popup opens in its opener's appearance and names its opener", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const browser = yield* ServerBrowser.ServerBrowser;
@@ -4075,6 +4120,7 @@ it.effect("a popup opens in its opener's appearance", () =>
       let event = yield* PubSub.take(events);
       while (event.type !== "opened") event = yield* PubSub.take(events);
       expect(event.snapshot.colorScheme).toBe("dark");
+      expect(event.snapshot.openerTabId).toBe(opened.tabId);
     }),
   ).pipe(Effect.provide(layer)),
 );

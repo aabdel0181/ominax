@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef } from "react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
-  deriveLatestThreadRun,
   deriveRunlessWorkStartedAt,
   deriveThreadActivityRun,
   deriveThreadStructureRuntime,
@@ -213,13 +212,6 @@ export function SideChatTimeline(props: {
           }
           providerStarting={
             activityRun?.providerStartingLabelMsg ? (activityRun.providerStarting ?? null) : null
-          }
-          usageLimitRunId={
-            projection !== null &&
-            runtime?.status === "failed" &&
-            runtime.lastErrorClass === "usage_limit"
-              ? (deriveLatestThreadRun(projection)?.runId ?? null)
-              : null
           }
           runningRunId={runtime?.activeRunId ?? null}
           turnDiffSummaries={[]}
