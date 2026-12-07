@@ -929,12 +929,15 @@ const sendFirst = (what: string) =>
   `before any other tool call, send ${what} with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.`;
 const WHY_FIRST = sendFirst("just that in a line or two");
 // At High, Opus kept the teaching it planned after the why in thinking and picture labels (APP-190).
-const TEACH_IN_WORDS =
-  "Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.";
+// At Extra High it worked out the picture's layout and the next card before any teaching word,
+// up to 4 minutes (walk r21, APP-200), so the words go out before either is planned.
+const TEACH_FIRST =
+  "send that teaching with send_to_user. Until it is sent, think only about those words, not about a picture's layout or the next card; plan those after it is sent. Your thinking never reaches the learner, and a picture's labels don't teach on their own.";
+const TEACH_IN_WORDS = `Teach the next step in words before any picture or card: ${TEACH_FIRST}`;
 
 // send_to_user's result for the first message after a card answer. Walk r20 said a wrong answer's
 // reason again in the next lead and a picture caption.
-export const AFTER_WHY_SENT = `Shown to the learner. Don't say it again, now or later (in a lead, reply or picture). ${TEACH_IN_WORDS}`;
+export const AFTER_WHY_SENT = `Shown to the learner. Don't say it again, now or later (in a lead, reply or picture). Unless it already taught the next step, teach that next, in words, before any picture or card: ${TEACH_FIRST}`;
 
 function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
   // Free text (opening checks too): a quick verdict once used terms before teaching defined them (APP-185).
