@@ -173,35 +173,24 @@ export function sideChatTranscript(input: {
     ),
     ...input.turnItems.flatMap((item) => {
       if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
-      const sent = sentMessageFromToolItem(item);
-      const rendered = htmlRenderFromToolItem(item);
-      const inputRecord =
-        typeof item.input === "object" && item.input !== null
-          ? (item.input as Readonly<Record<string, unknown>>)
-          : undefined;
-      const pictureText =
-        rendered === undefined
+      const picture = htmlRenderFromToolItem(item);
+      const html = (item.input as { readonly html?: unknown } | null)?.html;
+      // A side chat may answer with a picture alone (walk r20 cw2).
+      const text =
+        sentMessageFromToolItem(item) ??
+        (picture === undefined
           ? undefined
-          : `[Picture: ${rendered.title}]${
-              typeof inputRecord?.html === "string"
-                ? (() => {
-                    const visible = clipLine(stripHtmlText(inputRecord.html), 600);
-                    return visible.length === 0 ? "" : ` ${visible}`;
-                  })()
-                : ""
-            }`;
-      return [sent, pictureText].flatMap((text) =>
-        text === undefined
-          ? []
-          : [
-              {
-                role: "assistant" as const,
-                text,
-                createdAt: item.startedAt ?? item.updatedAt,
-                runId: item.runId,
-              },
-            ],
-      );
+          : `[Picture: ${picture.title}] ${typeof html === "string" ? clipLine(stripHtmlText(html), 600) : ""}`.trimEnd());
+      return text === undefined
+        ? []
+        : [
+            {
+              role: "assistant" as const,
+              text,
+              createdAt: item.startedAt ?? item.updatedAt,
+              runId: item.runId,
+            },
+          ];
     }),
   ]
     .filter(({ runId }) => runId === null || !input.skippedRunIds.has(runId))
