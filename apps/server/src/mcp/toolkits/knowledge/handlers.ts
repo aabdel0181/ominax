@@ -4,6 +4,7 @@ import {
   cardAnswerId,
   explainBackClaimsProblem,
   explainBackRetestProblem,
+  parseCardAnswer,
 } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput, lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
@@ -11,11 +12,15 @@ import { compactDynamicToolOutput, lessonCardFromToolItem } from "@t3tools/share
 import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { readShownTutor } from "../quiz/handlers.ts";
 import { readThread } from "../../threadAccess.ts";
 import { KnowledgeToolkit } from "./tools.ts";
 
 const toFailure = (error: { readonly message: string }) =>
   new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message });
+
+export const EXPLAIN_BACK_VERDICT_REQUIRED =
+  "Not saved: the learner can't see your verdict on their explanation yet. First tell them, in visible text, what holds and what is missing or wrong (name any gap you noticed), then save.";
 
 // First person only: card verdicts tell the learner "you didn't check…" all the time.
 const HEDGE =
@@ -97,6 +102,36 @@ const handlers = {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
           message: claimsProblem,
+        });
+      }
+      const explainBackVerdictProblem = Effect.gen(function* () {
+        const shown = yield* readShownTutor;
+        if (
+          shown?.answeredCardId === undefined ||
+          shown.visibleSinceAnswer ||
+          parseCardAnswer(shown.answeredCardText ?? "")?.kind === "skipped"
+        )
+          return undefined;
+        const { projection: cards } = yield* readThread(undefined, ["turnItems"], {
+          turnItemTypes: ["dynamic_tool"],
+        });
+        const answeredCard = cards.turnItems.find(
+          (item) =>
+            item.type === "dynamic_tool" &&
+            item.id === shown.answeredCardId &&
+            (item.input as { readonly purpose?: unknown } | null)?.purpose === "explain-back",
+        );
+        return answeredCard === undefined ? undefined : EXPLAIN_BACK_VERDICT_REQUIRED;
+      });
+      const firstVerdictProblem = yield* explainBackVerdictProblem;
+      const verdictProblem =
+        firstVerdictProblem === undefined
+          ? undefined
+          : yield* Effect.andThen(Effect.sleep("1 second"), explainBackVerdictProblem);
+      if (verdictProblem !== undefined) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: verdictProblem,
         });
       }
       const { projection } = yield* readThread(undefined, ["messages", "turnItems"], {

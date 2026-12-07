@@ -10,7 +10,8 @@ import {
   sanitizeSideChatText,
   splitsSurrogatePair,
 } from "@t3tools/provider-core/server/textGenerationUtils";
-import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
+import { stripHtmlText } from "@t3tools/shared/quizCard";
+import { htmlRenderFromToolItem, sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 
 import { isNativeMaintenanceCommand } from "../CommandPolicy.ts";
@@ -171,17 +172,36 @@ export function sideChatTranscript(input: {
       role === "system" ? [] : [{ role, text, createdAt, runId }],
     ),
     ...input.turnItems.flatMap((item) => {
-      const text = item.type === "dynamic_tool" ? sentMessageFromToolItem(item) : undefined;
-      return text === undefined
-        ? []
-        : [
-            {
-              role: "assistant" as const,
-              text,
-              createdAt: item.startedAt ?? item.updatedAt,
-              runId: item.runId,
-            },
-          ];
+      if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
+      const sent = sentMessageFromToolItem(item);
+      const rendered = htmlRenderFromToolItem(item);
+      const inputRecord =
+        typeof item.input === "object" && item.input !== null
+          ? (item.input as Readonly<Record<string, unknown>>)
+          : undefined;
+      const pictureText =
+        rendered === undefined
+          ? undefined
+          : `[Picture: ${rendered.title}]${
+              typeof inputRecord?.html === "string"
+                ? (() => {
+                    const visible = clipLine(stripHtmlText(inputRecord.html), 600);
+                    return visible.length === 0 ? "" : ` ${visible}`;
+                  })()
+                : ""
+            }`;
+      return [sent, pictureText].flatMap((text) =>
+        text === undefined
+          ? []
+          : [
+              {
+                role: "assistant" as const,
+                text,
+                createdAt: item.startedAt ?? item.updatedAt,
+                runId: item.runId,
+              },
+            ],
+      );
     }),
   ]
     .filter(({ runId }) => runId === null || !input.skippedRunIds.has(runId))
