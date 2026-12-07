@@ -1065,7 +1065,7 @@ const pictureSpoilerTest = (tagged = false) => {
                     : attachmentId.startsWith("tail-")
                       ? "<p>The junk tail: 100,000 tokens at logit 0.</p>"
                       : attachmentId.startsWith("tolerance-")
-                        ? "<p>Board B: 0.2404, fail.</p>"
+                        ? "<p>Board B: 0.24, fail.</p>"
                         : attachmentId.startsWith("constant-")
                           ? "<p>Pass mark: 0.5.</p>"
                           : attachmentId.startsWith("period-")
@@ -1261,7 +1261,7 @@ const pictureSpoilerTest = (tagged = false) => {
       .handle("question_card", {
         ...card,
         question: "What is Q?",
-        number: { answer: 0.24, tolerance: 0.002 },
+        number: { answer: 0.2404, tolerance: 0.002 },
       })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(withinTolerance.at(-1)?.result).toMatchObject({ code: "invalid_request" });

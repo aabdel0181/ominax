@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import { expect, it } from "@effect/vitest";
 import * as TestClock from "effect/testing/TestClock";
+import { EXPLAIN_BACK_VERDICT_REQUIRED } from "@t3tools/shared/quizCard";
 
 import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -208,7 +209,7 @@ it.effect("refuses an explain-back save until a verdict is visible", () =>
     const refused = yield* Fiber.join(refusal);
     expect(Exit.isFailure(refused) && refused.cause).toBeTruthy();
     if (Exit.isFailure(refused))
-      expect(String(refused.cause)).toContain(KnowledgeHandlers.EXPLAIN_BACK_VERDICT_REQUIRED);
+      expect(String(refused.cause)).toContain(EXPLAIN_BACK_VERDICT_REQUIRED);
 
     expect(
       (yield* markDone(

@@ -2,6 +2,7 @@ import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import {
   cardAnswerId,
+  EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
   explainBackRetestProblem,
   parseCardAnswer,
@@ -18,9 +19,6 @@ import { KnowledgeToolkit } from "./tools.ts";
 
 const toFailure = (error: { readonly message: string }) =>
   new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message });
-
-export const EXPLAIN_BACK_VERDICT_REQUIRED =
-  "Not saved: the learner can't see your verdict on their explanation yet. First tell them, in visible text, what holds and what is missing or wrong (name any gap you noticed), then save.";
 
 // First person only: card verdicts tell the learner "you didn't check…" all the time.
 const HEDGE =

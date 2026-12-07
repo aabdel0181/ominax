@@ -306,8 +306,8 @@ The full recipe for a block sliding down a ramp:
       cardReplyProblem({
         reply: "Use this new case.",
         shownBefore: 250,
-        shownText: "The board score was 0.2404.",
-        number: { answer: 0.24, tolerance: 0.002 },
+        shownText: "Board B scores ≈ 0.24.",
+        number: { answer: 0.2404, tolerance: 0.002 },
       }),
     ).toMatch(/answer is stated just above/u);
   });
@@ -320,12 +320,13 @@ The full recipe for a block sliding down a ramp:
     };
     expect(cardReplyProblem(input)).toMatch(/uses μ/u);
     expect(
-      cardReplyProblem({ ...input, earlierText: String.raw`The symbol $\\mu$ means grip.` }),
+      cardReplyProblem({ ...input, earlierText: String.raw`The symbol $\mu$ means grip.` }),
     ).toBe(undefined);
     expect(
       cardReplyProblem({ ...input, terms: [{ term: "μ", meaning: "the grip" }] }),
     ).toBeUndefined();
     expect(cardReplyProblem({ ...input, question: "What does Ω represent?" })).toBeUndefined();
+    expect(cardReplyProblem({ ...input, question: "Which 10 μF capacitor?" })).toBeUndefined();
   });
 
   it("a Source line that states the answer refuses the card", () => {
@@ -1358,7 +1359,7 @@ The full recipe for a block sliding down a ramp:
 
   it("glosses × and ÷ written in TeX", () => {
     const result = withTermMeanings({
-      reply: String.raw`Compute $20 \\times 3$ and $12 \\div 4$.`,
+      reply: String.raw`Compute $20 \times 3$ and $12 \div 4$.`,
       terms: [],
       around: "",
       answers: [],

@@ -103,35 +103,32 @@ export function cardReplyProblem(input: {
     if (leadPicksOption(shown, input.quiz.question, answers[0], input.quiz.wrongOptions))
       return "The text right above this card points to its right option and to none of the others, so it can be picked by matching words. Teach the idea without pointing at one option, or ask a case that needs a step the text doesn't do.";
   }
-  const greekIn = (text: string) => {
-    const read = asRead(withoutCodeOrTags(text));
-    return [...new Set(read.match(/[α-ωΑ-Ω]/gu) ?? [])];
-  };
-  const cardGreek = new Set(
+  // A symbol taught only in a picture's labels (walk r19 forces μ). Ω has a built-in gloss; μF is micro.
+  const greekIn = (text: string) =>
+    asRead(withoutCodeOrTags(text))
+      .replace(/μ(?=[A-Za-zΩ])/gu, "")
+      .match(/[α-ωΑ-Ω]/gu) ?? [];
+  const seenGreek = new Set(
     [
-      input.question,
-      input.quiz?.question,
-      ...answers,
-      ...(input.quiz?.wrongOptions ?? []),
-      input.reply,
-      input.verdict,
-    ]
-      .filter((text): text is string => text !== undefined)
-      .flatMap(greekIn),
+      input.earlierText,
+      input.shownText,
+      input.answeredFeedback,
+      lead,
+      ...(input.terms ?? []).map((term) => term.term),
+    ].flatMap((text) => (text === undefined ? [] : greekIn(text))),
   );
-  cardGreek.delete("Ω");
-  if (cardGreek.size > 0) {
-    const visibleGreek = new Set(
-      [input.earlierText, input.shownText, input.answeredFeedback, input.reply, input.verdict]
-        .filter((text): text is string => text !== undefined)
-        .flatMap(greekIn),
-    );
-    for (const term of input.terms ?? [])
-      for (const letter of greekIn(term.term)) visibleGreek.add(letter);
-    const missing = [...cardGreek].filter((letter) => !visibleGreek.has(letter));
-    if (missing.length > 0)
-      return `This card uses ${missing.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
-  }
+  const untaught = [
+    ...new Set(
+      [
+        input.question,
+        ...(input.quiz === undefined ? [] : [answers[0], ...input.quiz.wrongOptions]),
+      ]
+        .flatMap((text) => (text === undefined ? [] : greekIn(text)))
+        .filter((letter) => letter !== "Ω" && !seenGreek.has(letter)),
+    ),
+  ];
+  if (untaught.length > 0)
+    return `This card uses ${untaught.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
   if (input.purpose !== undefined) return undefined;
   if (input.number !== undefined) {
     if (
@@ -335,6 +332,10 @@ export function statesAnswer(text: string, answer: string): boolean {
     "iu",
   ).test(collapse(plain));
 }
+
+// Walk r20 forces: an explain-back was saved with no verdict, so a gap the tutor noticed went unsaid.
+export const EXPLAIN_BACK_VERDICT_REQUIRED =
+  "Not saved: the learner can't see your verdict on their explanation yet. First tell them, in visible text, what holds and what is missing or wrong (name any gap you noticed), then save.";
 
 export function explainBackClaimsProblem(
   claims: ReadonlyArray<{ readonly claim: string; readonly holds: boolean }>,

@@ -58,10 +58,12 @@ import {
   cardAnswerVerdictLength,
   cardAnswerGraded,
   cardReplyProblem,
+  EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
   foldCardReply,
   lessonCardAnswers,
   MAX_REPLY,
+  parseCardAnswer,
   replyCoverage,
   quizCardProblem,
   readQuestionCard,
@@ -2577,6 +2579,19 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (isT3Name(call.name) && name === "knowledge_map_mark_done" && Array.isArray(input.claims)) {
     const claimsProblem = explainBackClaimsProblem(input.claims);
     if (claimsProblem !== undefined) return failed(claimsProblem);
+  }
+  if (
+    isT3Name(call.name) &&
+    name === "knowledge_map_mark_done" &&
+    sample.verdictPending &&
+    !sample.visibleSinceAnswer &&
+    parseCardAnswer(testCase.prompt)?.kind !== "skipped"
+  ) {
+    const answered = (testCase.setup.priorTurns ?? [])
+      .flatMap((turn) => turn.toolCalls ?? [])
+      .findLast((prior) => prior.tool === "question_card" || prior.tool === "quiz_card");
+    if (isRecord(answered?.input) && answered.input.purpose === "explain-back")
+      return failed(EXPLAIN_BACK_VERDICT_REQUIRED);
   }
   // T3 answers device calls from the world. A mock that is a T3 device error fails inside T3.
   const failure = deviceFailure(mock);

@@ -340,10 +340,7 @@ const pictureAnswers = (
   const numbers =
     withoutThousandsCommas(card.question)
       .match(/-?(?:\d+(?:\.\d+)?|\.\d+)/gu)
-      ?.filter((number) => {
-        const digits = number.replace(/^-/u, "");
-        return digits.includes(".") || digits.replace(/^\./u, "").length >= 3;
-      }) ?? [];
+      ?.filter((number) => number.replace(/^-/u, "").length >= 2) ?? [];
   return [...lessonCardAnswers(card), ...numbers];
 };
 
@@ -465,36 +462,33 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
       continue;
     }
     const text = rendered ?? stripHtmlText(readable);
-    const numberAnswer = card !== undefined && "number" in card ? card.number : undefined;
-    const questionNumbers: ReadonlyArray<string> =
-      card === undefined
-        ? []
-        : (withoutThousandsCommas(card.question).match(/-?(?:\d+(?:\.\d+)?|\.\d+)/gu) ?? []);
-    const knownQuestionNumber = (candidate: string) =>
-      questionNumbers.includes(candidate) &&
-      (statesAnswer(earlierText, candidate) || statesNumber(earlierText, candidate));
+    const number = "number" in card ? card.number : undefined;
+    // A question number the lesson already stated, like a pass mark, isn't this case's (walk r20 cw2).
+    const known = (candidate: string) =>
+      !lessonCardAnswers(card).includes(candidate) && statesNumber(earlierText, candidate);
     // Single digits are axis ticks and step numbers far more often than the answer.
-    const answer = pictureAnswers(card).find(
-      (candidate) =>
-        (numberAnswer !== undefined &&
-          pictureNumberWithinTolerance(text, numberAnswer.answer, numberAnswer.tolerance)) ||
-        (statesAnswer(readable, candidate) && !knownQuestionNumber(candidate)) ||
-        ("keyPoints" in card &&
-          card.keyPoints?.includes(candidate) === true &&
-          answerIsRestated(text, candidate)) ||
-        (candidate.replace(/^-/u, "").length >= 2 &&
-          statesNumber(text, candidate) &&
-          !knownQuestionNumber(candidate)),
-    );
-    // Too short to refuse on (ticks, step numbers, symbols), but not proven absent either.
+    const answer =
+      number !== undefined && pictureNumberWithinTolerance(text, number.answer, number.tolerance)
+        ? String(number.answer)
+        : pictureAnswers(card).find(
+            (candidate) =>
+              !known(candidate) &&
+              (statesAnswer(readable, candidate) ||
+                ("keyPoints" in card &&
+                  card.keyPoints?.includes(candidate) === true &&
+                  answerIsRestated(text, candidate)) ||
+                (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate))),
+          );
+    // Too short to refuse on (ticks, step numbers, symbols), but not proven absent either. A bare
+    // digit is an axis tick; only "= 1" or "≈ 1" may state it (walk r20 phys).
     if (
       answer === undefined &&
       lessonCardAnswers(card).some((candidate) => {
         if (!statesShortAnswer(text, candidate)) return false;
-        const normalized = candidate.trim().replace(/[−–]/gu, "-");
-        if (!/^-?\d$/u.test(normalized)) return true;
-        return new RegExp(`(?:=|≈|\\\\approx\\b|:)\\s*${normalized}(?![\\d\\p{L}_])`, "iu").test(
-          text,
+        const digit = candidate.trim().replace(/[−–]/gu, "-");
+        return (
+          !/^-?\d$/u.test(digit) ||
+          new RegExp(`(?:=|≈|:)\\s*${digit}(?![\\d\\p{L}_])`, "u").test(text.replace(/[−–]/gu, "-"))
         );
       })
     ) {
