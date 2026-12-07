@@ -82,10 +82,12 @@ import * as NodeUtil from "node:util";
 import { parseCliArgs } from "@t3tools/shared/cliArgs";
 import {
   cardAnswerVerdictLength,
+  cardAnswerGraded,
   coverageTokens,
   QUESTION_CARD_TOOL_NAME,
   QUIZ_CARD_TOOL_NAME,
   replyCoverage,
+  stripLeadingCardGrade,
   withoutCardAnswerTag,
 } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
@@ -11609,10 +11611,17 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           if (input.context.assistant.emittedNativeItemIds.has(input.nativeItemId)) {
             return undefined;
           }
+          const text =
+            isLessonCardAnswerTurn(input.context.input) &&
+            cardAnswerGraded(input.context.input.message.text) &&
+            input.context.assistant.emittedNativeItemIds.size === 0
+              ? stripLeadingCardGrade(input.text)
+              : input.text;
           input.context.assistant.emittedNativeItemIds.add(input.nativeItemId);
           const now = yield* DateTime.now;
           yield* publishAssistantArtifacts({
             ...input,
+            text,
             status: "completed",
             startedAt: now,
             completedAt: now,

@@ -1,16 +1,18 @@
 import * as Effect from "effect/Effect";
 
-import { cardAnswerGraded, stripLeadingCardGrade } from "@t3tools/shared/quizCard";
+import {
+  cardAnswerGraded,
+  stripLeadingCardGrade,
+  withTermMeanings,
+} from "@t3tools/shared/quizCard";
 
 import * as McpToolAccess from "../../McpToolAccess.ts";
-import { loadCaller } from "../../threadAccess.ts";
 import { readShownTutor } from "../quiz/handlers.ts";
 import { MessageToolkit } from "./tools.ts";
 
 const handlers = {
-  send_to_user: McpToolAccess.actsAsCaller((input) =>
+  send_to_user: McpToolAccess.actsAsCaller((input, { caller }) =>
     Effect.gen(function* () {
-      const { caller } = yield* loadCaller();
       if (caller?.tags?.includes("lesson") !== true)
         return {
           sentMessage: input.message,
@@ -23,7 +25,16 @@ const handlers = {
         cardAnswerGraded(shown.answeredCardText ?? "")
           ? stripLeadingCardGrade(input.message)
           : input.message;
-      return { sentMessage, message: "Shown to the user. Don't repeat it." };
+      return {
+        sentMessage: withTermMeanings({
+          reply: sentMessage,
+          terms: [],
+          around: "",
+          answers: [],
+          ...(shown === undefined ? {} : { earlier: `${shown.earlierText}\n${shown.text}` }),
+        }),
+        message: "Shown to the user. Don't repeat it.",
+      };
     }),
   ),
 } satisfies McpToolAccess.Handlers<typeof MessageToolkit.tools>;

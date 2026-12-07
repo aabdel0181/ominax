@@ -2,7 +2,7 @@ import { gitWrites } from "./lessonGitWrites.ts";
 import { commandIndex, commandName, nestedShellCommands, shellTokens } from "./lessonShell.ts";
 import { clean } from "./lessonPath.ts";
 export const LESSON_TOOL_DENIAL_REASON =
-  "Lessons can read anywhere but can't write or delete files, use the network, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file.";
+  "Lessons can read anywhere but can't write or delete files, use the network, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file. OminaX has no `!` command mode, so the learner runs commands in their own terminal.";
 export const LESSON_DISK_SCAN_DENIAL_REASON =
   "Lessons can't scan the whole disk; it takes minutes while the learner waits. Search the project or a named folder instead.";
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
