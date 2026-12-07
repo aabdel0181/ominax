@@ -6,6 +6,7 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { isEntrypoint } from "./entrypoint.ts";
@@ -52,7 +53,7 @@ describe("isEntrypoint", () => {
     },
   );
 
-  it.skipIf(!isLinux)("sets /proc/<pid>/comm to t3 without overwriting /proc/<pid>/cmdline", () => {
+  it.skipIf(!isLinux)("sets /proc/<pid>/comm without overwriting /proc/<pid>/cmdline", () => {
     const dir = makeTempDir();
     try {
       const probePath = NodePath.join(dir, "probe.mjs");
@@ -93,7 +94,7 @@ describe("isEntrypoint", () => {
         comm: string;
         cmdline: string[];
       };
-      expect(proc.comm).toBe("t3");
+      expect(proc.comm).toBe(T3_LEARN_COMMAND);
       expect(proc.cmdline.slice(-cliArgs.length - 1)).toEqual([binPath, ...cliArgs]);
       expect(proc.cmdline.join(" ")).toMatch(/ serve --host 127\.0\.0\.1 --port \d+/);
     } finally {
