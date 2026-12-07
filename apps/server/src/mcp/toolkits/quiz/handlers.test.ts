@@ -163,6 +163,77 @@ describe("quiz card reply visibility", () => {
       ]).count,
     ).toBe(cardReply.length);
   });
+
+  it("uses the learner message that started the active run when a later message is queued", () => {
+    const activeRunId = RunId.make("run:active");
+    const queuedRunId = RunId.make("run:queued");
+    expect(
+      shownTutorText(
+        [
+          { ...at(26, "user", "The answer is 20 N.\n\n(card card-1)"), runId: activeRunId },
+          { ...at(30, "user", "Please continue."), runId: queuedRunId },
+        ],
+        activeRunId,
+      ),
+    ).toMatchObject({ answeredCard: true, answeredCardId: "card-1", visibleSinceAnswer: false });
+  });
+
+  it.effect("refuses a card without a verdict while a queued learner message is newer", () => {
+    const threadId = ThreadId.make("quiz-active-run-test");
+    const activeRunId = RunId.make("run:active");
+    const queuedRunId = RunId.make("run:queued");
+    const shell = { ...McpToolAccessTestkit.liveThreadShell(threadId), activeRunId };
+    const context = {
+      environmentId: EnvironmentId.make("quiz-active-run-environment"),
+      requestNamespace: "quiz-active-run-session",
+      thread: {
+        threadId,
+        providerSessionId: "quiz-active-run-session",
+        providerInstanceId: ProviderInstanceId.make("codex"),
+      },
+      client: undefined,
+      capabilities: new Set(["orchestration" as const]),
+      issuedAt: 0,
+    } satisfies McpInvocationContext.McpInvocationScope;
+    const messages = [
+      { ...at(26, "user", "The answer is 20 N.\n\n(card card-1)"), runId: activeRunId },
+      { ...at(30, "user", "Please continue."), runId: queuedRunId },
+    ];
+    return Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      const fiber = yield* toolkit
+        .handle("question_card", {
+          terms: [],
+          reply: "x".repeat(250),
+          source: "",
+          question: "What is the force?",
+          number: { answer: 20, tolerance: 0 },
+        })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
+      yield* TestClock.adjust("1 second");
+      const result = yield* Fiber.join(fiber);
+      expect(result.at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringMatching(/no verdict on it is visible/u),
+      });
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+          Layer.succeed(McpInvocationContext.McpInvocationContext, context),
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getThreadShell: () => Effect.succeed(shell),
+            getTurnItem: () => Effect.succeed({ item: null as never }),
+            getProjectThreadRecords: () =>
+              Effect.succeed({
+                ...McpToolAccessTestkit.idleThreadProjection(shell),
+                messages,
+              } as unknown as OrchestrationV2ThreadProjection),
+          }),
+        ),
+      ),
+    );
+  });
 });
 
 // Card replies are stored after other messages, so the second row is the projection's real order.
@@ -375,6 +446,32 @@ it.effect("strips a folded verdict only after a graded card answer", () => {
       | undefined;
     const gradedReply = gradedResult?.questionCard?.reply;
     expect(gradedReply).toBe(`Because the balance is stable.\n\n${"x".repeat(250)}`);
+
+    const correctedFiber = yield* ask(
+      [
+        at(26, "user", 'Number answer: "3", right.\n\n(card card-1)'),
+        at(
+          36,
+          "assistant",
+          "You worked out the balance at both times, which is the reliable method.",
+        ),
+      ],
+      {
+        terms: [],
+        reply: "x".repeat(250),
+        source: "",
+        question: "Mass?",
+        number: { answer: 3, tolerance: 0 },
+        verdict: "Right. But your last claim was wrong: the balance does not force motion.",
+      },
+    ).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    const corrected = yield* Fiber.join(correctedFiber);
+    expect(corrected.at(-1)?.result).toMatchObject({
+      questionCard: {
+        reply: `But your last claim was wrong: the balance does not force motion.\n\n${"x".repeat(250)}`,
+      },
+    });
 
     const freeTextFiber = yield* ask([at(26, "user", "I think so.\n\n(card card-1)")], {
       terms: [],
@@ -1121,7 +1218,7 @@ it.effect.each([
   // A render that failed never reached the learner.
   {
     status: "failed",
-    input: { html: "<p>Regrade or re-run the failed check now.</p>" },
+    input: {},
     refused: false,
   },
 ] as const)(
@@ -1186,7 +1283,12 @@ it.effect.each([
       expect(result.at(-1)?.result).toMatchObject(
         refused
           ? { message: expect.stringMatching(/earlier picture shows its answer/u) }
-          : { questionCard: { question: card.question } },
+          : {
+              questionCard: {
+                question: card.question,
+                ...(status === "failed" ? { picturesChecked: true } : {}),
+              },
+            },
       );
     }).pipe(
       Effect.provide(

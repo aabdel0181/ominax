@@ -12,6 +12,7 @@ import {
   statesAnswer,
   hasUnrenderedPictureMath,
   withoutShownParagraphs,
+  withoutShownVerdictSentences,
   cardReplyProblem,
   explainBackClaimsProblem,
   explainBackRetestProblem,
@@ -108,6 +109,17 @@ describe("quiz cards", () => {
       "Now run it backwards.",
     );
     expect(withoutShownParagraphs(example, example)).toBe(example);
+  });
+
+  it("drops verdict sentences already covered by the sent why", () => {
+    const why =
+      "You worked out the formula at both times, which is the reliable method: −5 m puts the cart on the −x side, and moving to −5.61 m is a decrease, so it's heading toward −x.";
+    const verdict =
+      "The cart was right. But the last claim in your summary was wrong: a position vector pointing −î doesn't force motion toward −x. The lift was at −6 m and rising.";
+    expect(withoutShownVerdictSentences(verdict, why)).toBe(
+      "But the last claim in your summary was wrong: a position vector pointing −î doesn't force motion toward −x. The lift was at −6 m and rising.",
+    );
+    expect(withoutShownVerdictSentences(why, why)).toBe("");
   });
 
   it("finds the card the lesson still shows open and spots a picture that states its answer", () => {
