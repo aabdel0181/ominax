@@ -791,7 +791,7 @@ function assistantMessage(updatedAt = "2026-06-20T00:00:03.000Z") {
 }
 
 it("says a lesson card answer's why is pending until the tutor's first words in its run", () => {
-  const answer = { ...userMessage(), text: 'Number answer: "40 N", wrong.\n\n(card c-1)' };
+  const answer = { ...userMessage(), text: "It pushes back with 40 N.\n\n(card c-1)" };
   const answerRow = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
     deriveThreadFeedPresentation(
       buildThreadFeed(items.map((item, position) => projected(item, position))),

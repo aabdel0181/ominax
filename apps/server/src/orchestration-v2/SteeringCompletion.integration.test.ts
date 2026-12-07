@@ -3418,7 +3418,7 @@ it.effect("tells the provider that a card-graded answer's grade is already on th
     const answer = (volts: string) =>
       `Number answer: "${volts} V", wrong. My thinking: a guess\n\n(card card-1)`;
     const noted = (volts: string) =>
-      `Number answer: "${volts} V", wrong. The card already shows the learner this grade; don't restate it. Give the why first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. My thinking: a guess\n\n(card card-1)`;
+      `Number answer: "${volts} V", wrong. The card already shows the learner this grade, the right answer and its explanation; don't repeat them, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: before any other tool call, send just that in a line or two with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent. Otherwise send no why. Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own. My thinking: a guess\n\n(card card-1)`;
     yield* Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
