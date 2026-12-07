@@ -110,7 +110,7 @@ it.effect("refuses the third lesson preview in one run", () =>
   }),
 );
 
-const render = (messages: ReadonlyArray<unknown>) =>
+const render = (messages: ReadonlyArray<unknown>, sideChat = true) =>
   Effect.gen(function* () {
     const toolkit = yield* HtmlRenderToolkit;
     return yield* toolkit
@@ -128,7 +128,9 @@ const render = (messages: ReadonlyArray<unknown>) =>
           getThreadShell: () =>
             Effect.succeed({
               ...Testkit.liveThreadShell(threadId, { activeRunId: runId }),
-              sideChat: { lessonThreadId: ThreadId.make("html-lesson-parent") },
+              ...(sideChat
+                ? { sideChat: { lessonThreadId: ThreadId.make("html-lesson-parent") } }
+                : { tags: ["lesson"] }),
             } as never),
           getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
         }),
@@ -152,6 +154,9 @@ it.effect("tells a side chat whose picture came before any words to answer in wo
     );
     const answer = { ...question, id: "answer", role: "assistant", text: "It divides exp(z_i)." };
     expect(JSON.stringify(yield* render([question, answer]))).toContain(
+      "reply with only what it doesn't already say",
+    );
+    expect(JSON.stringify(yield* render([question], false))).toContain(
       "reply with only what it doesn't already say",
     );
   }),
