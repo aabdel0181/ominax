@@ -107,6 +107,7 @@ function planForkTargetThread(input: {
     pinnedAt: null,
     pinOrderKey: null,
     activeOrderKey: null,
+    activeOrderAt: null,
     autoSettleDisabledAt: null,
     // A guest link belongs to the thread it was made for.
     guestShare: null,
