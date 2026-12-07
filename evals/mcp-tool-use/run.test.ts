@@ -225,6 +225,36 @@ it("passes a good run and names every rule a bad run breaks", () => {
   ]);
 });
 
+it("counts a refused then retried card once toward maxCalls", () => {
+  const card = { tool: "question_card", input: { question: "Problem 1" } };
+  const run = (calls: SampleRun["calls"]): SampleRun => ({
+    calls,
+    text: "",
+    stopReason: "end_turn",
+  });
+  const expect = { maxCalls: { question_card: 1 } };
+  assert.deepEqual(
+    failed(
+      expect,
+      run([
+        { step: 0, ...card, failed: true },
+        { step: 1, ...card, failed: false },
+      ]),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    failed(
+      expect,
+      run([
+        { step: 0, ...card, failed: false },
+        { step: 1, ...card, failed: false },
+      ]),
+    ),
+    ["maxCalls question_card <= 1"],
+  );
+});
+
 it.each([
   [
     "saves pset 2 before another pset and unit prep",

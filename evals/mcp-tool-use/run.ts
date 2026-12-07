@@ -3077,8 +3077,15 @@ export const gradeSample = (
   }
   for (const [t, n] of Object.entries(expect.minCalls ?? {}))
     add(`minCalls ${t} >= ${n}`, count(t) >= n);
+  // A refused card showed the learner nothing, so a retried card still counts once.
+  const shownCount = (tool: string) =>
+    calls.filter(
+      (call) =>
+        matchesTool(tool, call.tool) &&
+        !(call.failed && (call.tool === "quiz_card" || call.tool === "question_card")),
+    ).length;
   for (const [t, n] of Object.entries(expect.maxCalls ?? {}))
-    add(`maxCalls ${t} <= ${n}`, count(t) <= n);
+    add(`maxCalls ${t} <= ${n}`, shownCount(t) <= n);
   if (expect.newThreads !== undefined) {
     const requests = newThreadRequests(calls);
     add(
