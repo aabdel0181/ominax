@@ -378,7 +378,10 @@ export function stripLeadingCardGrade(text: string) {
 
 /** The reply without paragraphs the learner already sees word for word above the card. */
 export function withoutShownParagraphs(reply: string, shownText: string): string {
-  const shown = collapse(shownText);
+  // Sent lesson text carries inline symbol glosses that the reply's copy of it lacks.
+  const shown = collapse(
+    SYMBOL_TERMS.reduce((text, { meaning }) => text.replaceAll(` (${meaning})`, ""), shownText),
+  );
   const kept = reply
     .split(/\n{2,}/u)
     .filter((paragraph) => collapse(paragraph).length < 40 || !shown.includes(collapse(paragraph)));
@@ -1019,7 +1022,7 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   { term: "Ω", meaning: "ohms, the unit of electrical resistance; kΩ is a thousand ohms" },
   { term: "<", meaning: "less than" },
   { term: ">", meaning: "greater than" },
-  { term: "°", meaning: "degrees, the unit for angles (a full turn is 360°)" },
+  { term: "°", meaning: "degrees, the unit for angles; a full turn is 360°" },
   {
     term: "logarithm",
     meaning: "the power you raise a base to, to get a number: log₁₀ 1000 = 3 because 10³ = 1000",

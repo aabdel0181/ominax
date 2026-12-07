@@ -158,4 +158,15 @@ describe("QuizCardTimelineCard", () => {
     expect(screen.container.querySelector("[data-markdown-math]")).not.toBeNull();
     expect(screen.getByRole("radio", { name: "$x$" })).toHaveAttribute("aria-label", "$x$");
   });
+
+  it("renders multiline questions as markdown lists", async () => {
+    await using screen = await render(
+      <QuizCardTimelineCard
+        quizCard={{ question: "Which runs pass?\n- a\n- b" }}
+        seed="multiline-1"
+        answered={false}
+      />,
+    );
+    expect(screen.container.querySelectorAll("li")).toHaveLength(2);
+  });
 });
