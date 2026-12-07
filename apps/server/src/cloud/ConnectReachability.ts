@@ -27,7 +27,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { saveUptime } from "./alwaysOn.ts";
 import { CLOUD_ENDPOINT_RUNTIME_CONFIG } from "./config.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
-import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
+import { T3_LEARN_COMMAND, T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 // cloudflared finds the edge through the SRV record `_v2-origintunneld._tcp.argotunnel.com`,
 // which names these two hosts on port 7844. QUIC and HTTP/2 both use that port.
@@ -88,21 +88,21 @@ export function classifyReachability(
     fix: string,
     hint: string | null = null,
   ): Unreachable => ({ status: "unreachable", checkedAt, cause, reason, hint, fix });
-  const restart = `Restart T3 Code. If it stays, run \`${T3_LEARN_COMMAND} connect\` again.`;
+  const restart = `Restart ${T3_LEARN_PRODUCT_NAME}. If it stays, run \`${T3_LEARN_COMMAND} connect\` again.`;
 
   if (!facts.managedTunnelConfigured) {
     // A running server reads the link `t3 connect` stores only at startup.
     return fail(
       "not_linked",
       "The server has not set up a T3 Connect tunnel.",
-      `Run \`${T3_LEARN_COMMAND} connect\`, then restart T3 Code so it applies the link.`,
+      `Run \`${T3_LEARN_COMMAND} connect\`, then restart ${T3_LEARN_PRODUCT_NAME} so it applies the link.`,
     );
   }
   if (connector === null) {
     return fail(
       "connector_not_running",
       "The tunnel client (cloudflared) is not running.",
-      "Restart T3 Code. If it stays down, check the server log for relay client errors.",
+      `Restart ${T3_LEARN_PRODUCT_NAME}. If it stays down, check the server log for relay client errors.`,
     );
   }
   const status = endpoint?.kind === "status" ? endpoint.status : null;
@@ -135,7 +135,7 @@ export function classifyReachability(
     return fail(
       "origin_unreachable",
       "The tunnel is up, but it cannot reach the T3 server on this machine.",
-      "Restart T3 Code so the tunnel uses the port the server listens on.",
+      `Restart ${T3_LEARN_PRODUCT_NAME} so the tunnel uses the port the server listens on.`,
     );
   }
   if (endpoint === null || connector.readyConnections === 0) {
@@ -159,7 +159,7 @@ export function classifyReachability(
     return fail(
       "dns_failed",
       "The T3 Connect address no longer points to this machine's tunnel (Cloudflare error 1016). T3 Connect may have removed this environment.",
-      "Link this environment again. Turn T3 Connect off and on in Settings > Sharing & access, or run `t3 connect link` and then restart T3 Code.",
+      `Link this environment again. Turn T3 Connect off and on in Settings > Sharing & access, or run \`${T3_LEARN_COMMAND} connect link\` and then restart ${T3_LEARN_PRODUCT_NAME}.`,
     );
   }
   if (status !== null) {
