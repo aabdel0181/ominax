@@ -253,6 +253,16 @@ it("counts a refused then retried card once toward maxCalls", () => {
     ),
     ["maxCalls question_card <= 1"],
   );
+  // A resent card T3 hasn't answered yet may still be refused, so the sample keeps going.
+  assert.isFalse(
+    failedEarly(
+      expect,
+      run([
+        { step: 0, ...card, failed: false },
+        { step: 1, ...card },
+      ]),
+    ),
+  );
 });
 
 it.each([

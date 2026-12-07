@@ -3153,10 +3153,14 @@ const SETTLED =
 export const failedEarly = (expect: McpToolUseCase["expect"], run: SampleRun, pasted = "") =>
   gradeSample(
     expect,
-    // A page call T3 has not answered yet may still be refused, so it is graded once it settles.
+    // A page or card call T3 has not answered yet may still be refused, so it is graded once it settles.
     {
       ...run,
-      calls: run.calls.filter((call) => !isPageTool(call.tool) || call.failed !== undefined),
+      calls: run.calls.filter(
+        (call) =>
+          !(isPageTool(call.tool) || call.tool === "quiz_card" || call.tool === "question_card") ||
+          call.failed !== undefined,
+      ),
     },
     pasted,
   ).some((check) => !check.pass && SETTLED.test(check.check));
