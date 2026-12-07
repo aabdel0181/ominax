@@ -418,8 +418,19 @@ export function foldCardReply(reply: string, source: string, verdict?: string) {
   return trimmedSource === "" ? shownReply : `${shownReply}\n\nSource: ${trimmedSource}`;
 }
 
+// A whole praise sentence goes: cutting only its first words left "That's the trap…", which read as
+// a wrong verdict (APP-193). Praise phrases only, so "Right angles…" and "You're right that…" stay,
+// and fixed words only, so "Right, and the reason is…" keeps its reason.
+const APPROVAL_SENTENCE =
+  /^\s*[*_~`]*(?:exactly|spot on|correct|right|yes|good|great|nice|perfect|well done|(?:exactly|absolutely|perfectly|quite) right|good (?:reasoning|thinking|work|catch)|that['’]s (?:exactly |just |absolutely )?(?:right|correct|it|the right \p{L}+)|that['’]s exactly the \p{L}+|(?:every|each) step(?: in (?:that|the|your) chain)? (?:was|is) (?:right|correct)|your (?:working|reasoning|answer|logic|method|thinking|chain) (?:is |was )?(?:exactly )?(?:right|correct|sound|spot on|holds?)(?: at every step)?)(?:,\s+(?:including\b|and that['’]s the trap\b)[^.!?\n]{0,200})?[*_~`]*[.!]+[*_~`]*(?=\s|$)/iu;
+
 /** Remove a graded card's repeated opening verdict from tutor text. */
 export function stripLeadingCardGrade(text: string) {
+  let praise = APPROVAL_SENTENCE.exec(text);
+  while (praise !== null && text.slice(praise[0].length).trim() !== "") {
+    text = text.slice(praise[0].length).trimStart();
+    praise = APPROVAL_SENTENCE.exec(text);
+  }
   const match =
     /^\s*(?:[*_~`]*)(?:that['’]s\s+right|your\s+(?:working|reasoning|answer)\s+is\s+(?:exactly\s+)?(?:right|correct|spot\s+on)|(?:exactly\s+right|spot\s+on|not\s+quite|partly\s+right|right|correct|wrong|incorrect))(?:[*_~`]*)\s*(?:(?:,\s+(?:and|but)\b)|(?:[,.!?…:;—–]+|-(?=\s)))(?:[*_~`]*)\s*([\s\S]*)$/iu.exec(
       text,
@@ -835,9 +846,22 @@ export function cardAnswerId(text: string): string | undefined {
   return CARD_ANSWER_TAG.exec(text)?.[1];
 }
 
-/** The lesson progress label after a card answer: checking at once, writing from 10 s. */
-export function lessonAnswerProgressStage(elapsedSeconds: number): "checking" | "writing" {
-  return elapsedSeconds < 10 ? "checking" : "writing";
+/** A lesson run started by a card answer, and whether the learner sees a why for it yet. */
+export type LessonAnswerRun = "why-pending" | "why-shown";
+
+/** A quiz card shows its own explanation; other answers wait for the tutor's first words. */
+export function lessonAnswerRun(answerText: string, tutorWordsInRun: boolean): LessonAnswerRun {
+  return tutorWordsInRun || parseCardAnswer(withoutCardAnswerTag(answerText))?.kind === "quiz"
+    ? "why-shown"
+    : "why-pending";
+}
+
+/** The lesson progress label after a card answer: checking until a why is out, writing from 10 s. */
+export function lessonAnswerProgressStage(
+  elapsedSeconds: number,
+  run: LessonAnswerRun,
+): "checking" | "writing" {
+  return run === "why-shown" && elapsedSeconds >= 10 ? "writing" : "checking";
 }
 
 export function cardAnswerMessage(text: string, cardId: string) {
@@ -878,30 +902,40 @@ export function cardAnswerGraded(text: string) {
   );
 }
 
-// Opus at xhigh plans the whole next step before its first word, so the learner waited 30-60 s (APP-185).
-// Graded answers only: on free-text answers (opening checks) a quick why used terms before teaching defined them.
-const WHY_FIRST =
-  "before any other tool call, send just that in a line or two with send_to_user; think only about it until it is sent.";
+// Opus at Extra High plans the whole next step before its first word when the note also says how to
+// teach it: walk r20 waited 21-110 s for the why, learn.4's shorter note 2-5 s (r19b). So the rest
+// of the step comes in send_to_user's result (AFTER_WHY_SENT), once the why is out.
+const sendFirst = (what: string) =>
+  `before any other tool call, send ${what} with send_to_user. Until it is sent, think only about those lines, not about earlier turns, a picture, a card or the next step; plan those after it is sent.`;
+const WHY_FIRST = sendFirst("just that in a line or two");
 // At High, Opus kept the teaching it planned after the why in thinking and picture labels (APP-190).
 const TEACH_IN_WORDS =
-  "Then teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.";
+  "Teach the next step in words the learner sees (send_to_user, or the card's reply) before its card; your thinking never reaches them, and a picture's labels don't teach on their own.";
+
+// send_to_user's result for the first message after a card answer. Walk r20 said a wrong answer's
+// reason again in the next lead and a picture caption.
+export const AFTER_WHY_SENT = `Shown to the learner. Don't say it again, now or later (in a lead, reply or picture). ${TEACH_IN_WORDS}`;
+
+function cardAnswerNote(parsed: ParsedCardAnswer | undefined) {
+  // Free text (opening checks too): a quick verdict once used terms before teaching defined them (APP-185).
+  if (parsed === undefined)
+    return `The card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card. Otherwise give your verdict (what holds and what is missing or wrong, judged against the answer you wrote before asking) in plain words, using no term you haven't taught: ${WHY_FIRST}`;
+  // A number or blanks card shows nothing after "I don't know".
+  if (parsed.kind === "skipped")
+    return `The card shows them nothing more. Work its answer out first: ${sendFirst("that working in a few short plain steps")}`;
+  // A quiz card shows its explanation too, so a why repeated it (APP-190).
+  if (parsed.kind === "quiz")
+    return `The card already shows the learner ${parsed.grade === "unknown" ? "the right answer, its explanation and the wrong idea behind each option; don't repeat or rework them or reuse its numbers (teach on with a new case)" : "this grade, its explanation and the wrong idea behind their pick; don't repeat them"}, now or later. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`;
+  return `The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST}`;
+}
 
 export function withCardGradeNote(text: string) {
   const answer = withoutCardAnswerTag(text);
   if (answer === text) return text;
-  const parsed = parseCardAnswer(answer);
-  if (parsed === undefined)
-    return text.replace(
-      CARD_ANSWER_TAG,
-      "\n\nThe card is now closed for the learner. If this message asks for help instead of answering, give the help, then ask the card again as a new card; never send them back to the closed card.$&",
-    );
-  // A quiz card shows its explanation too, so a why repeated it (APP-190).
-  return text.replace(
-    CARD_GRADE,
-    parsed.kind === "quiz"
-      ? `$& The card already shows the learner this grade, its explanation and the wrong idea behind their pick; don't repeat them. If their thinking holds something the card doesn't answer (a slip, a wrong claim, a question), answer just that first: ${WHY_FIRST} Otherwise send no why. ${TEACH_IN_WORDS}`
-      : `$& The card already shows the learner this grade; don't restate it. Give the why first: ${WHY_FIRST} ${TEACH_IN_WORDS}`,
-  );
+  const note = cardAnswerNote(parseCardAnswer(answer));
+  return CARD_GRADE.test(answer)
+    ? text.replace(CARD_GRADE, `$& ${note}`)
+    : text.replace(CARD_ANSWER_TAG, `\n\n${note}$&`);
 }
 
 export function withoutCardAnswerTag(text: string) {

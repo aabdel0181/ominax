@@ -107,7 +107,7 @@ import {
   timelineTurnFoldRunIdsByEntryId,
   timelineRowHistoryEndOrdinal,
   liveAnswerPreview,
-  isLessonCardAnswerRun,
+  lessonCardAnswerRun,
   type MessagesTimelineRow,
   type TimelineLatestRun,
 } from "./MessagesTimeline.logic";
@@ -1458,7 +1458,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     latestRunId: latestRun?.runId ?? null,
     liveAnswerPreview:
       isWorking && toolCallVisibility === "zen" ? liveAnswerPreview(timelineEntries, lesson) : null,
-    lessonCardAnswerRun: isLessonCardAnswerRun(
+    lessonCardAnswerRun: lessonCardAnswerRun(
       timelineEntries,
       latestRun ?? null,
       runningRunId ?? null,

@@ -84,7 +84,7 @@ import {
   parseCardAnswer,
   withBareMathSymbols,
 } from "@t3tools/shared/quizCard";
-import type { QuestionCard } from "@t3tools/shared/quizCard";
+import type { LessonAnswerRun, QuestionCard } from "@t3tools/shared/quizCard";
 import { numberAnswerExpected } from "@t3tools/shared/quizCard";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
@@ -1989,7 +1989,7 @@ function RunFoldWorking(props: {
   environmentId: EnvironmentId;
   startedAt: string;
   rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
-  lessonCardAnswer: boolean;
+  lessonCardAnswer: LessonAnswerRun | undefined;
 }) {
   const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(true));
   const seconds = Math.floor((nowMs - Date.parse(props.startedAt)) / 1_000);
@@ -1998,7 +1998,7 @@ function RunFoldWorking(props: {
   const duration = seconds > 0 ? formatDuration(seconds * 1_000, messages) : gt`${{ seconds: 0 }}s`;
   const label = !props.lessonCardAnswer
     ? gt`Working for ${{ duration }}`
-    : lessonAnswerProgressStage(seconds) === "checking"
+    : lessonAnswerProgressStage(seconds, props.lessonCardAnswer) === "checking"
       ? messages(msg`Checking your answer… ${{ duration }}`)
       : messages(msg`Writing your next question… ${{ duration }}`);
   return (
@@ -2288,7 +2288,7 @@ function renderFeedEntry(
             environmentId={props.environmentId}
             startedAt={entry.workingSince}
             rowSizing={props.workRowSizing}
-            lessonCardAnswer={entry.lessonCardAnswer === true}
+            lessonCardAnswer={entry.lessonCardAnswer}
           />
         ) : (
           <RunFoldButton
@@ -2313,14 +2313,14 @@ function renderFeedEntry(
   }
 
   if (entry.type === "thinking") {
-    if (entry.lessonCardAnswer === true) {
+    if (entry.lessonCardAnswer !== undefined) {
       if (props.toolCallVisibility !== "zen") return null;
       return (
         <RunFoldWorking
           environmentId={props.environmentId}
           startedAt={entry.createdAt}
           rowSizing={props.workRowSizing}
-          lessonCardAnswer
+          lessonCardAnswer={entry.lessonCardAnswer}
         />
       );
     }
