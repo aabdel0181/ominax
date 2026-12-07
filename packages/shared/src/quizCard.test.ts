@@ -355,7 +355,7 @@ The full recipe for a block sliding down a ramp:
         "A crate weighing 50 N slides down a 37° ramp with coefficient of friction 0.5. Use g = 10 m/s², sin 37° = 0.6 and cos 37° = 0.8.",
       shownBefore: shownText.length,
       shownText,
-      numberCard: true,
+      number: { answer: 2, tolerance: 0 },
       answers: ["2"],
     };
     expect(cardReplyProblem(input)).toBeUndefined();
@@ -381,6 +381,43 @@ The full recipe for a block sliding down a ramp:
         shownText: "",
         earlierText,
         answeredFeedback: String.raw`$f = \mu F_N$`,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("refuses a number card whose answer is within tolerance in the text above", () => {
+    expect(
+      cardReplyProblem({
+        reply: "Use this new case.",
+        shownBefore: 250,
+        shownText: "Board B scores ≈ 0.24.",
+        number: { answer: 0.2404, tolerance: 0.002 },
+      }),
+    ).toMatch(/answer is stated just above/u);
+  });
+
+  it("refuses a card whose Greek letter no visible text has shown", () => {
+    const input = {
+      reply: "x".repeat(250),
+      question: "What does μ represent?",
+      shownBefore: 250,
+    };
+    expect(cardReplyProblem(input)).toMatch(/uses μ/u);
+    expect(
+      cardReplyProblem({ ...input, earlierText: String.raw`The symbol $\mu$ means grip.` }),
+    ).toBe(undefined);
+    expect(
+      cardReplyProblem({ ...input, terms: [{ term: "μ", meaning: "the grip" }] }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...input, question: "What does Ω represent?" })).toBeUndefined();
+    expect(cardReplyProblem({ ...input, question: "Which 10 μF capacitor?" })).toBeUndefined();
+    // Wrong options may name symbols the lesson never used.
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: "μ is the grip number.",
+        answers: ["μ"],
+        quiz: { question: "Which symbol is the grip number?", wrongOptions: ["θ", "ρ"] },
       }),
     ).toBeUndefined();
   });
@@ -465,7 +502,7 @@ The full recipe for a block sliding down a ramp:
     (reply, refused) => {
       const problem = cardReplyProblem({
         reply,
-        numberCard: true,
+        number: { answer: 2, tolerance: 0 },
         shownBefore: 250,
         shownText: reply,
       });
@@ -475,11 +512,13 @@ The full recipe for a block sliding down a ramp:
   );
   it("lets a number reply teach a formula first, and refuses one restated from earlier in the lesson", () => {
     const reply = String.raw`Friction is $f = \mu F_N$. A crate with $F_N = 50$ N slides on a floor with $\mu = 0.3$.`;
-    expect(cardReplyProblem({ reply, numberCard: true, shownBefore: 250 })).toBeUndefined();
+    expect(
+      cardReplyProblem({ reply, number: { answer: 2, tolerance: 0 }, shownBefore: 250 }),
+    ).toBeUndefined();
     expect(
       cardReplyProblem({
         reply,
-        numberCard: true,
+        number: { answer: 2, tolerance: 0 },
         shownBefore: 250,
         earlierText: String.raw`Friction opposes sliding: $f = \mu F_N$.`,
       }),
@@ -487,7 +526,7 @@ The full recipe for a block sliding down a ramp:
     expect(
       cardReplyProblem({
         reply: String.raw`The part into the ramp is $W_\perp = W\cos\theta$. A 2 kg block sits on a 30° ramp.`,
-        numberCard: true,
+        number: { answer: 2, tolerance: 0 },
         shownBefore: 250,
         shownText: String.raw`The part along the ramp is $W_\parallel = W\sin\theta$.`,
       }),
@@ -507,7 +546,7 @@ The full recipe for a block sliding down a ramp:
     expect(
       cardReplyProblem({
         reply: formula,
-        numberCard: true,
+        number: { answer: 2, tolerance: 0 },
         purpose: "explain-back",
         shownBefore: 0,
         shownText: formula,
@@ -516,7 +555,7 @@ The full recipe for a block sliding down a ramp:
     expect(
       cardReplyProblem({
         reply: "A new ramp has a steeper angle.",
-        numberCard: true,
+        number: { answer: 2, tolerance: 0 },
         verdict: formula,
         shownText: formula,
         shownBefore: 250,
@@ -1444,6 +1483,39 @@ The full recipe for a block sliding down a ramp:
         { term: "logits", meaning: "raw scores" },
       ]).match(/\(/gu)?.length,
     ).toBe(1);
+  });
+
+  it("glosses × and ÷ written in TeX", () => {
+    const result = withTermMeanings({
+      reply: String.raw`Compute $20 \times 3$ and $12 \div 4$.`,
+      terms: [],
+      around: "",
+      answers: [],
+    });
+    expect(result).toContain("×: multiplied by.");
+    expect(result).toContain("÷: divided by.");
+  });
+
+  it("puts a gloss line after the paragraph that first uses the symbol", () => {
+    expect(
+      withTermMeanings({
+        reply: "First paragraph uses $T \\approx 1$.\n\nSecond paragraph continues.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toBe(
+      "First paragraph uses $T \\approx 1$.\n\n≈: about equal to.\n\nSecond paragraph continues.",
+    );
+    // Never inside a display block that spans a blank line.
+    expect(
+      withTermMeanings({
+        reply: "$$\nT \\approx 1\n\n$$\n\nThe sum.",
+        terms: [],
+        around: "",
+        answers: [],
+      }),
+    ).toBe("$$\nT \\approx 1\n\n$$\n\nThe sum.\n\n≈: about equal to.");
   });
 
   // The old tag pattern took 212 s on 10,000 spaces; a linear one takes about 5 ms.

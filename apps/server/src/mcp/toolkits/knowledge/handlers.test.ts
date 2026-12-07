@@ -5,9 +5,14 @@ import {
   type OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as DateTime from "effect/DateTime";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import { expect, it } from "@effect/vitest";
+import * as TestClock from "effect/testing/TestClock";
+import { EXPLAIN_BACK_VERDICT_REQUIRED } from "@t3tools/shared/quizCard";
 
 import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -32,6 +37,30 @@ const answer = (id: string) => ({
   id: `answer-${id}`,
   role: "user",
   text: `Mine.\n\n(card ${id})`,
+  createdAt: DateTime.makeUnsafe("2026-01-01T00:00:02Z"),
+});
+
+const explainBackAnswer = (id: string) => ({
+  ...answer(id),
+  text: `The learner's explanation.\n\n(card ${id})`,
+});
+
+const visibleTutorMessage = (text: string) => ({
+  id: "visible-verdict",
+  role: "assistant",
+  text,
+  createdAt: DateTime.makeUnsafe("2026-01-01T00:00:03Z"),
+});
+const sentTutorItem = (ordinal: number) => ({
+  id: `sent-${ordinal}`,
+  ordinal,
+  type: "dynamic_tool",
+  toolName: "mcp__t3-code__send_to_user",
+  status: "completed",
+  startedAt: DateTime.makeUnsafe("2026-01-01T00:00:03Z"),
+  updatedAt: DateTime.makeUnsafe("2026-01-01T00:00:03Z"),
+  input: { message: "Your explanation is missing the sign change." },
+  output: { structuredContent: { sentMessage: "Your explanation is missing the sign change." } },
 });
 
 const said = (ordinal: number, text: string) => ({
@@ -50,7 +79,7 @@ const ran = (ordinal: number, input: string) => ({
 
 const markDone = (
   turnItems: ReadonlyArray<{ readonly type: string; readonly ordinal: number }>,
-  messages: ReadonlyArray<ReturnType<typeof answer>>,
+  messages: ReadonlyArray<Record<string, unknown>>,
   claims: ReadonlyArray<{ claim: string; holds: boolean; source?: string }> = [
     { claim: "T divides the logits", holds: true },
   ],
@@ -107,7 +136,11 @@ it.effect("refuses saving an explain-back retest that only restates the correcti
     const retest = yield* Effect.flip(
       markDone(
         [card("eb1", 1, "explain-back"), card("eb2", 2, "explain-back")],
-        [answer("eb1"), answer("eb2")],
+        [
+          answer("eb1"),
+          answer("eb2"),
+          visibleTutorMessage("That is close; here is the correction."),
+        ],
       ),
     );
     expect(retest).toMatchObject({
@@ -117,7 +150,7 @@ it.effect("refuses saving an explain-back retest that only restates the correcti
 
     const afterNewCase = yield* markDone(
       [card("eb1", 1, "explain-back"), card("case", 2), card("eb2", 3, "explain-back")],
-      [answer("eb1"), answer("case"), answer("eb2")],
+      [answer("eb1"), answer("case"), answer("eb2"), visibleTutorMessage("That is the verdict.")],
     );
     expect(afterNewCase.at(-1)?.result).toMatchObject({ saved: "Temperature" });
   }),
@@ -135,7 +168,11 @@ it.effect("refuses a claim the lesson hedged until its source is read after the 
       card("eb1", 3, "explain-back"),
     ];
     const save = (items: typeof lesson, source: string) =>
-      markDone(items, [answer("eb1")], [{ claim, holds: true, source }]);
+      markDone(
+        items,
+        [answer("eb1"), visibleTutorMessage("Your explanation is missing the checked pass mark.")],
+        [{ claim, holds: true, source }],
+      );
 
     expect(yield* Effect.flip(save(lesson, "cw/verify/core.py:163-208"))).toMatchObject({
       code: "invalid_request",
@@ -156,9 +193,46 @@ it.effect("refuses a claim the lesson hedged until its source is read after the 
     expect(
       (yield* markDone(
         [...verdict, card("eb1", 2, "explain-back")],
-        [answer("eb1")],
+        [answer("eb1"), visibleTutorMessage("Close, but you did not check the pass mark.")],
         [{ claim, holds: true }],
       )).at(-1)?.result,
     ).toMatchObject({ saved: "Temperature" });
+  }),
+);
+
+it.effect("refuses an explain-back save until a verdict is visible", () =>
+  Effect.gen(function* () {
+    const refusal = yield* Effect.exit(
+      markDone([card("eb1", 1, "explain-back")], [explainBackAnswer("eb1")]),
+    ).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    const refused = yield* Fiber.join(refusal);
+    expect(Exit.isFailure(refused) && refused.cause).toBeTruthy();
+    if (Exit.isFailure(refused))
+      expect(String(refused.cause)).toContain(EXPLAIN_BACK_VERDICT_REQUIRED);
+
+    expect(
+      (yield* markDone(
+        [card("eb1", 1, "explain-back"), sentTutorItem(2)],
+        [explainBackAnswer("eb1")],
+      )).at(-1)?.result,
+    ).toMatchObject({ saved: "Temperature" });
+    expect(
+      (yield* markDone(
+        [card("eb1", 1, "explain-back")],
+        [
+          explainBackAnswer("eb1"),
+          visibleTutorMessage("Your explanation is missing the sign change."),
+        ],
+      )).at(-1)?.result,
+    ).toMatchObject({ saved: "Temperature" });
+  }),
+);
+
+it.effect("saves without a verdict when the last answer wasn't an explain-back", () =>
+  Effect.gen(function* () {
+    expect((yield* markDone([card("card-1", 1)], [answer("card-1")])).at(-1)?.result).toMatchObject(
+      { saved: "Temperature" },
+    );
   }),
 );
