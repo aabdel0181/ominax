@@ -108,28 +108,29 @@ export function QuizCard(props: {
         <Text className="font-t3-medium text-base">{props.quizCard.question}</Text>
       )}
       <View accessibilityRole="radiogroup" accessibilityLabel="Answer" className="mt-3 gap-2">
-        {options.map((option) => (
-          <Pressable
-            key={option.option}
-            accessibilityRole="radio"
-            accessibilityLabel={option.option}
-            accessibilityState={{
-              checked: (selected ?? savedAnswer?.answer) === option.option,
-              disabled: revealed,
-            }}
-            disabled={revealed || sending}
-            onPress={() => setSelected(option.option)}
-            className={cn(
-              "rounded-xl border px-3 py-3",
-              selected === option.option ? "border-primary bg-primary/10" : "border-border",
-            )}
-          >
-            <Text>
-              {option.option}
-              {revealed && option.correct ? " (right)" : ""}
-            </Text>
-          </Pressable>
-        ))}
+        {options.map((option) => {
+          const label = `${option.option}${revealed && option.correct ? " (right)" : ""}`;
+          return (
+            <Pressable
+              key={option.option}
+              accessibilityRole="radio"
+              accessibilityLabel={option.option.replaceAll("$", "")}
+              accessibilityState={{
+                checked: (selected ?? savedAnswer?.answer) === option.option,
+                disabled: revealed,
+              }}
+              disabled={revealed || sending}
+              onPress={() => setSelected(option.option)}
+              className={cn(
+                "rounded-xl border px-3 py-3",
+                selected === option.option ? "border-primary bg-primary/10" : "border-border",
+              )}
+            >
+              {/* Typeset maths is selectable text, so it lets the tap through to the option. */}
+              <View pointerEvents="none">{renderCardText(label) ?? <Text>{label}</Text>}</View>
+            </Pressable>
+          );
+        })}
         <Pressable
           accessibilityRole="radio"
           accessibilityState={{

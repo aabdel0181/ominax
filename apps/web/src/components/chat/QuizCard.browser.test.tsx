@@ -156,7 +156,7 @@ describe("QuizCardTimelineCard", () => {
       />,
     );
     expect(screen.container.querySelector("[data-markdown-math]")).not.toBeNull();
-    expect(screen.getByRole("radio", { name: "$x$" })).toHaveAttribute("aria-label", "$x$");
+    expect(screen.getByRole("radio", { name: "x" })).toHaveAttribute("aria-label", "x");
   });
 
   it("renders multiline questions as markdown lists", async () => {

@@ -52,7 +52,10 @@ export const QuizCardInput = Schema.Struct({
   answer: Schema.String.pipe(Schema.check(Schema.isMaxLength(300))),
   explanation: Schema.String.pipe(Schema.check(Schema.isMaxLength(1500))),
   level: Schema.Literals(["remember", "understand", "apply", "analyse"]),
-  question: Schema.String.pipe(Schema.check(Schema.isMaxLength(2000))),
+  question: Schema.String.pipe(Schema.check(Schema.isMaxLength(2000))).annotate({
+    description:
+      "Write any maths in this card (question, answer, options, explanation) as LaTeX in $…$, as in your messages.",
+  }),
   wrongOptions: Schema.Array(
     Schema.Struct({
       option: Schema.String.pipe(Schema.check(Schema.isMaxLength(300))),
@@ -94,7 +97,9 @@ export const QuestionCardInput = Schema.Struct({
   reply,
   source,
   purpose: Schema.optional(purpose),
-  question: Schema.String.pipe(Schema.check(Schema.isMaxLength(2000))),
+  question: Schema.String.pipe(Schema.check(Schema.isMaxLength(2000))).annotate({
+    description: "Write any maths as LaTeX in $…$, as in your messages.",
+  }),
   blanks: Schema.optional(
     Schema.Array(
       Schema.Struct({
