@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 import type { SDKModel, SDKUser } from "@cursor/sdk";
 import type {
@@ -53,7 +54,7 @@ export const buildInitialCursorProviderSnapshot = Effect.fn(
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Grok Build is disabled in T3 Code settings.",
+        message: `Grok Build is disabled in ${T3_LEARN_PRODUCT_NAME} settings.`,
       },
     });
   }
@@ -269,7 +270,7 @@ export const checkCursorProviderStatus = Effect.fn("checkCursorProviderStatus")(
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Grok Build is disabled in T3 Code settings.",
+        message: `Grok Build is disabled in ${T3_LEARN_PRODUCT_NAME} settings.`,
       },
     });
   }

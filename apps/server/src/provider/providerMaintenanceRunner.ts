@@ -41,6 +41,7 @@ import {
 import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
 import type { ProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 const isServerProviderUpdateError = Schema.is(ServerProviderUpdateError);
 
 const UPDATE_OUTPUT_MAX_BYTES = 10_000;
@@ -609,7 +610,7 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* () {
                       ? "This version is no longer recommended or this installer cannot install a specific version. Refresh provider settings."
                       : unverifiedLatest
                         ? "Could not verify the latest provider version. Check the network connection and try again."
-                        : "The latest provider version is incompatible with this T3 Code release. Review provider settings.",
+                        : `The latest provider version is incompatible with this ${T3_LEARN_PRODUCT_NAME} release. Review provider settings.`,
                 }),
               );
             }
@@ -698,8 +699,7 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* () {
                             rechecked.advisory?.status === "broken" ||
                             rechecked.advisory?.status === "unsupported"
                           ) {
-                            postDrainFailure =
-                              "The latest provider version is incompatible with this T3 Code release. Review provider settings.";
+                            postDrainFailure = `The latest provider version is incompatible with this ${T3_LEARN_PRODUCT_NAME} release. Review provider settings.`;
                             return MANAGED_UPDATE_SUCCEEDED;
                           }
                         }
