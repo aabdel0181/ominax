@@ -154,7 +154,6 @@ interface TimelineFollowInput {
   readonly timelineEntries: ReadonlyArray<TimelineEntry>;
   readonly timelineAnchorMessageId: MessageId | null;
   readonly setTimelineAnchor: Dispatch<SetStateAction<TimelineAnchor>>;
-  readonly initialFollowEnd?: boolean;
 }
 
 /**
@@ -177,11 +176,10 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     timelineEntries,
     timelineAnchorMessageId,
     setTimelineAnchor,
-    initialFollowEnd,
   } = input;
   const [visitState, setVisit] = useState<TimelineFollowVisit>(() => ({
     threadKey: activeThreadKey,
-    followEnd: initialFollowEnd ?? readTimelinePosition(routeThreadKey)?.atEnd !== false,
+    followEnd: readTimelinePosition(routeThreadKey)?.atEnd !== false,
   }));
   let visit = visitState;
   if (visit.threadKey !== activeThreadKey) {

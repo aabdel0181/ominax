@@ -101,6 +101,10 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (
 
   const openingScripts = new Map<string, Array<SideChatNoteScript>>();
   const captureGates = new Map<ThreadId, Deferred.Deferred<void>>();
+  const attachmentReadGates = new Map<
+    ThreadId,
+    { readonly reached: Deferred.Deferred<void>; readonly gate: Deferred.Deferred<void> }
+  >();
   const openingRequests = new Map<string, Deferred.Deferred<void>>();
   const openingRequest = (marker: string): Deferred.Deferred<void> => {
     const existing = openingRequests.get(marker);
@@ -142,6 +146,16 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (
           return (gate === undefined ? Effect.void : Deferred.await(gate)).pipe(
             Effect.andThen(store.getCheckpointCaptureContext(threadId, ...args)),
           );
+        },
+        getThreadAttachmentIds: (threadId, ...args) => {
+          const hold = attachmentReadGates.get(threadId);
+          return (
+            hold === undefined
+              ? Effect.void
+              : Deferred.succeed(hold.reached, undefined).pipe(
+                  Effect.andThen(Deferred.await(hold.gate)),
+                )
+          ).pipe(Effect.andThen(store.getThreadAttachmentIds(threadId, ...args)));
         },
       }),
     },
@@ -340,6 +354,13 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (
     dropHeldPrompt: provider.dropHeldPrompt,
     holdCheckpointCapture: (threadId: ThreadId, gate: Deferred.Deferred<void>): void => {
       captureGates.set(threadId, gate);
+    },
+    /** Holds deletion planning at `threadId`'s attachment read; `reached` resolves once it waits. */
+    holdAttachmentRead: (
+      threadId: ThreadId,
+      hold: { readonly reached: Deferred.Deferred<void>; readonly gate: Deferred.Deferred<void> },
+    ): void => {
+      attachmentReadGates.set(threadId, hold);
     },
     mark,
     awaitEvent,

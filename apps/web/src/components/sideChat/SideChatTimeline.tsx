@@ -39,7 +39,6 @@ import { ThreadTimeline } from "../chat/ThreadTimeline";
 import { ScrollToEndButton } from "../chat/TimelineOverlays";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useTimelineFollow } from "../chat/useTimelineFollow";
-import { readTimelinePosition } from "../chat/timelineScrollAnchoring";
 import type { TimelineViewport } from "../chat/timelineViewport";
 
 const noop = () => {};
@@ -128,7 +127,6 @@ export function SideChatTimeline(props: {
     timelineEntries: EMPTY_TIMELINE_ENTRIES,
     timelineAnchorMessageId: null,
     setTimelineAnchor: noop,
-    initialFollowEnd: readTimelinePosition(sideChatKey)?.atEnd !== false,
   });
   const attachTimelineViewport = useStableCallback((viewport: TimelineViewport) => {
     const filteredViewport: TimelineViewport = {
