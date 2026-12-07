@@ -1537,7 +1537,7 @@ it.effect("an answered number card's explanation stands in for the why", () => {
         })
         .pipe(Stream.unwrap, Stream.runCollect);
     }).pipe(Effect.forkChild);
-  const result = (fiber: Fiber.Fiber<ReadonlyArray<{ readonly result: unknown }>, unknown>) =>
+  const result = <E>(fiber: Fiber.Fiber<ReadonlyArray<{ readonly result: unknown }>, E>) =>
     Effect.gen(function* () {
       yield* TestClock.adjust("1 second");
       return (yield* Fiber.join(fiber)).at(-1)?.result;
