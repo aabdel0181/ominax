@@ -198,6 +198,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
     if (shown === undefined) return { shown, problem: undefined };
     let unknownNumber: { answer: number; tolerance: number } | undefined;
     let checksExplainBack = false;
+    let afterOpeningCheck = false;
     let feedback = "";
     const answer = parseCardAnswer(shown.answeredCardText ?? "");
     const skipped = answer?.kind === "skipped";
@@ -218,6 +219,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
         if (skipped && card !== undefined && "number" in card && card.number !== undefined)
           unknownNumber = { answer: card.number.answer, tolerance: card.number.tolerance };
         const purpose = (item?.input as { readonly purpose?: unknown } | null)?.purpose;
+        afterOpeningCheck = purpose === "opening-check";
         if (unkeyed && !skipped && purpose === "explain-back" && caller.activeRunId) {
           const records = yield* threads.getProjectThreadRecords(
             { projectId: caller.projectId, threadId: caller.id },
@@ -245,6 +247,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
       cardGraded: shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? ""),
       visibleSinceAnswer: shown.visibleSinceAnswer,
       checksExplainBack,
+      afterOpeningCheck,
       ...(unknownNumber === undefined ? {} : { unknownNumber }),
     };
     return {
@@ -322,12 +325,15 @@ const skippedCardNotice = (shown: { readonly skippedCardId: string | undefined }
     ? undefined
     : "An older open card was closed as skipped by the learner's free message. Do not point back to that card; re-ask it as a new card if it is still needed.";
 
+// "10,000" is one number; split, its "000" matched "100,000" in a picture (walk r19b math).
+const withoutThousandsCommas = (text: string) => text.replace(/(?<=\d),(?=\d{3}(?!\d))/gu, "");
+
 const pictureAnswers = (
   card: ReturnType<typeof readQuestionCard> | ReturnType<typeof readQuizCard>,
 ) => {
   if (card === undefined) return [];
   const numbers =
-    card.question
+    withoutThousandsCommas(card.question)
       .match(/-?(?:\d+(?:\.\d*)?|\.\d+)/gu)
       ?.filter((number) => number.replace(/^-/u, "").length >= 2) ?? [];
   return [...lessonCardAnswers(card), ...numbers];
@@ -357,7 +363,7 @@ const statesNumber = (text: string, value: string) => {
     // `-` needs no escape outside a class, and `\-` is an invalid escape under /u.
     `(?<![\\p{L}\\p{N}_])${value.replace(/\./gu, "\\.")}(?![\\p{L}\\p{N}_])`,
     "u",
-  ).test(text.replace(/[−–]/gu, "-"));
+  ).test(withoutThousandsCommas(text.replace(/[−–]/gu, "-")));
 };
 
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (

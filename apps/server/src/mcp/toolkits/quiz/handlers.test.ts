@@ -1031,12 +1031,14 @@ const pictureSpoilerTest = (tagged = false) => {
                 ? '<img src="data:image/png;base64,AAAA" alt="">'
                 : attachmentId.startsWith("css-")
                   ? '<div style="background:url(data:image/png;base64,AAAA)"></div>'
-                  : attachmentId.startsWith("canvas-")
-                    ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
-                    : attachmentId.startsWith("script-")
-                      ? "<script>document.body.textContent = 'draw';</script>"
-                      : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
-                        "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
+                  : attachmentId.startsWith("tail-")
+                    ? "<p>The junk tail: 100,000 tokens at logit 0.</p>"
+                    : attachmentId.startsWith("canvas-")
+                      ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
+                      : attachmentId.startsWith("script-")
+                        ? "<script>document.body.textContent = 'draw';</script>"
+                        : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
+                          "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
           ),
         readPublishedText: (attachmentId: string) =>
           attachmentId.startsWith("script-answer-")
@@ -1147,6 +1149,27 @@ const pictureSpoilerTest = (tagged = false) => {
       })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(axisLabels.at(-1)?.result).toMatchObject({ questionCard: { picturesChecked: true } });
+    // Walk r19b math: "10,000" was read as "10" and "000", and "000" matched "100,000".
+    turnItems = [
+      {
+        ...picture,
+        output: { htmlRender: { ...picture.output.htmlRender, attachmentId: "tail-0-html" } },
+      },
+    ];
+    for (const [question, refused] of [
+      ["With 10,000 junk tokens at logit 0, what share do they get?", false],
+      ["With 100,000 junk tokens at logit 0, what share do they get?", true],
+    ] as const) {
+      const result = yield* toolkit
+        .handle("question_card", { ...card, question, number: { answer: 0.5, tolerance: 0.01 } })
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(result.at(-1)?.result).toMatchObject(
+        refused
+          ? { code: "invalid_request", message: expect.stringContaining("earlier picture shows") }
+          : { questionCard: { picturesChecked: true } },
+      );
+    }
+    turnItems = [picture, axisPicture];
     // A one-digit answer the picture shows is too common to refuse on, but it isn't flagged.
     const shortAnswer = yield* toolkit
       .handle("question_card", {
