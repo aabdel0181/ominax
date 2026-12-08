@@ -340,22 +340,66 @@ it.effect.each([
   },
 );
 
-it.effect("refuses a card field with an unpaired $", () => {
+const partialChecklistRead = {
+  type: "command_execution",
+  input: "sed -n 1,70p validation/CHECKLIST.md",
+};
+
+it.effect.each([
+  {
+    name: "refuses a card field with an unpaired $",
+    tool: "question_card" as const,
+    card: { question: "Dividing each score by $T$ divides their gap by $T`. Why?" },
+    turnItems: [],
+    refused: "unpaired $",
+  },
+  {
+    name: "refuses a card explanation's 'never' claim cited to a file read only in part",
+    tool: "quiz_card" as const,
+    card: {
+      question: "Which board does the gate test a check on?",
+      answer: "Mutants of the reference board",
+      explanation: "The gate never reads the prompt, only boards.",
+      level: "understand",
+      wrongOptions: [
+        { option: "The prompt's examples", wrongIdea: "Boards are what it runs." },
+        { option: "A blank board", wrongIdea: "A blank board breaks no rule." },
+      ],
+    },
+    turnItems: [partialChecklistRead],
+    refused: "read only part of it",
+  },
+  {
+    name: "ignores 'always' in a wrong option, which is false on purpose",
+    tool: "quiz_card" as const,
+    card: {
+      question: "Which board does the gate test a check on?",
+      answer: "Mutants of the reference board",
+      explanation: "Each mutant breaks one rule on purpose.",
+      level: "understand",
+      wrongOptions: [
+        { option: "It always uses the prompt's examples", wrongIdea: "It runs boards." },
+        { option: "A blank board", wrongIdea: "A blank board breaks no rule." },
+      ],
+    },
+    turnItems: [partialChecklistRead],
+    refused: undefined,
+  },
+])("$name", ({ tool, card, turnItems, refused }) => {
   const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-dollar-test"));
   return Effect.gen(function* () {
     const toolkit = yield* QuizToolkit;
     const result = yield* toolkit
-      .handle("question_card", {
+      .handle(tool, {
         terms: [],
         reply: "x".repeat(250),
-        source: "",
-        question: "Dividing each score by $T$ divides their gap by $T`. Why?",
-      })
+        source: "validation/CHECKLIST.md (item 3)",
+        ...card,
+      } as never)
       .pipe(Stream.unwrap, Stream.runCollect);
-    expect(result.at(-1)?.result).toMatchObject({
-      code: "invalid_request",
-      message: expect.stringContaining("unpaired $"),
-    });
+    const message = (result.at(-1)?.result as { readonly message?: string } | undefined)?.message;
+    if (refused !== undefined) expect(message).toContain(refused);
+    else expect(result.at(-1)?.result).toHaveProperty("quizCard");
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -375,11 +419,10 @@ it.effect("refuses a card field with an unpaired $", () => {
         Layer.mock(ThreadManagement.ThreadManagementService)({
           getThreadShell: () => Effect.succeed(shell),
           getProjectThreadRecords: () =>
-            Effect.succeed(
-              McpToolAccessTestkit.idleThreadProjection(
-                shell,
-              ) as unknown as OrchestrationV2ThreadProjection,
-            ),
+            Effect.succeed({
+              ...McpToolAccessTestkit.idleThreadProjection(shell),
+              turnItems,
+            } as unknown as OrchestrationV2ThreadProjection),
         }),
       ),
     ),

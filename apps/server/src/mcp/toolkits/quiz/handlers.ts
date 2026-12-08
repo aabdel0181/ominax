@@ -285,6 +285,8 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly explanation: string | undefined;
   /** Every field the card shows, as sent. */
   readonly fields: ReadonlyArray<string | undefined>;
+  /** Quiz options: checked for unpaired $ only, since wrong options are false on purpose. */
+  readonly options?: ReadonlyArray<string>;
 }) {
   const staleReference = yield* referenceStillLoadingProblem(
     `${input.verdict ?? ""}\n${input.reply}`,
@@ -292,8 +294,9 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   if (staleReference !== undefined)
     return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: staleReference });
   const fieldProblem =
-    input.fields.map((field) => unpairedDollarProblem(field ?? "")).find(Boolean) ??
-    (yield* partialSourceClaim(input.fields.join("\n"), [input.source]));
+    [...input.fields, ...(input.options ?? [])]
+      .map((field) => unpairedDollarProblem(field ?? ""))
+      .find(Boolean) ?? (yield* partialSourceClaim(input.fields.join("\n"), [input.source]));
   if (fieldProblem !== undefined)
     return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: fieldProblem });
   const check = Effect.gen(function* () {
@@ -664,9 +667,9 @@ const handlers = {
           input.verdict,
           card.question,
           card.explanation,
-          card.answer,
-          ...card.wrongOptions.flatMap((wrong) => [wrong.option, wrong.wrongIdea]),
+          ...card.wrongOptions.map((wrong) => wrong.wrongIdea),
         ],
+        options: [card.answer, ...card.wrongOptions.map((wrong) => wrong.option)],
       });
       const picturesChecked = yield* checkEarlierPictures(
         card,

@@ -279,7 +279,7 @@ export function partialSourceClaimProblem(
     );
     const hits = reads.filter((read) => named.test(read.text));
     if (hits.length > 0 && hits.every((read) => read.partial))
-      return `This says never, nothing, none, only or always and cites ${path}, but this thread read only part of it (${hits[0]!.text.trim().slice(0, 120)}). Read the whole file before claiming that, or say the claim covers only the part you read. Then send again.`;
+      return `This says never, nothing, none, only or always and cites ${path}, but this thread read only part of it (${hits[0]!.text.trim().slice(0, 120)}). Read the whole file before claiming that, or say the claim covers only the part you read. Then send again. If a card the learner answered rested on a claim that turns out wrong, say so in one line and void that card with card_regrade.`;
   }
   return undefined;
 }
