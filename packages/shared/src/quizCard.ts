@@ -12,7 +12,7 @@ const POINTS_BACK =
 
 // Walk r22: a card lead must not hand the learner its solving steps.
 const CARD_LEAD_STEPS =
-  /\byou(?:['’]ll| will)?(?: also)? need (?:(?:N|\d+|one|two|three|a few|one more|an extra) steps?|both|everything)(?:\s+so far)?\b|\b(?:one|a|an) (?:more|extra) steps?\b|\bsame way as (?:before|last time|the last\b[^.!?]*)|\bfirst (?:work out|decide|find|figure out|check|compute|calculate|split)\b[^.!?]*\bthen\b/iu;
+  /\byou(?:['’]ll| will)?(?: also)? need (?:(?:\d+|one|two|three|a few|one more|an extra) steps?|both|everything)\b|\b(?:one|a|an) (?:more|extra) steps?\b|\bsame way as (?:before|last time|the last\b[^.!?]*)|\bfirst (?:work out|decide|find|figure out|check|compute|calculate|split)\b[^.!?]*\bthen\b/iu;
 
 export function cardReplyProblem(input: {
   readonly reply: string;
