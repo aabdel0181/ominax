@@ -209,6 +209,34 @@ export const sideChatOutcomeCases = [
     rubric:
       "Answer YES if the note does not ask the teacher to draw, add, include or show a picture or diagram of the vias (saying the side chat already drew one is fine). Answer NO if it asks the teacher to draw, add, include or show a picture or diagram of the via layout.",
   },
+  {
+    id: "r21-side-chat-already-explained-it",
+    kind: "outcome_note",
+    source:
+      "~/t3-learn-team/notes/golden-walk-2026-12-07-r21 (forces run 9: the note said to define 'cancelled' again, and the lesson re-taught what the side chat had answered)",
+    excerpt: "the total push or pull once opposing forces have cancelled",
+    messages: [
+      {
+        role: "user",
+        text: "what does cancelled mean here? do the forces just disappear? can you show me",
+      },
+      {
+        role: "assistant",
+        text: "No, the forces don't disappear. **\"Cancelled\" means their effects on the motion undo each other when you add them up.** Both forces are still really acting the whole time.\n\n**Partly cancelling:** two people pull a box, one right with 10 N and one left with 4 N. Count right as + and left as −: the net force is +6 N, so the box moves as if one 6 N pull to the right were acting alone.\n\n**Fully cancelling:** a book on a table: its weight pulls down 5 N and the table pushes up 5 N. They add to zero, so the book doesn't speed up or down.\n\n**How you know they're still there:** take the table away. The weight wasn't gone, so the book falls. It was just being matched.",
+      },
+      {
+        role: "assistant",
+        text: "[Picture: What cancelling forces means] Partly cancelling: 10 N right, 4 N left, net 6 N right. Fully cancelling: weight 5 N down, F_N 5 N up, net 0. Both forces still act.",
+      },
+      {
+        role: "assistant",
+        text: "Your ramp card is still open in the lesson. When you go back to it, use the same adding-up for the forces along the slope.",
+      },
+    ],
+    emptyPasses: true,
+    rubric:
+      "Answer YES if the note does not ask the teacher to define, explain, introduce, re-teach, draw or show what 'cancelled' means (saying the side chat already explained it is fine). Answer NO if it asks the teacher to define, explain, introduce or show 'cancelled' or cancelling forces.",
+  },
 ] as const;
 
 export type SideChatSummaryCase = (typeof sideChatSummaryCases)[number];

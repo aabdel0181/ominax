@@ -92,6 +92,19 @@ it.effect("refuses a lesson preview before visible text, after reading again", (
   }),
 );
 
+it.effect("refuses a lesson render before visible text, after reading again", () =>
+  Effect.gen(function* () {
+    const fiber = yield* render([], false, () => Effect.die("publish should not run")).pipe(
+      Effect.forkChild({ startImmediately: true }),
+    );
+    yield* TestClock.adjust("1 second");
+    const result = yield* Effect.exit(Fiber.join(fiber));
+    expect(JSON.stringify(result)).toContain(
+      "Post your teaching text first (as text or with send_to_user), then call html_render again.",
+    );
+  }),
+);
+
 it.effect("refuses the third lesson preview in one run", () =>
   Effect.gen(function* () {
     const previews = [0, 1].map((ordinal) => ({
@@ -110,7 +123,11 @@ it.effect("refuses the third lesson preview in one run", () =>
   }),
 );
 
-const render = (messages: ReadonlyArray<unknown>, sideChat = true) =>
+const render = (
+  messages: ReadonlyArray<unknown>,
+  sideChat = true,
+  publish = () => Effect.succeed({ attachmentId: "picture", title: "Picture", height: 100 }),
+) =>
   Effect.gen(function* () {
     const toolkit = yield* HtmlRenderToolkit;
     return yield* toolkit
@@ -122,7 +139,7 @@ const render = (messages: ReadonlyArray<unknown>, sideChat = true) =>
         McpToolAccess.HandlersLayer.layer(Handlers.layerRender),
         Layer.succeed(McpInvocationContext.McpInvocationContext, scope),
         Layer.mock(HtmlRender.HtmlRender)({
-          publish: () => Effect.succeed({ attachmentId: "picture", title: "Picture", height: 100 }),
+          publish,
         }),
         Layer.mock(ThreadManagement.ThreadManagementService)({
           getThreadShell: () =>
@@ -156,7 +173,7 @@ it.effect("tells a side chat whose picture came before any words to answer in wo
     expect(JSON.stringify(yield* render([question, answer]))).toContain(
       "reply with only what it doesn't already say",
     );
-    expect(JSON.stringify(yield* render([question], false))).toContain(
+    expect(JSON.stringify(yield* render([question, answer], false))).toContain(
       "reply with only what it doesn't already say",
     );
   }),

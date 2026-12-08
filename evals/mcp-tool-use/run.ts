@@ -2607,6 +2607,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   // The server counts send_to_user text as the tutor's visible text (APP-176).
   if (lesson && name === "send_to_user" && typeof input.message === "string") {
     const firstAfterAnswer = sample.verdictPending && !sample.visibleSinceAnswer;
+    sample.said.push(input.message);
     sample.shownSinceLastUser += input.message.length;
     sample.shownTextSinceLastUser += `\n${input.message}`;
     if (sample.verdictPending) sample.visibleSinceAnswer = true;
@@ -2623,6 +2624,13 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     }
     if (sample.htmlPreviewCount >= 2) {
       return failed("You have used two previews; render with html_render now.");
+    }
+  }
+  if (lesson && testCase.id.startsWith("learn-") && name === "html_render") {
+    if (sample.shownSinceLastUser === 0 && sample.heldLessonText.length === 0) {
+      return failed(
+        "Post your teaching text first (as text or with send_to_user), then call html_render again.",
+      );
     }
   }
   if (lesson && name === "html_preview") sample.htmlPreviewCount += 1;
