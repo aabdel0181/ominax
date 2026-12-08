@@ -12190,7 +12190,7 @@
   "1e4799a24780496c": "复制提示词链接",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
   "a16d36f67e8098cc": ["正在检查你的答案… ", ["duration"]],
-  "3662a4b2d063aae7": ["正在编写你的下一个问题… ", ["duration"]],
+  "becc59bb564119ff": ["正在编写下一步… ", ["duration"]],
   "a2195e7a986c1341": "待发送",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "复制消息",
