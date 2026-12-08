@@ -712,7 +712,7 @@ const handlers = {
         });
       // Earlier regrades of this card count: the card shows them, not the learner's message.
       const shownAnswer = projection.turnItems.reduce((text, prior) => {
-        const regrade = cardRegradeFromToolItem(prior);
+        const regrade = prior.type === "dynamic_tool" ? cardRegradeFromToolItem(prior) : undefined;
         return regrade?.cardItemId === item.id ? regradedCardAnswer(text, regrade.outcome) : text;
       }, withoutCardAnswerTag(answer.text));
       const parsed = parseCardAnswer(shownAnswer);
