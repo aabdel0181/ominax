@@ -2546,6 +2546,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   // The server counts send_to_user text as the tutor's visible text (APP-176).
   if (lesson && name === "send_to_user" && typeof input.message === "string") {
     const firstAfterAnswer = sample.verdictPending && !sample.visibleSinceAnswer;
+    sample.said.push(input.message);
     sample.shownSinceLastUser += input.message.length;
     sample.shownTextSinceLastUser += `\n${input.message}`;
     if (sample.verdictPending) sample.visibleSinceAnswer = true;
