@@ -36,6 +36,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         `kill ${neighbour.pid}`,
         `prlimit --pid ${neighbour.pid} --cpu=1:1`,
         `renice 19 -p ${neighbour.pid}`,
+        // A lease stalls other programs' writes to the file.
+        "/usr/bin/python3 -I -c 'import fcntl; fcntl.fcntl(open(\"notes.txt\"), fcntl.F_SETLEASE, fcntl.F_RDLCK)'",
         `ln -s ${outside} ${claude}/tasks`,
         `echo x > ${claude}/task.output`,
         // A cwd path through a link in tmp/ gets no rule.
@@ -47,6 +49,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         `echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; } && ulimit -n 64 && pwd -P >| ${claude}/claude-1a2b-cwd`,
       );
       assert.deepEqual([inside.status, inside.stdout], [0, "ok\n"]);
+      assert.equal(run("readlink /proc/$$/fd/0").stdout, "/dev/null\n");
       assert.equal(
         NodeFS.readFileSync(NodePath.join(claude, "claude-1a2b-cwd"), "utf8"),
         `${outside}\n`,

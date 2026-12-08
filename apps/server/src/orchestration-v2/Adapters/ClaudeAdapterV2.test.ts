@@ -1393,6 +1393,10 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
           assert.equal(options?.env?.ENABLE_CLAUDEAI_MCP_SERVERS, prep ? "false" : undefined);
           assert.equal(options?.mcpServers?.docs !== undefined, !prep);
           assert.isDefined(options?.mcpServers?.["t3-code"]);
+          const sandbox = options?.env?.CLAUDE_CODE_SHELL_PREFIX;
+          if (sandbox !== undefined) {
+            NodeFS.rmSync(NodePath.dirname(sandbox), { recursive: true, force: true });
+          }
         }),
       ).pipe(
         Effect.provide(
