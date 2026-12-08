@@ -132,9 +132,11 @@ const renderedMessage = Effect.fn("HtmlToolkit.renderedMessage")(function* ({ ca
     : `${RENDERED}; reply with only what it doesn't already say.`;
 });
 
-// Lesson drafts waited behind silent preview loops (walk r17), so the text comes first.
-const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(function* () {
-  const { caller, threads } = yield* loadCaller();
+// Lesson pictures wait behind silent preview/render loops (walk r17, r21).
+const refuseLessonWithoutText = Effect.fn("HtmlToolkit.refuseLessonWithoutText")(function* (
+  followUp: string,
+) {
+  const { caller } = yield* loadCaller();
   if (caller?.tags?.includes("lesson") !== true) return;
   // Claude's text before this call is committed as the call starts, racing this read.
   const visible = (shown: { readonly visibleSinceLastUser: boolean } | undefined) =>
@@ -145,9 +147,15 @@ const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(functio
   ) {
     return yield* new OrchestratorMcpFailure({
       code: "invalid_request",
-      message: "Post your teaching text first (as text or with send_to_user), then preview.",
+      message: `Post your teaching text first (as text or with send_to_user), then ${followUp}.`,
     });
   }
+});
+
+const refuseLessonPreview = Effect.fn("HtmlToolkit.refuseLessonPreview")(function* () {
+  yield* refuseLessonWithoutText("preview");
+  const { caller, threads } = yield* loadCaller();
+  if (caller?.tags?.includes("lesson") !== true) return;
   if (caller.activeRunId === null) return;
   const records = yield* threads
     .getProjectThreadRecords({ projectId: caller.projectId, threadId: caller.id }, ["turnItems"], {
@@ -206,6 +214,7 @@ const handlers = {
         yield* refuseLessonPictureMath(input.html);
         yield* refuseOpenCardSpoiler(input.html);
       }
+      yield* refuseLessonWithoutText("call html_render again");
       const reference = yield* htmlRender
         .publish({ ...source, threadId: thread.threadId, title: input.title, height: input.height })
         .pipe(Effect.mapError(toFailure));

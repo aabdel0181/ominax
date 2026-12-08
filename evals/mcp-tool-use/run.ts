@@ -2564,6 +2564,13 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
       return failed("You have used two previews; render with html_render now.");
     }
   }
+  if (lesson && testCase.id.startsWith("learn-") && name === "html_render") {
+    if (sample.shownSinceLastUser === 0 && sample.heldLessonText.length === 0) {
+      return failed(
+        "Post your teaching text first (as text or with send_to_user), then call html_render again.",
+      );
+    }
+  }
   if (lesson && name === "html_preview") sample.htmlPreviewCount += 1;
   if (
     name === "request_secret" &&
