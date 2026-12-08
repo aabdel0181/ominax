@@ -83,6 +83,7 @@ import {
   type ProviderDriverKind,
   RunId,
   RUN_STOPPED_BY_USER_REASON,
+  RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
   RuntimeMode,
   SIDE_CHAT_EXCERPT_MAX_CHARS,
   SIDE_CHAT_NOTES_HANDOFF_TITLE,
@@ -110,6 +111,8 @@ import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import { withoutParentSpan } from "../serverActivation.ts";
 import { recordThreadOpen } from "@t3tools/shared/paletteSearch";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
+import { cardAnswerId } from "@t3tools/shared/quizCard";
+import { lessonCardReplyMessageId } from "@t3tools/shared/toolOutput";
 import {
   backgroundWorkHoldsCompletion,
   derivePendingBackgroundWork,
@@ -8158,6 +8161,28 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
   });
 
+  // The live run answering a card posted beside the one this message answers. A steer reaches
+  // Claude only after the reply it is writing, which already asked for this answer (APP-203).
+  const runAnsweringCardBeside = Effect.fnUntraced(function* (
+    command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
+    projection: OrchestrationV2ThreadProjection,
+  ) {
+    const live = projection.runs.findLast(isLiveRun);
+    const started = projection.messages.find((message) => message.id === live?.userMessageId);
+    const cardId = cardAnswerId(command.text);
+    const startedCardId = started === undefined ? undefined : cardAnswerId(started.text);
+    if (live === undefined || cardId === undefined || startedCardId === undefined) return undefined;
+    // The run that posted the cards has usually left the command projection.
+    const replies = yield* projectionStore
+      .getMessagesById(
+        command.threadId,
+        [cardId, startedCardId].map((id) => MessageId.make(lessonCardReplyMessageId(id))),
+      )
+      .pipe(mapDispatchError(command));
+    const [first, second] = [...replies.values()].map((reply) => reply.runId);
+    return first !== undefined && first !== null && first === second ? live : undefined;
+  });
+
   const dispatchMessage = Effect.fn("Orchestrator.dispatchMessage")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -8657,6 +8682,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         }
         dispatchMode = { type: "queue_after_active" };
       }
+    }
+    // The second of two cards posted together stops the run answering the first and goes first,
+    // so the tutor reads both answers in one reply.
+    const answeringBeside =
+      command.createdBy === "user" ? yield* runAnsweringCardBeside(command, projection) : undefined;
+    if (answeringBeside !== undefined) {
+      if (!(yield* stopReachedRun(command, command.threadId, answeringBeside.id))) {
+        queuedRunStop = { runId: answeringBeside.id, reason: RUN_STOPPED_FOR_CARD_ANSWERS_REASON };
+      }
+      dispatchMode = { type: "queue_after_active" };
     }
     if (
       command.notification !== undefined &&
@@ -15745,7 +15780,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         completedAt: now,
         updatedAt: now,
         type: "run_interrupt_result",
-        message: "Run interrupted before provider start",
+        // Clients hide this stop by its reason, and the learner didn't make it.
+        message:
+          command.reason === RUN_STOPPED_FOR_CARD_ANSWERS_REASON
+            ? command.reason
+            : "Run interrupted before provider start",
       };
       yield* emitEvent({
         type: "turn-item.updated",

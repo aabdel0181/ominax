@@ -1829,6 +1829,12 @@ $$p_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}$$
       "So $p \\approx 0.88$.",
     );
     expect(fold("It is 0.88.")).toBe("It is 0.88.");
+    // `**` inside maths or code is not bold, so the gloss stays inline.
+    for (const power of ["$2**3$", "`2**3`"]) {
+      expect(fold(`With ${power} set, use 10 kΩ.`)).toBe(
+        `With ${power} set, use 10 kΩ (ohms, the unit of electrical resistance; kΩ is a thousand ohms).`,
+      );
+    }
     expect(fold("At ω = 100 rad/s the 10 Ω resistor drops 1 V.")).toBe(
       "At ω = 100 rad/s the 10 Ω (ohms, the unit of electrical resistance; kΩ is a thousand ohms) resistor drops 1 V.",
     );

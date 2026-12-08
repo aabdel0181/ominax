@@ -837,6 +837,8 @@ export const IDLE_COMPACTION_TEXT = "/compact";
  */
 export const RUN_STOPPED_BY_USER_REASON = "Stopped by user";
 export const RUN_STOPPED_BY_PROVIDER_REASON = "Stopped by the provider";
+/** A lesson's second card answer restarts the reply to the first, so one reply reads both. */
+export const RUN_STOPPED_FOR_CARD_ANSWERS_REASON = "Stopped to read both card answers";
 
 interface CompactionMessageFields {
   readonly role: string;

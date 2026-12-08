@@ -15,6 +15,8 @@ import {
   ProviderInstanceId,
   ProviderThreadId,
   ProviderTurnId,
+  RunId,
+  RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
   RuntimeRequestId,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   ThreadId,
@@ -676,51 +678,64 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
     ]),
     { runEffectWorker: false },
   );
-  const startFirstTurn = Effect.gen(function* () {
-    const orchestrator = yield* Orchestrator.OrchestratorV2;
-    const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
-    const threadId = ThreadId.make(`thread:${name}`);
-    yield* orchestrator.dispatch({
-      type: "thread.create",
-      commandId: CommandId.make("create"),
-      threadId,
-      projectId: ProjectId.make(`project:${name}`),
-      title: "Steer with changed options",
-      modelSelection: runSelection,
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: cwd,
-      createdBy: "user",
-      creationSource: "web",
+  const startTurnWith = (text: string, untilRunning = true) =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const threadId = ThreadId.make(`thread:${name}`);
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("create"),
+        threadId,
+        projectId: ProjectId.make(`project:${name}`),
+        title: "Steer with changed options",
+        modelSelection: runSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: cwd,
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const running = yield* orchestrator.streamDomainEvents.pipe(
+        Stream.filter(
+          (event) => event.type === "provider-turn.updated" && event.payload.status === "running",
+        ),
+        Stream.take(1),
+        Stream.runDrain,
+        Effect.forkScoped,
+      );
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("first"),
+        threadId,
+        messageId: MessageId.make("message:first"),
+        text,
+        attachments: [],
+        modelSelection: runSelection,
+        dispatchMode: { type: "start_immediately" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      if (!untilRunning) return threadId;
+      yield* worker.drain();
+      yield* Fiber.join(running);
+      // Ingestion checks turn ownership under this lock after committing the running turn.
+      yield* (yield* ThreadCommandExecutor.ThreadCommandExecutor).withLock(threadId, Effect.void);
+      return threadId;
     });
-    const running = yield* orchestrator.streamDomainEvents.pipe(
-      Stream.filter(
-        (event) => event.type === "provider-turn.updated" && event.payload.status === "running",
-      ),
-      Stream.take(1),
-      Stream.runDrain,
-      Effect.forkScoped,
-    );
-    yield* orchestrator.dispatch({
-      type: "message.dispatch",
-      commandId: CommandId.make("first"),
-      threadId,
-      messageId: MessageId.make("message:first"),
-      text: "first",
-      attachments: [],
-      modelSelection: runSelection,
-      dispatchMode: { type: "start_immediately" },
-      createdBy: "user",
-      creationSource: "web",
-    });
-    yield* worker.drain();
-    yield* Fiber.join(running);
-    // Ingestion checks turn ownership under this lock after committing the running turn.
-    yield* (yield* ThreadCommandExecutor.ThreadCommandExecutor).withLock(threadId, Effect.void);
-    return threadId;
-  });
-  return { cwd, events, started, steered, steeredSelections, interrupted, layer, startFirstTurn };
+  const startFirstTurn = startTurnWith("first");
+  return {
+    cwd,
+    events,
+    started,
+    steered,
+    steeredSelections,
+    interrupted,
+    layer,
+    startFirstTurn,
+    startTurnWith,
+  };
 });
 
 it.effect.each([
@@ -3443,6 +3458,90 @@ it.effect("tells the provider that a card-graded answer's grade is already on th
       assert.equal(started.at(-1)?.message.text, noted("3"));
     }).pipe(Effect.provide(layer));
   }),
+);
+
+// regression: APP-203 the tutor asked for an opening answer that already sat in the queue
+it.effect.each([true, false])(
+  "a card answer restarts the reply to a card posted beside it (provider started: %s)",
+  (providerStarted) =>
+    Effect.gen(function* () {
+      const { started, steered, interrupted, layer, startTurnWith } =
+        yield* nextTurnSelectionHarness(`card-answers-${providerStarted}`);
+      const answer = (card: string) => `I don't know.\n\n(card ${card})`;
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const threadId = yield* startTurnWith(answer("card-check"), providerStarted);
+        const now = yield* DateTime.now;
+        const posted = (card: string, run: string): OrchestrationV2DomainEvent => ({
+          id: EventId.make(`event:${card}`),
+          type: "message.updated",
+          threadId,
+          runId: RunId.make(run),
+          occurredAt: now,
+          payload: {
+            id: MessageId.make(`${card}:reply`),
+            threadId,
+            runId: RunId.make(run),
+            nodeId: null,
+            role: "assistant",
+            text: "A quick check before we start.",
+            attachments: [],
+            streaming: false,
+            createdBy: "agent",
+            creationSource: "provider",
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
+        yield* (yield* EventSink.EventSinkV2).write({
+          events: [
+            posted("card-check", "run:opening"),
+            posted("card-goal", "run:opening"),
+            posted("card-later", "run:later"),
+          ],
+        });
+        const send = (card: string) =>
+          orchestrator.dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make(card),
+            threadId,
+            messageId: MessageId.make(`message:${card}`),
+            text: answer(card),
+            attachments: [],
+            modelSelection: runSelection,
+            dispatchMode: { type: "queue_after_active" },
+            createdBy: "user",
+            creationSource: "web",
+          });
+        yield* send("card-later");
+        yield* send("card-goal");
+        yield* worker.drain();
+
+        const { runs, turnItems } = yield* orchestrator.getThreadProjection(threadId);
+        assert.deepEqual(
+          {
+            steered,
+            interrupted: interrupted.length,
+            started: started.map((turn) => turn.message.text.split("\n").at(-1)),
+            queued: runs.filter((run) => run.status === "queued").map((run) => run.userMessageId),
+            // Clients hide this stop by its reason.
+            stopReasons: turnItems.flatMap((item) =>
+              item.type === "run_interrupt_result" ? [item.message] : [],
+            ),
+          },
+          {
+            steered: [],
+            interrupted: providerStarted ? 1 : 0,
+            started: providerStarted
+              ? ["(card card-check)", "(card card-goal)"]
+              : ["(card card-goal)"],
+            queued: [MessageId.make("message:card-later")],
+            stopReasons: [RUN_STOPPED_FOR_CARD_ANSWERS_REASON],
+          },
+        );
+      }).pipe(Effect.provide(layer));
+    }),
 );
 
 it.effect("replays an accepted steer after its target turn completes", () =>

@@ -1402,7 +1402,13 @@ export function withTermMeanings(input: {
       inCode ||
       inMath ||
       // A use inside **bold** would carry the gloss into the bold run (walk r21 math).
-      (reply.slice(0, end).match(/\*\*/gu)?.length ?? 0) % 2 !== 0 ||
+      (reply
+        .slice(0, end)
+        .replace(MATH, "")
+        .replace(/`[^`]*`/gu, "")
+        .match(/\*\*/gu)?.length ?? 0) %
+        2 !==
+        0 ||
       before.split("(").length > before.split(")").length ||
       /^\s*\(/u.test(input.reply.slice(end))
     ) {

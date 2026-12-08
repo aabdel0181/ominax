@@ -68,6 +68,7 @@ import {
   type RunAttemptId,
   type RuntimeRequestId,
   RunId,
+  RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
   type ThreadId,
   type TurnItemId,
 } from "@t3tools/contracts";
@@ -1400,7 +1401,8 @@ function deriveTurnFolds(input: {
       entry.kind === "event" &&
       entry.projectedItem.item.runId !== null &&
       (entry.projectedItem.item.type === "run_interrupt_request" ||
-        entry.projectedItem.item.type === "run_interrupt_result")
+        entry.projectedItem.item.type === "run_interrupt_result") &&
+      entry.projectedItem.item.message !== RUN_STOPPED_FOR_CARD_ANSWERS_REASON
     ) {
       interruptedRunIds.add(entry.projectedItem.item.runId);
     }
@@ -2381,14 +2383,16 @@ export function deriveMessagesTimelineRows(
       });
     }
 
-    // A stopped compaction's own divider already says it stopped.
+    // A stopped compaction's own divider already says it stopped. A reply restarted to read a
+    // second card answer is not news to the learner who sent it.
     if (
       timelineEntry.kind === "event" &&
       (timelineEntry.projectedItem.item.type === "run_interrupt_request" ||
         (timelineEntry.projectedItem.item.type === "run_interrupt_result" &&
-          timelineEntry.projectedItem.item.runId !== null &&
-          compactionRuns.has(timelineEntry.projectedItem.item.runId) &&
-          compactedRunIds.has(timelineEntry.projectedItem.item.runId)))
+          (timelineEntry.projectedItem.item.message === RUN_STOPPED_FOR_CARD_ANSWERS_REASON ||
+            (timelineEntry.projectedItem.item.runId !== null &&
+              compactionRuns.has(timelineEntry.projectedItem.item.runId) &&
+              compactedRunIds.has(timelineEntry.projectedItem.item.runId)))))
     ) {
       continue;
     }
