@@ -446,6 +446,23 @@ The full recipe for a block sliding down a ramp:
     expect(
       cardReplyProblem({ ...input, explanation: "The run log (details.json) lists it." }),
     ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        explanation: "Friction is an integral part of it: 10 − 8 = 2.",
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...input, earlierText: `${input.earlierText} Take sqrt(36) = 6.` }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: "Binary search takes O(log n) steps.",
+        explanation: "$\\log_2(1024) = 10$ halvings.",
+      }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...input, purpose: "opening-check" })).toBeUndefined();
   });
 
   it("a Source line that states the answer refuses the card", () => {
@@ -1121,6 +1138,14 @@ The full recipe for a block sliding down a ramp:
       explainBackCopyProblem(
         "mu_s FN is only the most friction can be. when the block stays still, friction matches the downhill part exactly, and it hits that maximum only right before the block slips.",
         correction,
+      ),
+    ).toBeUndefined();
+    const ownWords =
+      "friction always equals mu times the normal force because the block presses on the ramp";
+    expect(
+      explainBackCopyProblem(
+        `${ownWords}, but only when it is about to slip.`,
+        `You wrote: "${ownWords}", but that's only the maximum.`,
       ),
     ).toBeUndefined();
   });

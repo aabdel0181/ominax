@@ -120,15 +120,14 @@ export function cardReplyProblem(input: {
   }
   // A symbol taught only in a picture's labels (walk r19 forces μ). Ω has a built-in gloss; μF is
   // micro. Wrong options may name symbols the lesson never used.
-  const seenGreek = asRead(
-    [
-      input.earlierText,
-      input.shownText,
-      input.answeredFeedback,
-      lead,
-      ...(input.terms ?? []).map((term) => term.term),
-    ].join("\n"),
-  );
+  const seenText = [
+    input.earlierText,
+    input.shownText,
+    input.answeredFeedback,
+    lead,
+    ...(input.terms ?? []).map((term) => term.term),
+  ].join("\n");
+  const seenGreek = asRead(seenText);
   const untaught = [
     ...new Set(
       asRead(
@@ -141,18 +140,12 @@ export function cardReplyProblem(input: {
   ];
   if (untaught.length > 0)
     return `This card uses ${untaught.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
-  // Walk r22 forces card 6: the explanation took a square root the lesson never showed.
-  const seenRaw = [
-    input.earlierText,
-    input.shownText,
-    input.answeredFeedback,
-    lead,
-    ...(input.terms ?? []).map((term) => term.term),
-  ].join("\n");
+  // Walk r22 forces card 6: the explanation took a square root the lesson never showed. The opening
+  // check probes what the learner already knows, so it may use any step.
   const operation = OPERATIONS.find(
-    ({ written }) => written.test(input.explanation ?? "") && !written.test(seenRaw),
+    ({ written, seen = written }) => written.test(input.explanation ?? "") && !seen.test(seenText),
   );
-  if (operation !== undefined)
+  if (operation !== undefined && input.purpose !== "opening-check")
     return `This card's explanation uses ${operation.name}, which no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach that step in words, in reply or with send_to_user, then call the card again.`;
   if (input.purpose !== undefined) return undefined;
   if (input.number !== undefined) {
@@ -182,19 +175,21 @@ export function cardReplyProblem(input: {
   return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : cardExplained ? "The card already shows right or wrong, its explanation and the wrong idea; don't repeat them." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If your earlier visible words already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it was taught only in a picture or your thinking, or not at all, teach it in words (any formula with each symbol explained) and why it holds, without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
 }
 
-// Each matches the operation's symbol and its name, so either form counts as shown.
-const OPERATIONS = [
-  { name: "a square root (√)", written: /√|\\sqrt(?![A-Za-z])|square[- ]roots?/iu },
+// Each matches the operation's symbol and its name, so either form counts as shown. Prose like "the
+// run log (…)" isn't a logarithm in an explanation, but any log or ln in earlier text counts as shown.
+const OPERATIONS: ReadonlyArray<{ name: string; written: RegExp; seen?: RegExp }> = [
+  { name: "a square root (√)", written: /√|sqrt(?![A-Za-z])|square[- ]roots?/iu },
   {
     name: "a logarithm (ln or log)",
     written: /\\(?:ln|log)(?![A-Za-z])|(?<![A-Za-z])(?:ln|log)\(|logarithm|natural log/iu,
+    seen: /(?<![A-Za-z])(?:ln|log)(?![A-Za-z])|logarithm/iu,
   },
   {
     name: "an inverse trig function (like sin⁻¹)",
     written:
       /arc(?:sin|cos|tan)|(?:sin|cos|tan)\s*(?:⁻¹|\^\s*\{?\s*[-−]\s*1\s*\}?)|inverse (?:sine|cosine|tangent)/iu,
   },
-  { name: "an integral (∫)", written: /∫|\\int(?![A-Za-z])|integral/iu },
+  { name: "an integral (∫)", written: /∫|\\int(?![A-Za-z])|integral (?:of|from)|integrat/iu },
 ];
 
 function numericAnswerAppears(
@@ -426,7 +421,11 @@ const plainWords = (text: string) =>
  * just before it (walk r22 forces copied 33). At 10 an eval's restated 10-word rule tripped it.
  */
 export function explainBackCopyProblem(answer: string, recentText: string): string | undefined {
-  const [said, shown] = [plainWords(answer), plainWords(recentText)];
+  // The tutor quoting the learner's own words back isn't text they could copy.
+  const [said, shown] = [
+    plainWords(answer),
+    plainWords(recentText.replace(/["“][^"”\n]*["”]/gu, "")),
+  ];
   // Longest common run of words, one row of the table at a time.
   let best = { end: 0, length: 0 };
   let previous = new Array<number>(shown.length + 1).fill(0);

@@ -107,7 +107,7 @@ export function sanitizeThreadTitle(raw: string): string {
 }
 
 const NO_SIDE_CHAT_TEXT = /^(?:null|none|n\/a)\.?$/i;
-const SENTENCE_END = /[.!?]["'”’)\]]*(?=\s)/gu;
+const SENTENCE_END = /(?<!\b(?:e\.g|i\.e))[.!?]["'”’)\]]*(?=\s)/gu;
 
 /**
  * Trims side-chat text to `maxChars` UTF-16 units, cutting an over-long text after its last full
@@ -125,8 +125,10 @@ export function sanitizeSideChatText(raw: string | null, maxChars: number): stri
   const lastSentence = [
     ...text.slice(0, truncateGraphemes(text, maxChars).length + 1).matchAll(SENTENCE_END),
   ].at(-1);
-  if (lastSentence !== undefined) {
-    return text.slice(0, lastSentence.index + lastSentence[0].length);
+  // A short first sentence alone would drop most of the note, so then cut at a word instead.
+  const sentenceEnd = lastSentence === undefined ? 0 : lastSentence.index + lastSentence[0].length;
+  if (sentenceEnd >= maxChars / 2) {
+    return text.slice(0, sentenceEnd);
   }
   const words = truncateGraphemes(text, maxChars - 1);
   const lastSpace = text.slice(0, words.length + 1).search(/\s\S*$/u);
