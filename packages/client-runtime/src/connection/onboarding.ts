@@ -1,5 +1,6 @@
 import { msg } from "gt-i18n";
-import { detailFromError, translatableDetail } from "../errors/translatable.ts";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
+import { detailFromError, translatableDetail, type Marked } from "../errors/translatable.ts";
 import type {
   DesktopSshEnvironmentTarget,
   EnvironmentId,
@@ -263,7 +264,7 @@ export function supportsDirectPairing(
   );
 }
 
-const directPairingError = (detail: string) =>
+const directPairingError = (detail: Marked) =>
   new ConnectionBlockedError({ reason: "configuration", ...translatableDetail(detail) });
 
 const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pairDirectly")(
@@ -304,7 +305,7 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       }
       if (!supportsDirectPairing(prepared.descriptor)) {
         return yield* directPairingError(
-          msg("Update T3 Code on this environment to pair directly."),
+          msg`Update ${{ app: T3_LEARN_PRODUCT_NAME }} on this environment to pair directly.`,
         );
       }
       return yield* executeConnectedEnvironmentHttpRequest({
