@@ -1445,6 +1445,27 @@ The full recipe for a block sliding down a ramp:
       "It reads netlist.net and checks that each net (a group of pins wired together) has copper.",
     );
   });
+  it("keeps possessives intact and glosses arrows once", () => {
+    const reply = withTermMeanings({
+      reply: "A lift's controller records data.",
+      terms: [
+        { term: "lift", meaning: "an elevator" },
+        { term: "controller", meaning: "the electronics that run the lift and can record data" },
+      ],
+      around: "",
+      answers: [],
+    });
+    expect(reply).toBe(
+      "A lift's controller (the electronics that run the lift and can record data) records data.\n\nlift: an elevator.",
+    );
+    const arrow = withTermMeanings({
+      reply: "Each point of score → about 2.7× the chance.",
+      terms: [],
+      around: "",
+      answers: [],
+    });
+    expect(arrow).toContain("→: leads to, or turns into.");
+  });
   it("recognizes a meaning taught after an earlier use, but still glosses an undefined term", () => {
     const meaning = "for a right triangle, the side opposite the angle divided by the longest side";
     const reply = "Which part is sin and which is cos?";
@@ -1742,7 +1763,6 @@ The full recipe for a block sliding down a ramp:
       "x => y",
       "x <- y",
       "x<-y",
-      "x → y",
       "Use <b>bold</b>.",
       "`x < 1; x > 0; exp(z)`",
       "```js\nx < 1; x > 0; exp(z)\n```",
@@ -1755,6 +1775,7 @@ The full recipe for a block sliding down a ramp:
     ]) {
       expect(fold(reply)).toBe(reply);
     }
+    expect(fold("x → y")).toBe("x → y\n\n→: leads to, or turns into.");
   });
 
   it("escapes a blockquote gloss and recognizes bare exp", () => {
