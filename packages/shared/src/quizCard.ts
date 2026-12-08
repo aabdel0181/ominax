@@ -12,7 +12,7 @@ const POINTS_BACK =
 
 // Walk r22: a card lead must not hand the learner its solving steps.
 const CARD_LEAD_STEPS =
-  /\byou(?:['’]ll| will)?(?: also)? need (?:(?:\d+|one|two|three|a few|one more|an extra) steps?|both|everything)\b|\b(?:one|a|an) (?:more|extra) steps?\b|\bsame way as (?:before|last time|the last\b[^.!?]*)|\bfirst (?:work out|decide|find|figure out|check|compute|calculate|split)\b[^.!?]*\bthen\b/iu;
+  /\byou(?:['’]ll| will)?(?: also)? need (?:(?:\d+|one|two|three|a few|one more|an extra) steps?\b|both\b|everything\b|to (?:decide|combine|choose|pick|split|work out which|figure out which)\b|the [^.!?]{1,60}? first\b)|\bto answer\b[^.!?]{0,20}\byou(?:['’]ll| will)? need\b|(?:^|[.!?:]\s+)first,? (?:decide|work out|find|figure out|check|compute|calculate|split|pick)\b|(?:^|[.!?:]\s+)(?:work out|find|figure out|compute|calculate|decide)\b[^.!?]*\bthen\b|\bfirst (?:decide|work out|find|figure out|check|compute|calculate|split|pick)\b[^.!?]*\bthen\b|\b(?:one|an?) (?:more|extra) steps?\b|\bsame way as (?:before|last time|the last)\b/iu;
 
 export function cardReplyProblem(input: {
   readonly reply: string;
@@ -156,7 +156,7 @@ export function cardReplyProblem(input: {
   if (input.purpose !== undefined) return undefined;
   const leadSteps = CARD_LEAD_STEPS.exec(input.reply);
   if (leadSteps !== null)
-    return `This reply tells the learner how to work this case ("${leadSteps[0]}"), so a right answer shows only that they followed it. Give the case's facts and what to find, let them work out the steps, then call the card again.`;
+    return `This reply tells the learner how to work this case ("${leadSteps[0].replace(/^[.!?:\s]+/u, "")}"), so a right answer shows only that they followed it. Give the case's facts and what to find, let them work out the steps, then call the card again.`;
   if (input.number !== undefined) {
     if (
       numericAnswerWithinTolerance(

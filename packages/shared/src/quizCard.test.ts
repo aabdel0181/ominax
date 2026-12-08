@@ -411,6 +411,10 @@ The full recipe for a block sliding down a ramp:
       "You'll need everything so far: the weight's two parts, F_N, the friction limit, and the comparison.",
       "Work it the same way as before, and then take one more step at the end.",
       "To answer, you'll need both what a near-zero T does to softmax and how the advantage is computed.",
+      "Only one of them is useful here. First decide which part of the weight friction has to cancel.",
+      "The surfaces have μ = 0.5. You'll need the triangle first, then the friction limit.",
+      "To answer it you need to decide which part of the weight friction has to balance.",
+      "Only the gap matters. Work out how much more likely the higher token is, then split 1 in that ratio.",
     ])
       expect(cardReplyProblem({ ...input, reply })).toMatch(
         /tells the learner how to work this case/u,
