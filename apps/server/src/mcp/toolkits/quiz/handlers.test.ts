@@ -340,11 +340,72 @@ it.effect.each([
   },
 );
 
-it.effect("folds source into both returned card replies", () =>
+it.effect("folds source and glosses explanations once within card caps", () =>
   Effect.gen(function* () {
     const toolkit = yield* QuizToolkit.pipe(
       Effect.provide(McpToolAccess.HandlersLayer.layer(QuizHandlers.layer)),
     );
+    const explanation = String.raw`$2.72 \approx 2.7$ and $3.6 \div T = 3$.`;
+    const card = {
+      terms: [],
+      reply: "x".repeat(250),
+      source: "",
+      purpose: "opening-check" as const,
+      verdict: "Right.",
+      question: "What is T?",
+      number: { answer: 1.2, tolerance: 0.01 },
+      explanation,
+    };
+    const explained = yield* toolkit
+      .handle("question_card", card)
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(explained.at(-1)?.result).toMatchObject({
+      questionCard: { explanation: `${explanation}\n\n≈: about equal to.\n\n÷: divided by.` },
+    });
+    const alreadyExplained = yield* toolkit
+      .handle("question_card", { ...card, reply: String.raw`Use $x \approx y$. ${card.reply}` })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(alreadyExplained.at(-1)?.result).toMatchObject({
+      questionCard: {
+        reply: expect.stringContaining("≈: about equal to."),
+        explanation: `${explanation}\n\n÷: divided by.`,
+      },
+    });
+    const fullExplanation = `${explanation}${"x".repeat(600 - explanation.length)}`;
+    const full = yield* toolkit
+      .handle("question_card", { ...card, explanation: fullExplanation })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(full.at(-1)?.result).toMatchObject({
+      questionCard: { explanation: fullExplanation },
+    });
+    const quiz = {
+      terms: card.terms,
+      reply: card.reply,
+      source: card.source,
+      purpose: card.purpose,
+      verdict: "Right.",
+      question: "Which value?",
+      answer: "A",
+      wrongOptions: [
+        { option: "B", wrongIdea: "Mistake" },
+        { option: "C", wrongIdea: "Another" },
+      ],
+      level: "apply" as const,
+      explanation,
+    };
+    const quizExplained = yield* toolkit
+      .handle("quiz_card", quiz)
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(quizExplained.at(-1)?.result).toMatchObject({
+      quizCard: { explanation: `${explanation}\n\n≈: about equal to.\n\n÷: divided by.` },
+    });
+    const fullQuizExplanation = `${explanation}${"x".repeat(1500 - explanation.length)}`;
+    const quizFull = yield* toolkit
+      .handle("quiz_card", { ...quiz, explanation: fullQuizExplanation })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(quizFull.at(-1)?.result).toMatchObject({
+      quizCard: { explanation: fullQuizExplanation },
+    });
     const quizResult = yield* toolkit
       .handle("quiz_card", {
         // Meanings that would push the reply past the card cap are left out.
@@ -1242,6 +1303,42 @@ const pictureSpoilerTest = (tagged = false) => {
       }
       return;
     }
+    turnItems = [{ ...picture, input: { html: "<p>T = 2: 0.31</p>" } }];
+    const differentQuantity = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "What is the temperature?",
+        number: { answer: 0.333, tolerance: 0.03 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(differentQuantity.at(-1)?.result).toHaveProperty("questionCard.picturesChecked", true);
+    for (const [html, refused] of [
+      ["<p>FAIL</p><p>PASS</p>", false],
+      ["<p>FAIL</p>", true],
+    ] as const) {
+      turnItems = [{ ...picture, input: { html } }];
+      const result = yield* toolkit
+        .handle("quiz_card", {
+          terms: card.terms,
+          reply: card.reply,
+          source: card.source,
+          question: "What is the verdict for this board?",
+          answer: "Fail",
+          wrongOptions: [
+            { option: "Pass", wrongIdea: "Ignores the failing check." },
+            { option: "Pass, marked down", wrongIdea: "Treats the failure as a penalty." },
+          ],
+          explanation: "The board breaks a required condition.",
+          level: "apply",
+        })
+        .pipe(Stream.unwrap, Stream.runCollect);
+      expect(result.at(-1)?.result).toMatchObject(
+        refused
+          ? { code: "invalid_request", message: expect.stringContaining('("Fail")') }
+          : { quizCard: { picturesChecked: true } },
+      );
+    }
+    turnItems = [picture, axisPicture];
     const refused = yield* toolkit
       .handle("question_card", card)
       .pipe(Stream.unwrap, Stream.runCollect);
@@ -1329,7 +1426,10 @@ const pictureSpoilerTest = (tagged = false) => {
         number: { answer: 0.2404, tolerance: 0.002 },
       })
       .pipe(Stream.unwrap, Stream.runCollect);
-    expect(withinTolerance.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+    expect(withinTolerance.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining('("0.24")'),
+    });
     priorText = "The pass mark is exactly 0.5.";
     turnItems = [
       {

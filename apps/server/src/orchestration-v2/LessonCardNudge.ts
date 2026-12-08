@@ -29,7 +29,7 @@ const LESSON_CARD_NUDGE_TEXT =
 const INVITES_REPLY =
   /\?[*_)"\u201d\s]*$|\b(?:tell me|let me know|say so|reply with|your call|would you like|do you want|want me to|next time|see you|(?:you can|or) stop here|stop for today)\b/iu;
 const ASKS_TO_STOP =
-  /^\W*(?:ok(?:ay)?\W+)?stop\b|\b(?:stop here|stop for (?:today|now)|let'?s stop|i(?:'ll| will) stop|enough for (?:today|now)|done for (?:today|now)|call it a day|no more (?:cards|questions|quiz\w*|for (?:today|now))|(?:don'?t|do not) quiz me)\b/iu;
+  /^\W*(?:ok(?:ay)?\W+)?stop\b|\b(?:before i (?:go|leave)|stop here|stop for (?:today|now)|let'?s stop|i(?:'ll| will) stop|enough for (?:today|now)|done for (?:today|now)|call it a day|no more (?:cards|questions|quiz\w*|for (?:today|now))|(?:don'?t|do not) quiz me)\b/iu;
 const TRAILING_LIST = /(?:\n[ \t]*(?:[-*+]|\d+[.)])[ \t][^\n]*)+$/u;
 const THINKING_ID = /(?::|%3A)thinking(?::|%3A)/iu;
 
