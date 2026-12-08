@@ -100,6 +100,18 @@ it("picks an option with Alt+1 from the answer box while keeping bare digits typ
   await expect.element(optionButton.getByText(/^1$/)).toBeVisible();
 });
 
+it("keeps bare digit badges on a side panel's question while the lesson's answer box is focused", async () => {
+  await using screen = await render(
+    <>
+      <div contentEditable data-testid="composer-editor" role="textbox" aria-label="Answer" />
+      <div data-side-chat-panel="">{panel(vi.fn(() => true))}</div>
+    </>,
+  );
+  const optionButton = screen.getByRole("button", { name: /Incremental/ });
+  screen.getByLabelText("Answer").element().focus();
+  await expect.element(optionButton.getByText(/^1$/)).toBeVisible();
+});
+
 it.each<{ focus: string; html: string; nested?: boolean; typed: string; toggles: boolean }>([
   {
     focus: "a file editor",

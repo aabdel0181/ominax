@@ -163,7 +163,13 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     activeQuestion && !responseDisabled && !isCollapsed && !backgroundThread
       ? Math.min(activeQuestion.options.length, 9)
       : 0;
-  const answerBoxFocused = useSyncExternalStore(subscribeToDocumentFocus, isAnswerBoxFocused);
+  // A card in a side panel takes no keys from the lesson's answer box, so it keeps bare digits.
+  const answerBoxFocused = useSyncExternalStore(
+    subscribeToDocumentFocus,
+    () =>
+      isAnswerBoxFocused() &&
+      !triggerRef.current?.closest("[data-side-chat-pane], [data-side-chat-panel]"),
+  );
   const shortcutBadgePrefix =
     shortcutOptionCount > 0 && answerBoxFocused
       ? isMacPlatform(navigator.platform)
