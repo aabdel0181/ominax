@@ -77,6 +77,9 @@ it("paints anchored side chats, opens them from their tag or the fallback chip, 
   );
 
   await vi.waitFor(() => expect(highlightedText()).toEqual(["observation space"]));
+  // The mark ::highlight rule matches only under this marker.
+  const marked = () => document.documentElement.hasAttribute("data-side-chat-marks");
+  expect(marked()).toBe(true);
   await userEvent.click(screen.getByRole("button", { name: "Open side chat “observation space”" }));
   expect(onOpen).toHaveBeenLastCalledWith("side-1");
   await userEvent.click(screen.getByRole("button", { name: "↳ 1 side chat" }));
@@ -98,6 +101,7 @@ it("paints anchored side chats, opens them from their tag or the fallback chip, 
 
   await screen.unmount();
   expect(CSS.highlights.has(SIDE_CHAT_MARK_HIGHLIGHT_NAME)).toBe(false);
+  expect(marked()).toBe(false);
 });
 
 it("keeps painting while a modal hides the page around the reply", async () => {
