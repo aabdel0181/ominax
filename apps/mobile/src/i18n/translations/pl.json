@@ -14361,7 +14361,7 @@
   "1e4799a24780496c": "Kopiuj link do promptu",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
   "a16d36f67e8098cc": ["Sprawdzanie odpowiedzi… ", ["duration"]],
-  "3662a4b2d063aae7": ["Pisanie kolejnego pytania… ", ["duration"]],
+  "becc59bb564119ff": ["Pisanie kolejnego kroku… ", ["duration"]],
   "a2195e7a986c1341": "Oczekujące",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Kopiuj wiadomość",

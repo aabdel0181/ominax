@@ -2012,7 +2012,7 @@ function RunFoldWorking(props: {
     ? gt`Working for ${{ duration }}`
     : lessonAnswerProgressStage(seconds, props.lessonCardAnswer) === "checking"
       ? messages(msg`Checking your answer… ${{ duration }}`)
-      : messages(msg`Writing your next question… ${{ duration }}`);
+      : messages(msg`Writing the next step… ${{ duration }}`);
   return (
     <View
       className="min-h-11 min-w-0 flex-1 flex-row items-center"

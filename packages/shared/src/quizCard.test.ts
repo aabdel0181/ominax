@@ -400,6 +400,33 @@ The full recipe for a block sliding down a ramp:
     ).toMatch(/answer is stated just above/u);
   });
 
+  it("refuses card leads that give the case's solving steps", () => {
+    const input = {
+      shownBefore: 250,
+      reply:
+        "A ramp is tilted at 30°, and a block weighs 20 newtons and stays still. You'll need two steps: first work out which part of the weight you need, then think about which force that part tells you about.",
+    };
+    for (const reply of [
+      input.reply,
+      "You'll need everything so far: the weight's two parts, F_N, the friction limit, and the comparison.",
+      "Work it the same way as before, and then take one more step at the end.",
+      "To answer, you'll need both what a near-zero T does to softmax and how the advantage is computed.",
+      "Only one of them is useful here. First decide which part of the weight friction has to cancel.",
+      "The surfaces have μ = 0.5. You'll need the triangle first, then the friction limit.",
+      "To answer it you need to decide which part of the weight friction has to balance.",
+      "Only the gap matters. Work out how much more likely the higher token is, then split 1 in that ratio.",
+    ])
+      expect(cardReplyProblem({ ...input, reply })).toMatch(
+        /tells the learner how to work this case/u,
+      );
+    for (const reply of [
+      "A ramp is tilted at 30°, and a block weighs 20 newtons and stays still. The angle and weight are given, and the question asks for the normal force and whether the block moves. Use the stated values and describe the result.",
+      // Walk r22 cw2: naming what to find is not a step.
+      "The run crashed before its checks finished. You need to decide what entry, if any, this trial should get.",
+    ])
+      expect(cardReplyProblem({ ...input, reply })).toBeUndefined();
+  });
+
   it("refuses a card whose Greek letter no visible text has shown", () => {
     const input = {
       reply: "x".repeat(250),
@@ -822,7 +849,9 @@ The full recipe for a block sliding down a ramp:
         answers: ["3.0 mm"],
         shownBefore: 0,
       }),
-    ).toBe("The answer is stated just above; pose a new case that needs one more step.");
+    ).toBe(
+      "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+    );
     expect(
       cardReplyProblem({
         reply: "The score uses bands.",
@@ -830,7 +859,9 @@ The full recipe for a block sliding down a ramp:
         answers: ["0.5 reward"],
         shownBefore: 0,
       }),
-    ).toBe("The answer is stated just above; pose a new case that needs one more step.");
+    ).toBe(
+      "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+    );
     expect(
       cardReplyProblem({ reply: "The answer is A.", answers: ["A"], shownBefore: 0 }),
     ).toBeDefined();
@@ -840,7 +871,9 @@ The full recipe for a block sliding down a ramp:
         answers: ["20 N"],
         shownBefore: 0,
       }),
-    ).toBe("The answer is stated just above; pose a new case that needs one more step.");
+    ).toBe(
+      "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+    );
     expect(
       cardReplyProblem({
         reply: "Right. Friction opposes the push.",

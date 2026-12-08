@@ -40,6 +40,6 @@ export function lessonAnswerProgressText(
     : 0;
   const duration = formatWorkingTimerNow(startIso, environmentId, nowMs, resolve);
   return lessonAnswerProgressStage(elapsedSeconds, run) === "writing"
-    ? resolve(msg`Writing your next question… ${{ duration }}`)
+    ? resolve(msg`Writing the next step… ${{ duration }}`)
     : resolve(msg`Checking your answer… ${{ duration }}`);
 }

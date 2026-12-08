@@ -659,7 +659,8 @@ it.effect("refuses thin teaching after a verdict and picture without repeating i
     const refused = yield* Fiber.join(refusing);
     expect(refused.at(-1)?.result).toMatchObject({
       code: "invalid_request",
-      message: "The answer is stated just above; pose a new case that needs one more step.",
+      message:
+        "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
     });
 
     const accepted = yield* toolkit

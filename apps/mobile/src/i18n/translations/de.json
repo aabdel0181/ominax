@@ -13364,7 +13364,7 @@
   "1e4799a24780496c": "Prompt-Link kopieren",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " Tokens"],
   "a16d36f67e8098cc": ["Deine Antwort wird geprüft… ", ["duration"]],
-  "3662a4b2d063aae7": ["Deine nächste Frage wird geschrieben… ", ["duration"]],
+  "becc59bb564119ff": ["Der nächste Schritt wird geschrieben… ", ["duration"]],
   "a2195e7a986c1341": "Ausstehend",
   "77e20a3b2f628d59": "Picture shows after you answer the card.",
   "de5331276861cb54": "Nachricht kopieren",
