@@ -13,6 +13,7 @@ import {
   quizRevealWrongIdeas,
   shuffledQuizOptions,
   withBareMathSymbols,
+  WITHDRAWN_CARD_LABEL,
   type LessonCard,
   type QuizCard as QuizCardData,
   type QuestionCard,
@@ -213,6 +214,7 @@ function OpenQuestionCard(props: {
       ? answers.every((answer) => answer.trim().length > 0)
       : props.card.number !== undefined && parseNumberAnswer(numberAnswer) !== undefined;
   const savedAnswer = props.answer === undefined ? undefined : parseCardAnswer(props.answer);
+  const withdrawn = savedAnswer?.kind === "skipped" && savedAnswer.withdrawn === true;
   const savedBlanks =
     savedAnswer?.kind === "blanks" && savedAnswer.answers.length === blankCount
       ? savedAnswer.answers
@@ -356,7 +358,9 @@ function OpenQuestionCard(props: {
       ) : null}
       {revealed ? (
         <div className="mt-4 space-y-2 text-sm">
-          {skipped || savedAnswer?.kind === "skipped" ? (
+          {withdrawn ? (
+            <CardText className="text-muted-foreground" text={WITHDRAWN_CARD_LABEL} />
+          ) : skipped || savedAnswer?.kind === "skipped" ? (
             <>
               <CardText
                 text={savedAnswer?.kind === "skipped" ? savedAnswer.label : "I don't know."}
@@ -418,7 +422,7 @@ function OpenQuestionCard(props: {
           ) : (
             <p>Answered.</p>
           )}
-          {props.card.explanation ? <CardText text={props.card.explanation} /> : null}
+          {!withdrawn && props.card.explanation ? <CardText text={props.card.explanation} /> : null}
         </div>
       ) : null}
     </div>
@@ -444,6 +448,7 @@ function MultipleChoiceCard(props: {
   const picked = options.find((option) => option.option === selected);
   const parsedAnswer = props.answer === undefined ? undefined : parseCardAnswer(props.answer);
   const savedAnswer = parsedAnswer?.kind === "quiz" ? parsedAnswer : undefined;
+  const withdrawn = parsedAnswer?.kind === "skipped" && parsedAnswer.withdrawn === true;
   const sentAnswer = submitted
     ? selected === "__unknown__"
       ? null
@@ -453,7 +458,8 @@ function MultipleChoiceCard(props: {
     sentAnswer === undefined || sentAnswer === null
       ? undefined
       : options.find((option) => option.option === sentAnswer);
-  const sentPickCorrect = sentPick?.correct === true;
+  const sentPickCorrect =
+    savedAnswer?.grade === "right" || (savedAnswer === undefined && sentPick?.correct === true);
   const submit = async (text: string) => {
     if (
       sending ||
@@ -485,7 +491,10 @@ function MultipleChoiceCard(props: {
     setSending(false);
   };
   const needsThinking = selected !== "__unknown__";
-  const wrongOptions = quizRevealWrongIdeas(options, sentAnswer ?? undefined);
+  const wrongOptions = quizRevealWrongIdeas(
+    options,
+    sentPickCorrect ? undefined : (sentAnswer ?? undefined),
+  );
   return (
     <div
       data-quiz-card-seed={props.seed}
@@ -505,7 +514,12 @@ function MultipleChoiceCard(props: {
             <RadioGroupItem value={option.option} aria-label={option.option.replaceAll("$", "")} />
             <span>
               <CardText text={option.option} inline option />
-              {revealed && option.correct ? " (right)" : ""}
+              {revealed &&
+              !withdrawn &&
+              (option.correct ||
+                (savedAnswer?.grade === "right" && savedAnswer.answer === option.option))
+                ? " (right)"
+                : ""}
             </span>
           </label>
         ))}
@@ -576,9 +590,11 @@ function MultipleChoiceCard(props: {
       {revealed ? (
         <div className="mt-4 space-y-2 text-sm">
           <CardText
-            {...(sentPick === undefined
-              ? {}
-              : { className: sentPickCorrect ? "text-success" : "text-destructive" })}
+            {...(withdrawn
+              ? { className: "text-muted-foreground" }
+              : sentPick === undefined
+                ? {}
+                : { className: sentPickCorrect ? "text-success" : "text-destructive" })}
             text={
               parsedAnswer?.kind === "skipped"
                 ? parsedAnswer.label
@@ -591,15 +607,16 @@ function MultipleChoiceCard(props: {
                       : `Your answer: ${sentAnswer}. Wrong.`
             }
           />
-          <CardText text={props.card.explanation} />
-          {wrongOptions.map((option) => (
-            <p key={option.option}>
-              <strong>
-                <CardText text={option.label} inline option />
-              </strong>{" "}
-              <CardText text={option.wrongIdea} inline />
-            </p>
-          ))}
+          {!withdrawn ? <CardText text={props.card.explanation} /> : null}
+          {!withdrawn &&
+            wrongOptions.map((option) => (
+              <p key={option.option}>
+                <strong>
+                  <CardText text={option.label} inline option />
+                </strong>{" "}
+                <CardText text={option.wrongIdea} inline />
+              </p>
+            ))}
         </div>
       ) : null}
     </div>

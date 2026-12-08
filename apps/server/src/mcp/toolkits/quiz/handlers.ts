@@ -1,4 +1,9 @@
-import { OrchestratorMcpFailure, type RunId, TurnItemId } from "@t3tools/contracts";
+import {
+  OrchestratorMcpFailure,
+  type OrchestrationV2ThreadShell,
+  type RunId,
+  TurnItemId,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -27,15 +32,18 @@ import {
   withBareMathSymbols,
   stripLeadingCardGrade,
   withoutShownVerdictSentences,
+  regradedCardAnswer,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
   htmlRenderFromToolItem,
+  cardRegradeFromToolItem,
   lessonCardFromToolItem,
   sentMessageFromToolItem,
 } from "@t3tools/shared/toolOutput";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 
+import * as CourseService from "../../../course/CourseService.ts";
 import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller, readThread } from "../../threadAccess.ts";
@@ -47,6 +55,9 @@ const QUIZ_CARD_SHOWN = `Shown to the learner as a card. Don't repeat the questi
 
 const QUESTION_CARD_SHOWN =
   "Shown to the learner as a card. Don't repeat the question. Draw nothing now. Before asking, write the full answer privately; for a free-text card, its hidden keyPoints are the points that answer must make and are never shown to the learner. Graded number or blanks cards show right or wrong, the right answer and their explanation, so start with what their thinking adds and don't restate them; a picture is owed only if the explanation doesn't give it. For free-text cards, give the verdict (right or wrong, and why) first, as text or in the next card's `verdict`. If this turn's teaching owes a picture, give the verdict as text, then the teaching in words, then draw it (tag it with that answered card's id using forCard) as that turn's only picture; then end your turn. Their answer arrives as their next message. Grade open text strictly against the answer you wrote before asking: say plainly what holds and what is missing or wrong, never soften a wrong idea.";
+
+const cardRegradedMessage = (outcome: "right" | "void") =>
+  `The card now shows ${outcome === "right" ? "Right." : "Withdrawn."} Say in one plain line what was wrong, don't restate the card, and use the corrected fact from now on, summaries included.`;
 
 // "Checking one thing in the code: …" says what the tutor is doing, not what the learner got right (APP-130).
 const STATUS_LINE =
@@ -96,6 +107,12 @@ export const shownTutorText = (
     !/(?::|%3A)thinking(?::|%3A)/iu.test(message.id) &&
     !message.id.endsWith(":outline");
   const previousText = ordered.slice(0, Math.max(lastUser, 0)).findLast(isShown)?.text;
+  const recentText = ordered
+    .slice(0, Math.max(lastUser, 0))
+    .filter(isShown)
+    .slice(-3)
+    .map((message) => message.text)
+    .join("\n");
   let visibleSinceAnswer = false;
   let visibleSinceLastUser = false;
   let count = 0;
@@ -132,6 +149,7 @@ export const shownTutorText = (
     answeredCardId,
     answeredCardText,
     previousText,
+    recentText,
     // A server message (nudge, /compact) starts its own run after the learner's.
     runIdsSinceAnswer: [
       ...new Set([
@@ -194,6 +212,29 @@ export const readShownTutor = Effect.gen(function* () {
   };
 }).pipe(Effect.orElseSucceed(() => undefined));
 
+const REFERENCE_LOADING_MARKER = "Reference still loading";
+
+// Walk r21 phys: a verdict said the reference hadn't loaded 5 min after it was saved.
+export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadingProblem")(
+  function* (message: string, shell?: OrchestrationV2ThreadShell) {
+    if (!message.includes(REFERENCE_LOADING_MARKER)) return undefined;
+    const caller =
+      shell ??
+      (yield* loadCaller().pipe(Effect.orElseSucceed(() => ({ caller: undefined })))).caller;
+    if (caller === undefined) return undefined;
+    const courses = yield* Effect.serviceOption(CourseService.CourseService);
+    if (Option.isNone(courses)) return undefined;
+    const lessonThreadId = caller.sideChat?.lessonThreadId ?? caller.id;
+    const course = yield* courses.value
+      .get({ lessonThreadId })
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const pset = course?.position?.pset;
+    if (pset === undefined || course?.problemSets?.[pset - 1]?.references === undefined)
+      return undefined;
+    return `The lesson is on problem set ${pset}, whose published reference is saved now, so this verdict is out of date. Call course_problems with the problem set this verdict grades, grade against its reference, then send the verdict again ending with its cite line.`;
+  },
+);
+
 const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: {
   readonly reply: string;
   readonly source: string;
@@ -208,6 +249,11 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly terms?: ReadonlyArray<CardTerm>;
   readonly verdict: string | undefined;
 }) {
+  const staleReference = yield* referenceStillLoadingProblem(
+    `${input.verdict ?? ""}\n${input.reply}`,
+  );
+  if (staleReference !== undefined)
+    return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: staleReference });
   const check = Effect.gen(function* () {
     const shown = yield* readShownTutor;
     if (shown === undefined) return { shown, problem: undefined };
@@ -217,7 +263,6 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
     let feedback = "";
     const answer = parseCardAnswer(shown.answeredCardText ?? "");
     const skipped = answer?.kind === "skipped";
-    const unkeyed = input.freeTextCard === true;
     if (shown.answeredCardId !== undefined) {
       const { caller, threads } = yield* loadCaller();
       if (caller !== undefined) {
@@ -245,7 +290,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
           unknownNumber = { answer: card.number.answer, tolerance: card.number.tolerance };
         const purpose = (item?.input as { readonly purpose?: unknown } | null)?.purpose;
         afterOpeningCheck = purpose === "opening-check";
-        if (unkeyed && !skipped && purpose === "explain-back" && caller.activeRunId) {
+        if (!skipped && purpose === "explain-back" && caller.activeRunId) {
           const records = yield* threads.getProjectThreadRecords(
             { projectId: caller.projectId, threadId: caller.id },
             ["turnItems"],
@@ -268,6 +313,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
       answeredFeedback: feedback,
       earlierText: shown.earlierText,
       previousText: shown.previousText,
+      recentText: shown.recentText,
       answeredCard: shown.answeredCard,
       cardGraded: shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? ""),
       visibleSinceAnswer: shown.visibleSinceAnswer,
@@ -632,8 +678,74 @@ const handlers = {
       };
     }),
   ),
+  card_regrade: McpToolAccess.readsAsCaller((input) =>
+    Effect.gen(function* () {
+      const { caller, projection } = yield* readThread(undefined, ["messages", "turnItems"], {
+        turnItemTypes: ["dynamic_tool"],
+        turnItemStatuses: ["completed"],
+      });
+      if (caller?.tags?.includes("lesson") !== true && caller?.sideChat === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Card regrade is only available in lesson threads and side chats.",
+        });
+      const item = projection.turnItems.find(
+        (candidate) =>
+          candidate.type === "dynamic_tool" &&
+          lessonCardFromToolItem(candidate) !== undefined &&
+          (candidate.id === input.cardId || candidate.id.endsWith(`:native-item:${input.cardId}`)),
+      );
+      if (item === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "No card with that id in this thread. Use the id from the learner's (card <id>).",
+        });
+      const answer = projection.messages.findLast((message) => {
+        const id = message.role === "user" ? cardAnswerId(message.text) : undefined;
+        return id !== undefined && (id === item.id || item.id.endsWith(`:native-item:${id}`));
+      });
+      if (answer === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "The learner hasn't answered that card, so there is no grade to fix.",
+        });
+      // Earlier regrades of this card count: the card shows them, not the learner's message.
+      const shownAnswer = projection.turnItems.reduce((text, prior) => {
+        const regrade = prior.type === "dynamic_tool" ? cardRegradeFromToolItem(prior) : undefined;
+        return regrade?.cardItemId === item.id ? regradedCardAnswer(text, regrade.outcome) : text;
+      }, withoutCardAnswerTag(answer.text));
+      const parsed = parseCardAnswer(shownAnswer);
+      if (parsed?.kind === "skipped" && parsed.withdrawn === true)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "That card is already withdrawn.",
+        });
+      const wrongBlanks =
+        parsed?.kind === "blanks" ? parsed.answers.filter((entry) => entry.grade === "wrong") : [];
+      if (input.outcome === "right" && wrongBlanks.length > 1)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "More than one blank is graded wrong, and right would mark them all right. If the card's key was wrong, use outcome void; otherwise say in your text which answer was right.",
+        });
+      const gradedWrong =
+        wrongBlanks.length > 0 ||
+        ((parsed?.kind === "quiz" || parsed?.kind === "number") && parsed.grade === "wrong");
+      if (input.outcome === "right" && !gradedWrong)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "That answer isn't graded wrong, so there is nothing to mark right. If the card itself was wrong, use outcome void.",
+        });
+      return {
+        regradedCard: { cardItemId: item.id, outcome: input.outcome },
+        message: cardRegradedMessage(input.outcome),
+      };
+    }),
+  ),
 } satisfies McpToolAccess.Handlers<typeof QuizToolkit.tools>;
 
 export const layer = McpToolAccess.toLayer(QuizToolkit, handlers);
 
-export { QUESTION_CARD_SHOWN, QUIZ_CARD_SHOWN };
+export { cardRegradedMessage, QUESTION_CARD_SHOWN, QUIZ_CARD_SHOWN };

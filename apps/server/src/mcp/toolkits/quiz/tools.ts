@@ -168,4 +168,31 @@ const QuestionCardTool = Tool.make(QUESTION_CARD_TOOL_NAME, {
   .annotate(Tool.Idempotent, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-export const QuizToolkit = Toolkit.make(QuizCardTool, QuestionCardTool);
+const CardRegradeTool = Tool.make("card_regrade", {
+  description:
+    "Fix a card you graded wrong, after the learner answered it. right: their answer was right after all (an equivalent form your key missed). void: the card itself was wrong (a wrong key, or no right answer). The card then shows the new grade. In your text, say in one plain line what was wrong, and use the corrected fact from then on, summaries included.",
+  parameters: Schema.Struct({
+    cardId: Schema.String.pipe(Schema.check(Schema.isPattern(/\S/), Schema.isMaxLength(256))),
+    outcome: Schema.Literals(["right", "void"]),
+  }),
+  success: Schema.Struct({
+    regradedCard: Schema.Struct({
+      cardItemId: Schema.String,
+      outcome: Schema.Literals(["right", "void"]),
+    }),
+    message: Schema.String,
+  }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    ThreadManagementService.ThreadManagementService,
+  ],
+})
+  .annotate(Tool.Title, "Regrade a card")
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+export const QuizToolkit = Toolkit.make(QuizCardTool, QuestionCardTool, CardRegradeTool);

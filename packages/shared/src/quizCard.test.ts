@@ -19,6 +19,9 @@ import {
   foldCardReply,
   MIN_CARD_REPLY_CHARS,
   blankAnswerRight,
+  regradedCardAnswer,
+  applyCardRegrade,
+  WITHDRAWN_CARD_LABEL,
   parseCardAnswer,
   blanksAnswerMessage,
   cardAnswerMessage,
@@ -1025,7 +1028,7 @@ The full recipe for a block sliding down a ramp:
         checksExplainBack: true,
         purpose: "explain-back",
       }),
-    ).toMatch(/quiz_card/u);
+    ).toMatch(/question_card with number or blanks/u);
   });
   it("requires and accepts a worked number answer after I don't know", () => {
     const unknownNumber = { answer: 20.09, tolerance: 0 };
@@ -1841,6 +1844,51 @@ The full recipe for a block sliding down a ramp:
     expect(blankAnswerRight({ answers: ["m"] }, "M")).toBe(false);
     expect(blankAnswerRight({ answers: ["mPa"] }, "MPa")).toBe(false);
     expect(blankAnswerRight({ answers: ["acceleration"] }, "Acceleration")).toBe(true);
+    expect(blankAnswerRight({ answers: ["4ct^3/t1^2 - b"] }, "4c t^3/t1^2 - b")).toBe(true);
+    expect(blankAnswerRight({ answers: ["12c t^2/t1^2"] }, "12 c t^2/t1^2")).toBe(true);
+    expect(blankAnswerRight({ answers: ["h/(5T^2)"] }, "h/(5T²)")).toBe(true);
+    expect(blankAnswerRight({ answers: ["h/(5T^2)"] }, "h / (5 T^2)")).toBe(true);
+    expect(blankAnswerRight({ answers: ["h/(5T^2)"] }, "h/(5*T^2)")).toBe(true);
+    expect(blankAnswerRight({ answers: ["-b"] }, "−b")).toBe(true);
+    expect(blankAnswerRight({ answers: ["4ct^3/t1^2 - b"] }, "4ct^3/t1^2 + b")).toBe(false);
+    expect(blankAnswerRight({ answers: ["T"] }, "t")).toBe(false);
+    expect(blankAnswerRight({ answers: ["T^12"] }, "T¹²")).toBe(true);
+    expect(blankAnswerRight({ answers: ["x^{2}"] }, "x**2")).toBe(true);
+    expect(blankAnswerRight({ answers: ["e^{2t}"] }, "e^2 t")).toBe(false);
+    expect(blankAnswerRight({ answers: ["23"] }, "2*3")).toBe(false);
+  });
+  it("regrades saved card answers", () => {
+    expect(regradedCardAnswer('Quiz answer: "A", wrong.', "right")).toBe(
+      'Quiz answer: "A", right.',
+    );
+    expect(regradedCardAnswer('Blanks answer: 1. "x", wrong; 2. "y", right.', "right")).toBe(
+      'Blanks answer: 1. "x", right; 2. "y", right.',
+    );
+    expect(
+      regradedCardAnswer(
+        'Blanks answer: 1. "x", wrong. My thinking: "y", wrong; 2. "z", wrong.',
+        "right",
+      ),
+    ).toBe('Blanks answer: 1. "x", right. My thinking: "y", wrong; 2. "z", wrong.');
+    expect(
+      regradedCardAnswer('Number answer: "2 m", wrong. My thinking: "3", wrong.', "right"),
+    ).toBe('Number answer: "2 m", right. My thinking: "3", wrong.');
+    expect(regradedCardAnswer('Number answer: "2", wrong.', "void")).toBe(WITHDRAWN_CARD_LABEL);
+    const answers = new Map([
+      ["card-1", 'Quiz answer: "A", wrong.'],
+      ["card-2", "Skipped."],
+    ]);
+    applyCardRegrade(answers, { cardItemId: "x:native-item:card-1", outcome: "right" });
+    applyCardRegrade(answers, { cardItemId: "card-3", outcome: "void" });
+    expect([...answers]).toEqual([
+      ["card-1", 'Quiz answer: "A", right.'],
+      ["card-2", "Skipped."],
+    ]);
+    expect(parseCardAnswer(WITHDRAWN_CARD_LABEL)).toEqual({
+      kind: "skipped",
+      label: WITHDRAWN_CARD_LABEL,
+      withdrawn: true,
+    });
   });
   it("validates options and bounds", () => {
     // Cards saved before APP-102 have no reply and must still render.

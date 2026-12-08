@@ -1,3 +1,4 @@
+import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import {
@@ -8,7 +9,7 @@ import {
 } from "@t3tools/shared/quizCard";
 
 import * as McpToolAccess from "../../McpToolAccess.ts";
-import { readShownTutor } from "../quiz/handlers.ts";
+import { readShownTutor, referenceStillLoadingProblem } from "../quiz/handlers.ts";
 import { MessageToolkit } from "./tools.ts";
 
 const handlers = {
@@ -19,6 +20,9 @@ const handlers = {
           sentMessage: input.message,
           message: "Shown to the user. Don't repeat it.",
         };
+      const problem = yield* referenceStillLoadingProblem(input.message, caller);
+      if (problem !== undefined)
+        return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: problem });
       const shown = yield* readShownTutor;
       const firstAfterAnswer = shown?.answeredCard === true && shown.visibleSinceAnswer === false;
       const sentMessage =

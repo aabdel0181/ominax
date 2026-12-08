@@ -1638,6 +1638,7 @@ const layerKnowledgeToolkit = toolkitRegistration(KnowledgeToolkit, KnowledgeHan
 // The card guard reads this turn's published pictures (APP-130b).
 const layerQuizToolkit = toolkitRegistration(QuizToolkit, QuizHandlers.layer).pipe(
   Layer.provide(HtmlRender.layer),
+  Layer.provide(CourseService.layer),
 );
 const layerCourseToolkit = toolkitRegistration(CourseToolkit, CourseHandlers.layer).pipe(
   Layer.provide(OrchestratorMcpService.layer),
@@ -1678,7 +1679,9 @@ export const layerOrchestratorToolkit = toolkitRegistration(
 export const layerThreadToolkit = toolkitRegistration(ThreadToolkit, ThreadHandlers.layer);
 const layerWorkflowToolkit = toolkitRegistration(WorkflowToolkit, WorkflowHandlers.layer);
 
-export const layerMessageToolkit = toolkitRegistration(MessageToolkit, MessageHandlers.layer);
+export const layerMessageToolkit = toolkitRegistration(MessageToolkit, MessageHandlers.layer).pipe(
+  Layer.provide(CourseService.layer),
+);
 
 const layerWorktreeToolkitRegistration = toolkitRegistration(
   WorktreeToolkit,
