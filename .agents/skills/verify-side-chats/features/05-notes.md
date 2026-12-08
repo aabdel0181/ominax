@@ -27,3 +27,4 @@ Preconditions: feature 4 left a finished chat whose status reads `Goes with your
 - Notes are written even with Replay side chats; the note comes from the text-generation model. `Couldn't write the note` is a failure to record, not a pass.
 - The lesson composer is named after the thread title, not `Lesson message`.
 - The note writer reads the side chat's pictures as `[Picture: <title>] <labels>` beside its messages and sent answers. A chat that answered only with a picture must not get a note saying it never answered (walk r20 cw2).
+- The note states facts only: what the learner asked and what the side chat covered. Record a fail if it tells the lesson to act ("check that…"), guesses what the learner believes, or ends mid-word (walk r22 phys, forces).
