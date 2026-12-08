@@ -22,6 +22,7 @@ const run = (
     readonly sideChat?: boolean;
     readonly references?: boolean;
     readonly message?: string;
+    readonly turnItems?: ReadonlyArray<unknown>;
   } = {},
 ) => {
   const threadId = ThreadId.make("message-handler-test");
@@ -29,7 +30,7 @@ const run = (
   const shell = {
     ...Testkit.liveThreadShell(threadId),
     tags: lesson ? ["lesson"] : [],
-    ...(options.sideChat ? { sideChat: { lessonThreadId: ThreadId.make("lesson") } } : {}),
+    ...(options.sideChat ? { sideChat: { lessonThreadId: ThreadId.make("lesson") } as never } : {}),
   };
   const course: Course = {
     id: "message-handler-course",
@@ -76,7 +77,8 @@ const run = (
         Layer.succeed(McpInvocationContext.McpInvocationContext, scope),
         Layer.mock(ThreadManagement.ThreadManagementService)({
           getThreadShell: () => Effect.succeed(shell),
-          getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
+          getProjectThreadRecords: () =>
+            Effect.succeed({ messages, turnItems: options.turnItems ?? [] } as never),
         }),
         Layer.mock(CourseService.CourseService)({ get: () => Effect.succeed(course) }),
       ),
@@ -180,6 +182,42 @@ describe("send_to_user in a side chat", () => {
       const later = yield* run([question, words], { lesson: false, sideChat: true });
       expect(later.at(-1)?.result).toMatchObject({
         message: "Shown to the user. Don't repeat it.",
+      });
+    }),
+  );
+});
+
+describe("send_to_user unpaired $ and partial-read guards", () => {
+  const unpaired = "Dividing each score by $T$ also divides their gap by $T`, and that is all.";
+
+  it.effect("refuses an unpaired $ in a lesson or side chat, not elsewhere", () =>
+    Effect.gen(function* () {
+      for (const options of [{}, { lesson: false, sideChat: true }])
+        expect((yield* run([], { ...options, message: unpaired })).at(-1)?.result).toMatchObject({
+          code: "invalid_request",
+          message: expect.stringContaining("unpaired $"),
+        });
+      const other = yield* run([], { lesson: false, message: "It costs $5." });
+      expect(other.at(-1)?.result).toMatchObject({ sentMessage: "It costs $5." });
+    }),
+  );
+
+  it.effect("refuses a never/nothing claim citing a file this thread read only in part", () =>
+    Effect.gen(function* () {
+      const message =
+        "**Nothing in the gate reads the prompt.**\n\n*Sources: `validation/CHECKLIST.md` items 1-4.*";
+      const read = (input: string) => ({ type: "command_execution", input });
+      const partial = yield* run([], {
+        message,
+        turnItems: [read("sed -n 1,70p validation/CHECKLIST.md")],
+      });
+      expect(partial.at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("read only part of it"),
+      });
+      const full = yield* run([], { message, turnItems: [read("cat validation/CHECKLIST.md")] });
+      expect(full.at(-1)?.result).toMatchObject({
+        sentMessage: expect.stringContaining("Nothing"),
       });
     }),
   );

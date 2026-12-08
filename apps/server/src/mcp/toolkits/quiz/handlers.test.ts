@@ -340,6 +340,52 @@ it.effect.each([
   },
 );
 
+it.effect("refuses a card field with an unpaired $", () => {
+  const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("quiz-dollar-test"));
+  return Effect.gen(function* () {
+    const toolkit = yield* QuizToolkit;
+    const result = yield* toolkit
+      .handle("question_card", {
+        terms: [],
+        reply: "x".repeat(250),
+        source: "",
+        question: "Dividing each score by $T$ divides their gap by $T`. Why?",
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(result.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("unpaired $"),
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-dollar-environment"),
+          requestNamespace: "quiz-dollar-session",
+          thread: {
+            threadId: shell.id,
+            providerSessionId: "quiz-dollar-session",
+            providerInstanceId: ProviderInstanceId.make("codex"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed(shell),
+          getProjectThreadRecords: () =>
+            Effect.succeed(
+              McpToolAccessTestkit.idleThreadProjection(
+                shell,
+              ) as unknown as OrchestrationV2ThreadProjection,
+            ),
+        }),
+      ),
+    ),
+  );
+});
+
 it.effect("folds source and glosses explanations once within card caps", () =>
   Effect.gen(function* () {
     const toolkit = yield* QuizToolkit.pipe(

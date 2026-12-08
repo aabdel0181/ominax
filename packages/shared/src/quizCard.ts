@@ -82,6 +82,9 @@ export function cardReplyProblem(input: {
   const answers = input.answers ?? [];
   const lead = `${input.verdict ?? ""}\n${input.reply}`;
   const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
+  const shownFormula = keyPointFormula(`${shown}\n${input.question ?? ""}`, input.keyPoints ?? []);
+  if (shownFormula !== undefined)
+    return `The text above this card or its question shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`a*t^2/2\`). Then call the card again.`;
   if (
     input.checksExplainBack &&
     input.number === undefined &&
@@ -146,10 +149,14 @@ export function cardReplyProblem(input: {
     return `This card uses ${untaught.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
   // Walk r22 forces card 6: the explanation took a square root the lesson never showed. The opening
   // check probes what the learner already knows, so it may use any step.
+  const worked = [
+    input.explanation,
+    ...(input.keyPoints ?? []),
+    input.quiz === undefined ? "" : answers[0],
+  ].join("\n");
   const operation = OPERATIONS.find(
     ({ written, seen = written, implied }) =>
-      (written.test(input.explanation ?? "") || implied?.(input.explanation ?? "") === true) &&
-      !seen.test(seenText),
+      (written.test(worked) || implied?.(worked) === true) && !seen.test(seenText),
   );
   if (operation !== undefined && input.purpose !== "opening-check")
     return `This card's explanation uses ${operation.name}, which no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach that step in words, in reply or with send_to_user, then call the card again.`;
@@ -208,6 +215,26 @@ const OPERATIONS: ReadonlyArray<{
       /arc(?:sin|cos|tan)|(?:sin|cos|tan)\s*(?:⁻¹|\^\s*\{?\s*[-−]\s*1\s*\}?)|inverse (?:sine|cosine|tangent)/iu,
   },
   { name: "an integral (∫)", written: /∫|\\int(?![A-Za-z])|integral (?:of|from)|integrat/iu },
+  // Walk r23 phys: "dx/dt = 2t - 6" after text that only defined the derivative (card 9), a
+  // factored quadratic (card 5), and cw2's "working backwards" (card 6).
+  {
+    name: "a derivative rule (like the power rule)",
+    written:
+      /(?:\bd[a-z]?\s*\/\s*d[a-z]\b|\\[dt]?frac\{d[a-z]?\}\{d[a-z]\})\s*(?:\([^()=]*\))?\s*=|differentiat|power rule/iu,
+    seen: /power rule|\bn\s*(?:\\[,;]|\\cdot|[·*×])?\s*[a-z]\s*\^\s*[({]?\s*n\s*[-−]\s*1|(?:derivative of|\bd\s*\/\s*d[a-z]\b|\\[dt]?frac\{d\}\{d[a-z]\})[^\n]{0,30}?[\^²³]/iu,
+  },
+  {
+    name: "factoring a quadratic",
+    written:
+      /factor(?:i[sz]|ing|ed)|\b[a-z]\s*(?:\^\s*\{?2\}?|²)[^=\n]{0,40}=\s*\([^()]+[-+−][^()]+\)\s*\([^()]+[-+−][^()]+\)/iu,
+    seen: /factor(?:i[sz]|ing|ed)|quadratic formula|\([^()]+[-+−][^()]+\)\s*\([^()]+[-+−][^()]+\)/iu,
+  },
+  {
+    name: "solving for an unknown by rearranging",
+    written:
+      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n]{0,30}?\bfor\b|rearrang|isolat(?:e|ing)\b/iu,
+    seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
+  },
 ];
 
 // "a² = 36, and a = 6" takes a square root without writing one (walk r22 forces card 6).
@@ -224,6 +251,76 @@ function takesSquareRoot(explanation: string) {
       return numbers.some((n) => n !== r && Math.abs(n - r * r) <= 0.01 * r * r);
     });
   });
+}
+
+const CLAIM_WORD = /\b(?:never|nothing|none|only|always)\b/iu;
+const CITED_PATH = /(?<![\w.-])\/?(?:[\w.-]+\/)*[\w-][\w.-]*\.[a-z][a-z\d]{1,4}(?![\w/-])/giu;
+
+/** Files cited by text that claims never, nothing, none, only or always. */
+export const claimCitedPaths = (text: string, sources: ReadonlyArray<string> = []) =>
+  CLAIM_WORD.test(text) ? (`${text}\n${sources.join("\n")}`.match(CITED_PATH) ?? []) : [];
+
+const PARTIAL_READ =
+  /\bsed\s+-n\s+['"]?\d+\s*,\s*\d+p|(?<![\w./-])(?:head|tail)(?=\s)|\bawk\b.*\bNR\b/u;
+
+/** Each part of a shell command, and whether it reads only part of the files it names. */
+export const commandReads = (command: string) =>
+  command.split(/;|&&|\|\||\n/u).map((text) => ({ text, partial: PARTIAL_READ.test(text) }));
+
+// Walk r23 cw2: "Nothing in the gate reads the prompt" cited a checklist read only to line 70.
+export function partialSourceClaimProblem(
+  paths: ReadonlyArray<string>,
+  reads: ReadonlyArray<{ readonly text: string; readonly partial: boolean }>,
+): string | undefined {
+  for (const path of new Set(paths)) {
+    const named = new RegExp(
+      `(?<![\\w.-])${path.replace(/[./]/gu, "\\$&")}(?![\\w/-]|\\.\\w)`,
+      "u",
+    );
+    const hits = reads.filter((read) => named.test(read.text));
+    if (hits.length > 0 && hits.every((read) => read.partial))
+      return `This says never, nothing, none, only or always and cites ${path}, but this thread read only part of it (${hits[0]!.text.trim().slice(0, 120)}). Read the whole file before claiming that, or say the claim covers only the part you read. Then send again.`;
+  }
+  return undefined;
+}
+
+const normalizeFormula = (value: string) =>
+  value
+    .replace(/\\(?:left|right)\b/gu, "")
+    .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "$1/$2")
+    .replace(/[−–]/gu, "-")
+    .replace(/\\(?:cdot|times)\b|\\[,;:!]|[×·*]/gu, "")
+    .replace(/[\s$`_{}()]/gu, "");
+
+// Walk r23 phys card 17: the lead's plain-text format example was the keyPoint's formula.
+function keyPointFormula(visible: string, keyPoints: ReadonlyArray<string>) {
+  const shown = normalizeFormula(visible);
+  return keyPoints
+    .flatMap((point) => point.split(/[=≈]/u).slice(1))
+    .map((rhs) =>
+      rhs.split(/[,;]|[.!?…](?=\s|$)|\b(?:for|when|where|so|and|which|because|if)\b/iu)[0]!.trim(),
+    )
+    .find((rhs) => {
+      const formula = normalizeFormula(rhs);
+      return (
+        formula.length >= 5 &&
+        /\p{L}/u.test(formula) &&
+        /[-+/^]/u.test(formula) &&
+        shown.includes(formula)
+      );
+    });
+}
+
+// Walk r23 math: "…by $T`," left one $ unpaired, so the rest of the message's maths showed raw.
+export function unpairedDollarProblem(text: string): string | undefined {
+  const withoutCode = text.replace(
+    /^(`{3,}).*\n[\s\S]*?^\1`*[ \t]*$|(?<!`)(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\2(?!`)/gmu,
+    (code) => " ".repeat(code.length),
+  );
+  const dollars = [...withoutCode.matchAll(/\\[\s\S]|\$/gu)].filter(([match]) => match === "$");
+  if (dollars.length % 2 === 0) return undefined;
+  const at = dollars.at(-1)!.index;
+  return `This text has an unpaired $ near "${text.slice(Math.max(0, at - 20), at + 20)}", so its maths shows raw. Close it (each $…$ needs both), or write a dollar sign as \\$. Then send again.`;
 }
 
 function numericAnswerAppears(

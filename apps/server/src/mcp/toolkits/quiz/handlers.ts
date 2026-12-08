@@ -33,6 +33,10 @@ import {
   stripLeadingCardGrade,
   withoutShownVerdictSentences,
   regradedCardAnswer,
+  claimCitedPaths,
+  commandReads,
+  partialSourceClaimProblem,
+  unpairedDollarProblem,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
@@ -212,6 +216,36 @@ export const readShownTutor = Effect.gen(function* () {
   };
 }).pipe(Effect.orElseSucceed(() => undefined));
 
+export const partialSourceClaim = Effect.fn("quiz.partialSourceClaim")(function* (
+  text: string,
+  sources: ReadonlyArray<string> = [],
+) {
+  const paths = claimCitedPaths(text, sources);
+  if (paths.length === 0) return undefined;
+  const read = yield* readThread(undefined, ["turnItems"], {
+    turnItemTypes: ["dynamic_tool", "command_execution"],
+    turnItemStatuses: ["completed"],
+  }).pipe(Effect.orElseSucceed(() => undefined));
+  return partialSourceClaimProblem(
+    paths,
+    (read?.projection.turnItems ?? []).flatMap((item) => {
+      if (item.type === "command_execution") return commandReads(item.input);
+      const input =
+        item.type === "dynamic_tool" && item.toolName === "Read"
+          ? (item.input as { file_path?: unknown; offset?: unknown; limit?: unknown } | null)
+          : null;
+      return typeof input?.file_path === "string"
+        ? [
+            {
+              text: input.file_path,
+              partial: input.offset !== undefined || input.limit !== undefined,
+            },
+          ]
+        : [];
+    }),
+  );
+});
+
 const REFERENCE_LOADING_MARKER = "Reference still loading";
 
 // Walk r21 phys: a verdict said the reference hadn't loaded 5 min after it was saved.
@@ -249,12 +283,19 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly terms?: ReadonlyArray<CardTerm>;
   readonly verdict: string | undefined;
   readonly explanation: string | undefined;
+  /** Every field the card shows, as sent. */
+  readonly fields: ReadonlyArray<string | undefined>;
 }) {
   const staleReference = yield* referenceStillLoadingProblem(
     `${input.verdict ?? ""}\n${input.reply}`,
   );
   if (staleReference !== undefined)
     return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: staleReference });
+  const fieldProblem =
+    input.fields.map((field) => unpairedDollarProblem(field ?? "")).find(Boolean) ??
+    (yield* partialSourceClaim(input.fields.join("\n"), [input.source]));
+  if (fieldProblem !== undefined)
+    return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: fieldProblem });
   const check = Effect.gen(function* () {
     const shown = yield* readShownTutor;
     if (shown === undefined) return { shown, problem: undefined };
@@ -618,6 +659,14 @@ const handlers = {
           question: card.question,
           wrongOptions: card.wrongOptions.map((wrong) => wrong.option),
         },
+        fields: [
+          input.reply,
+          input.verdict,
+          card.question,
+          card.explanation,
+          card.answer,
+          ...card.wrongOptions.flatMap((wrong) => [wrong.option, wrong.wrongIdea]),
+        ],
       });
       const picturesChecked = yield* checkEarlierPictures(
         card,
@@ -692,6 +741,7 @@ const handlers = {
         ...(card.keyPoints === undefined ? {} : { keyPoints: card.keyPoints }),
         freeTextCard: card.number === undefined && card.blanks === undefined,
         explanation: card.explanation,
+        fields: [input.reply, input.verdict, card.question, card.explanation],
       });
       const picturesChecked = yield* checkEarlierPictures(
         card,
