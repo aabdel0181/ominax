@@ -400,6 +400,30 @@ The full recipe for a block sliding down a ramp:
     ).toMatch(/answer is stated just above/u);
   });
 
+  it("refuses card leads that give the case's solving steps", () => {
+    const input = {
+      shownBefore: 250,
+      reply:
+        "A ramp is tilted at 30°, and a block weighs 20 newtons and stays still. You'll need two steps: first work out which part of the weight you need, then think about which force that part tells you about.",
+    };
+    for (const reply of [
+      input.reply,
+      "You'll need everything so far: the weight's two parts, F_N, the friction limit, and the comparison.",
+      "Work it the same way as before, and then take one more step at the end.",
+      "To answer, you'll need both what a near-zero T does to softmax and how the advantage is computed.",
+    ])
+      expect(cardReplyProblem({ ...input, reply })).toMatch(
+        /tells the learner how to work this case/u,
+      );
+    expect(
+      cardReplyProblem({
+        ...input,
+        reply:
+          "A ramp is tilted at 30°, and a block weighs 20 newtons and stays still. The angle and weight are given, and the question asks for the normal force and whether the block moves. Use the stated values and describe the result.",
+      }),
+    ).toBeUndefined();
+  });
+
   it("refuses a card whose Greek letter no visible text has shown", () => {
     const input = {
       reply: "x".repeat(250),
