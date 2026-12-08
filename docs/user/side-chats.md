@@ -32,9 +32,9 @@ The agent grades your explanation against its own full answer and says plainly w
 
 Say `practice X` (or `practice what I know`) for problems on topics from your map. The agent gives hints rather than answers and retests what you missed before ending. Practice never adds to the map.
 
-## Pictures and animations
+## Pictures
 
-Lessons write the explanation first, then add a picture, an interactive demo, or a short animated clip when it helps, or when you ask ("draw it", "animate it"). Pictures and demos usually follow the text within one to three minutes, and clips within about a minute. When a reply ends with a card, its picture waits until you answer, so it doesn't show that card's answer first. Clips need Manim on the machine running OminaX; without it, the lesson shows a demo instead.
+Lessons write the explanation first, then add a picture or an interactive demo when it helps, or when you ask ("draw it"). Something that moves is drawn as its stages side by side, since lessons don't render new animations. Pictures and demos usually follow the text within one to three minutes. When a reply ends with a card, its picture waits until you answer, so it doesn't show that card's answer first.
 
 ## Quizzes
 
