@@ -13972,7 +13972,7 @@
   "c43ff42b3f7fabea": "Masque les contrôles de dictée",
   "6cd19936ba9f9f89": "Relancer la dictée",
   "136e886dfbe5951a": "L’enregistreur vocal n’est pas prêt. Réessayez.",
-  "8aa3e3ac3bbc5255": "Mettez à jour T3 Code pour transcrire dans un environnement.",
+  "95cb8becb66f4503": ["Mettez à jour ", ["app"], " pour transcrire dans un environnement."],
   "60fbd9ca94b40a70": ["Raison pour ", ["title"]],
   "5609160185fd6322": [
     "question posée",

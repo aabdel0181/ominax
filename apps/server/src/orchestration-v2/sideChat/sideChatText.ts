@@ -445,9 +445,15 @@ export const SIDE_CHAT_OPENING_FRAMING = [
   "Don't change files unless the user explicitly asks you to.",
 ].join("\n");
 
-// At Extra High, side chats laid out a picture for 100-150 s before any word (walk r22, APP-205).
+// At Extra High, side chats laid out a picture for 100-150 s before any word (walk r22, APP-205),
+// even told to leave it: a note that names the picture gets it planned (walk r23, APP-208). So the
+// picture is asked for in send_to_user's result (SIDE_CHAT_AFTER_WORDS), as AFTER_WHY_SENT does.
 const SIDE_CHAT_WORDS_FIRST =
-  "The learner is waiting: before any other tool call, send the answer's words (as text or with send_to_user), thinking only as much as those words need. Leave any picture, its layout and its coordinates until they are sent.";
+  "The learner is waiting. Before anything else, send your answer's words with send_to_user (not as plain text), thinking only about what those words say. Its result tells you what to do next.";
+
+/** send_to_user's result for a side chat's first words after the learner's message. */
+export const SIDE_CHAT_AFTER_WORDS =
+  "Shown to the learner. Don't repeat it. If what you explained can be pictured, draw it now; otherwise you're done.";
 
 /** The provider text of a message the learner sent in a side chat, with the words-first note. */
 export const withSideChatWordsFirstNote = (text: string): string =>

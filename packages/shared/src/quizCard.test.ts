@@ -14,6 +14,10 @@ import {
   withoutShownParagraphs,
   withoutShownVerdictSentences,
   cardReplyProblem,
+  claimCitedPaths,
+  commandReads,
+  partialSourceClaimProblem,
+  unpairedDollarProblem,
   explainBackClaimsProblem,
   explainBackCopyProblem,
   explainBackRetestProblem,
@@ -45,6 +49,136 @@ import {
   withTermMeanings,
   withBareMathSymbols,
 } from "./quizCard.ts";
+
+describe("walk r23 lesson guards", () => {
+  const base = { reply: "Set up a fresh case.", shownBefore: 250 };
+
+  it("refuses a free-text card whose lead shows a keyPoint's formula (phys card 17)", () => {
+    const card = {
+      ...base,
+      freeTextCard: true,
+      question: "Find $v_c(t)$ and $x_c(t)$ for both phases.",
+      keyPoints: [
+        "For 0 < t < t1: v_c = v0 and x_c = v0 t",
+        "For t1 < t < t2: v_c = v0 - (c/2)(t - t1)^2, and x_c = v0 t1 + v0 (t - t1) - (c/6)(t - t1)^3",
+      ],
+    };
+    expect(
+      cardReplyProblem({
+        ...card,
+        reply: "Work in plain text, for example `v0 - (c/2)(t - t1)^2`, and show both phases.",
+      }),
+    ).toMatch(/shows its answer \("v0 - \(c\/2\)\(t - t1\)\^2"/u);
+    expect(
+      cardReplyProblem({
+        ...card,
+        reply: "Integrate once more: the braking term gains `(t - t1)^3`.",
+      }),
+    ).toBeUndefined();
+    // A card asking why a formula holds shows that formula in its question.
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Here $v = v_0 + a t$ again, for a car speeding up steadily.",
+        question: "Why does $v = v_0 + a t$ need the acceleration to stay the same?",
+        keyPoints: ["v = v0 + a t, because a adds the same speed each second"],
+      }),
+    ).toBeUndefined();
+  });
+
+  it("refuses a derivative, factoring or rearranging step no visible text taught", () => {
+    const defined = String.raw`That limit is the **derivative** of $x$ with respect to $t$, written $dx/dt$. So velocity is the slope of the position–time graph at that instant, and you can get its component $v_x = dx/dt$ with the ordinary rules of differentiation.`;
+    const card9 = {
+      ...base,
+      earlierText: String.raw`$$\vec v(t) = \lim_{\Delta t \to 0} \frac{x(t+\Delta t) - x(t)}{\Delta t}\,\hat i = \frac{dx}{dt}\,\hat i$$ ${defined}`,
+      explanation:
+        "The velocity is the slope at that instant: $v_x = dx/dt = 2t - 6$, which at $t = 2$ s is $-2$ m/s.",
+    };
+    expect(cardReplyProblem(card9)).toMatch(/uses a derivative rule/u);
+    expect(cardReplyProblem({ ...card9, purpose: "opening-check" })).toBeUndefined();
+    // A free-text card's worked keyPoint counts; keyPoints and options in prose don't.
+    expect(
+      cardReplyProblem({
+        ...card9,
+        explanation: undefined,
+        keyPoints: ["v_x = dx/dt = 2t - 6, so -2 m/s at t = 2 s"],
+      }),
+    ).toMatch(/uses a derivative rule/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        keyPoints: [
+          "Isolating the sensor's return keeps motor current out of it.",
+          "The gate differentiates a check that works from one that passes everything.",
+          "Cosmetic checks are factored in with a small weight.",
+          "It has to solve the routing for every net.",
+        ],
+        answers: ["The router rearranged the vias"],
+        quiz: { question: "What changed?", wrongOptions: ["Nothing"] },
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...card9,
+        earlierText: String.raw`Use the power rule: the derivative of $t^n$ is $n\,t^{n-1}$, and constant factors just ride along.`,
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...base,
+        explanation: "$t^2 - 4t + 3 = (t-1)(t-3)$, which is zero at $t = 1$ s and $t = 3$ s.",
+      }),
+    ).toMatch(/uses factoring a quadratic/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply:
+          "Work out which band that score puts it in, then work backwards to its share of checks met.",
+        explanation: String.raw`That's below 0.25, so the run is in the dead band, where $r = 0.01 + 0.24\,Q$. Working backwards: $Q = (0.243 - 0.01) / 0.24 \approx 0.97$.`,
+      }),
+    ).toMatch(/uses solving for an unknown/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: String.raw`If $t^2$ equals some number $c$, then $t$ is the **square root** of $c$, written $\sqrt{c}$.`,
+        explanation: String.raw`So solve $1.25 - 5.0\,t^2 = 0$, which gives $t^2 = 0.25$ and $t = \sqrt{0.25} = 0.5$ s.`,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("refuses an unpaired $ outside code (math line 195)", () => {
+    expect(
+      unpairedDollarProblem(
+        "The gap alone is enough because dividing each score by $T$ also divides the distance between them by $T`, and the distance is all softmax looks at.",
+      ),
+    ).toMatch(/unpaired \$ near ".*by \$T`/u);
+    expect(unpairedDollarProblem("Set $a$, a stray ` then $b$ and $c.")).toMatch(/unpaired/u);
+    expect(
+      unpairedDollarProblem(
+        "It costs \\$5. Run `echo $HOME`.\n```\nexport A=$B\n```\n$$x^2$$ and $y$.",
+      ),
+    ).toBeUndefined();
+  });
+
+  it("refuses a never/nothing claim citing a file read only in part (cw2 line 576)", () => {
+    const paths = claimCitedPaths(
+      "**Nothing in the gate reads the prompt.**\n\n*Sources: `validation/CHECKLIST.md` items 1-4 (what the gate tests), e.g. the reference board; `pages/eearena/copy/research.py`.*",
+    );
+    expect(paths).toEqual(["validation/CHECKLIST.md", "pages/eearena/copy/research.py"]);
+    const sed = commandReads("cd /w && sed -n 1,70p validation/CHECKLIST.md");
+    expect(partialSourceClaimProblem(paths, sed)).toMatch(/read only part of it/u);
+    expect(
+      partialSourceClaimProblem(paths, [{ text: "/w/validation/CHECKLIST.md", partial: true }]),
+    ).toMatch(/read only part of it/u);
+    expect(
+      partialSourceClaimProblem(paths, [...sed, ...commandReads("cat /w/validation/CHECKLIST.md")]),
+    ).toBeUndefined();
+    expect(
+      partialSourceClaimProblem(paths, commandReads("sed -n 1,70p myvalidation/CHECKLIST.md")),
+    ).toBeUndefined();
+    expect(claimCitedPaths("The gate reads `validation/CHECKLIST.md`.")).toEqual([]);
+  });
+});
 
 describe("lessonAnswerProgressStage", () => {
   it("checks the answer for 10 s, then writes the next question once a why is out", () => {

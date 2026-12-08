@@ -13,6 +13,15 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 export const SIDE_CHAT_MARK_HIGHLIGHT_NAME = "t3-side-chat-mark";
+/** On the root while side-chat marks are painted; their `::highlight` rule matches only under it. */
+const SIDE_CHAT_MARK_HIGHLIGHT_MARKER = "data-side-chat-marks";
+const markSideChatHighlights = () =>
+  document.documentElement.toggleAttribute(
+    SIDE_CHAT_MARK_HIGHLIGHT_MARKER,
+    typeof CSS !== "undefined" &&
+      typeof Highlight !== "undefined" &&
+      CSS.highlights.has(SIDE_CHAT_MARK_HIGHLIGHT_NAME),
+  );
 
 export interface SideChatMarksLayout {
   readonly tags: ReadonlyArray<{
@@ -71,6 +80,7 @@ function observeSideChatMarks(input: {
       highlight.add(fixed);
       painted.push({ mark, range: fixed });
     });
+    markSideChatHighlights();
   };
   const measured = source.ownerDocument.createRange();
   const layout = () => {
@@ -117,6 +127,7 @@ function observeSideChatMarks(input: {
     mutations.disconnect();
     stopObservingResize();
     clear();
+    markSideChatHighlights();
   };
 }
 
