@@ -5,6 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
+import { resolveSelectionToolbarPosition } from "~/lib/selectionActions";
 import { render } from "../../../test/render";
 import { askSelectionInSideChat } from "../sideChat/sideChatSelectionRegistry";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
@@ -236,18 +237,26 @@ describe("AssistantSelectionToolbar", () => {
         <Reply onAskInSideChat={() => true} />
       </div>,
     );
-    // Early in the first line, so the toolbar fits beside the selection and the window-edge clamp
-    // stays out of the way.
     select(screen.container, 4, 9);
     await expect.element(askButton()).toBeVisible();
 
-    // The toolbar opens at the selection's last line, right edge and 4px below its bottom.
-    const selected = Array.from(window.getSelection()!.getRangeAt(0).getClientRects()).at(-1)!;
-    const actions = toolbar().element().getBoundingClientRect();
-    expect(selected.right + actions.width + 8).toBeLessThan(window.innerWidth);
+    // The toolbar lands where the window-space placement puts it, sheet origin subtracted.
+    const element = toolbar().element() as HTMLElement;
+    const expected = resolveSelectionToolbarPosition({
+      bounds: screen.container
+        .querySelector("[data-assistant-citation-viewport]")!
+        .getBoundingClientRect(),
+      selection: window.getSelection()!.getRangeAt(0).getBoundingClientRect(),
+      anchorLeft: screen.container
+        .querySelector("[data-assistant-citation-source]")!
+        .getBoundingClientRect().left,
+      size: { width: element.offsetWidth, height: element.offsetHeight },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+    });
+    const actions = element.getBoundingClientRect();
     // Under half a pixel, so the sheet's 1px start border (clientLeft) is pinned as well.
-    expect(Math.abs(actions.left - selected.right)).toBeLessThan(0.5);
-    expect(Math.abs(actions.top - (selected.bottom + 4))).toBeLessThan(8);
+    expect(Math.abs(actions.left - expected.x)).toBeLessThan(0.5);
+    expect(Math.abs(actions.top - expected.y)).toBeLessThan(0.5);
   });
 
   it("dismisses both actions on Escape", async () => {
