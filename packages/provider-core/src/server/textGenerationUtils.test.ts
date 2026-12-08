@@ -22,6 +22,11 @@ describe("sanitizeSideChatText", () => {
   it("cuts at a whole grapheme and marks the cut with an ellipsis", () => {
     expect(sanitizeSideChatText(`${"a".repeat(298)}🚀 more`, 300)).toBe(`${"a".repeat(298)}…`);
   });
+
+  it("keeps a sentence that ends exactly at the cap", () => {
+    const sentence = `${"a".repeat(19)}.`;
+    expect(sanitizeSideChatText(`${sentence} More words follow here.`, 20)).toBe(sentence);
+  });
 });
 
 describe("sanitizeThreadTitle", () => {

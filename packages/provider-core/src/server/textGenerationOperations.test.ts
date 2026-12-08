@@ -37,7 +37,7 @@ describe("fromRunner generateSideChatText", () => {
     }),
   );
 
-  it.effect("keeps the outcome note optional and about teaching differently", () =>
+  it.effect("keeps the outcome note optional and to plain facts", () =>
     Effect.gen(function* () {
       const { writer, requests } = writerReplying('{"text":null}');
 
@@ -55,10 +55,10 @@ describe("fromRunner generateSideChatText", () => {
         "one or two sentences",
         "Null is the default.",
         "carry each of their points",
-        "naming the learner's question in a few words (not a full quote)",
-        "A question is not a misconception",
-        "gap",
-        "misconception",
+        "the learner's question in a few words (not a full quote)",
+        "a question is not a misconception",
+        "Never tell the teacher to do anything",
+        "what the side chat covered or drew",
         "preference",
         "already knows the subject",
         "do not define terms",

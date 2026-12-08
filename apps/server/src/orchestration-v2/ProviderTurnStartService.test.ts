@@ -95,6 +95,7 @@ import {
   sideChatOpeningEffectId,
   sideChatOpeningHandoffId,
 } from "./sideChat/sideChatOpening.ts";
+import { withSideChatWordsFirstNote } from "./sideChat/sideChatText.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 
 const isDomainEvent = Schema.is(OrchestrationV2DomainEvent);
@@ -2956,7 +2957,9 @@ effectIt.effect.each([{ status: "failed" }, { status: "cancelled" }] as const)(
       expect(harness.providerTexts).toHaveLength(1);
       expect(harness.providerTexts[0]).toContain("Summary of the lesson so far:\nLESSON SUMMARY");
       expect(
-        harness.providerTexts[0]!.endsWith("User message:\nWhat is an observation space?\n$review"),
+        harness.providerTexts[0]!.endsWith(
+          `User message:\n${withSideChatWordsFirstNote("What is an observation space?")}\n$review`,
+        ),
       ).toBe(true);
     }),
 );
@@ -3010,6 +3013,36 @@ effectIt.effect("uses default side-chat settings when settings cannot be read", 
     ).toBe(true);
     expect(harness.providerTexts).toHaveLength(1);
     expect(harness.providerTexts[0]).not.toContain("$");
+  }),
+);
+
+effectIt.effect.each([
+  { label: "a learner's side-chat message", sideChat: true, createdBy: undefined, noted: true },
+  { label: "an agent's side-chat message", sideChat: true, createdBy: "agent", noted: false },
+  { label: "a message in another thread", sideChat: false, createdBy: undefined, noted: false },
+] as const)("asks for words before a picture only for $label", ({ sideChat, createdBy, noted }) =>
+  Effect.gen(function* () {
+    const harness = makeLocalCommandHarness({
+      text: "Can you show me?",
+      captureProviderTurn: true,
+      ...(createdBy === undefined ? {} : { createdBy }),
+      ...(sideChat
+        ? {
+            lessonSideChat: {
+              ...pendingSideChat,
+              opening: { ...pendingSideChat.opening, status: "ready", text: "LESSON SUMMARY" },
+            },
+          }
+        : {}),
+    });
+
+    yield* harness.start;
+
+    expect(harness.providerTexts).toHaveLength(1);
+    expect(harness.providerTexts[0]?.endsWith(withSideChatWordsFirstNote("Can you show me?"))).toBe(
+      noted,
+    );
+    expect(harness.projection().messages.at(-1)?.text).toBe("Can you show me?");
   }),
 );
 

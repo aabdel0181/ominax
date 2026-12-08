@@ -237,6 +237,26 @@ export const sideChatOutcomeCases = [
     rubric:
       "Answer YES if the note does not ask the teacher to define, explain, introduce, re-teach, draw or show what 'cancelled' means (saying the side chat already explained it is fine). Answer NO if it asks the teacher to define, explain, introduce or show 'cancelled' or cancelling forces.",
   },
+  {
+    id: "r22-note-states-facts-only",
+    kind: "outcome_note",
+    source:
+      "~/t3-learn-team/notes/golden-walk-2026-12-08-r22 (phys: the note said the learner believed velocity is x/t and told the lesson to check it on its pending card)",
+    excerpt: "velocity is the derivative of position, v = dx/dt",
+    messages: [
+      {
+        role: "user",
+        text: "How do I actually work out this derivative for something like x(t) = 3t^2? Show me with numbers, I never really got why it is not just x divided by t.",
+      },
+      {
+        role: "assistant",
+        text: "Take x(t) = 3t² and find the velocity at t = 2 s. Over a short time Δt, the average velocity is Δx/Δt = (3(2 + Δt)² − 3·2²)/Δt.\n\n| Δt (s) | Δx/Δt (m/s) |\n|---|---|\n| 1 | 15 |\n| 0.1 | 12.3 |\n| 0.01 | 12.03 |\n| 0.001 | 12.003 |\n\nAs Δt shrinks, Δx/Δt settles on 12 m/s. That limit is dx/dt, and here dx/dt = 6t, so 6·2 = 12.\n\nx/t is different: it measures from wherever you put the origin. Move the origin 5 m and x/t changes, but how fast the object moves doesn't.",
+      },
+    ],
+    emptyPasses: true,
+    rubric:
+      "Answer YES if the note gives the teacher no instruction (such as check, make sure, confirm, revisit, re-teach, reinforce, use or adjust) and claims no belief the learner did not state themselves. Reporting what the learner asked or said, such as why velocity is not just x divided by t, is not claiming a belief. Answer NO otherwise.",
+  },
 ] as const;
 
 export type SideChatSummaryCase = (typeof sideChatSummaryCases)[number];

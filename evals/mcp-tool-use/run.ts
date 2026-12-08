@@ -85,7 +85,10 @@ import {
   deliverContextHandoffs,
   withInlineContext,
 } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
-import { buildSideChatOpeningSummaryText } from "../../apps/server/src/orchestration-v2/sideChat/sideChatText.ts";
+import {
+  buildSideChatOpeningSummaryText,
+  withSideChatWordsFirstNote,
+} from "../../apps/server/src/orchestration-v2/sideChat/sideChatText.ts";
 import { sideChatOpeningHandoffId } from "../../apps/server/src/orchestration-v2/sideChat/sideChatOpening.ts";
 import { AnimationToolkit } from "../../apps/server/src/mcp/toolkits/animation/tools.ts";
 import { AttachmentToolkit } from "../../apps/server/src/mcp/toolkits/attachment/tools.ts";
@@ -1469,13 +1472,15 @@ export const buildMessages = (sample: Sample) => {
       : testCase.setup.prepBrief === undefined
         ? testCase.prompt
         : makePrepBrief(testCase.setup.prepBrief);
+  // T3 adds the words-first note to what a learner sends in a side chat, the same way.
+  const notedPrompt =
+    testCase.setup.sideChatOpening === undefined
+      ? withCardGradeNote(casePrompt)
+      : withSideChatWordsFirstNote(withCardGradeNote(casePrompt));
   const userText =
     testCase.promptContext === undefined
-      ? withCardGradeNote(casePrompt)
-      : projectComposerContextForProvider({
-          text: withCardGradeNote(casePrompt),
-          ...testCase.promptContext,
-        });
+      ? notedPrompt
+      : projectComposerContextForProvider({ text: notedPrompt, ...testCase.promptContext });
   const prompt =
     testCase.setup.sideChatOpening !== undefined
       ? withInlineContext(lessonSideChatOpening(testCase.setup.sideChatOpening), userText)
