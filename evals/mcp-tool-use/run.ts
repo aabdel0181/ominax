@@ -87,6 +87,7 @@ import {
 } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
 import {
   buildSideChatOpeningSummaryText,
+  SIDE_CHAT_AFTER_WORDS,
   withSideChatWordsFirstNote,
 } from "../../apps/server/src/orchestration-v2/sideChat/sideChatText.ts";
 import { sideChatOpeningHandoffId } from "../../apps/server/src/orchestration-v2/sideChat/sideChatOpening.ts";
@@ -2616,13 +2617,19 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   // The server counts send_to_user text as the tutor's visible text (APP-176).
   if (lesson && name === "send_to_user" && typeof input.message === "string") {
     const firstAfterAnswer = sample.verdictPending && !sample.visibleSinceAnswer;
+    const sideChatWords =
+      !testCase.id.startsWith("learn-") && !firstAfterAnswer && sample.shownSinceLastUser === 0;
     sample.said.push(input.message);
     sample.shownSinceLastUser += input.message.length;
     sample.shownTextSinceLastUser += `\n${input.message}`;
     if (sample.verdictPending) sample.visibleSinceAnswer = true;
     return toolResult(call.id, {
       sentMessage: input.message,
-      message: firstAfterAnswer ? AFTER_WHY_SENT : "Shown to the user. Don't repeat it.",
+      message: firstAfterAnswer
+        ? AFTER_WHY_SENT
+        : sideChatWords
+          ? SIDE_CHAT_AFTER_WORDS
+          : "Shown to the user. Don't repeat it.",
     });
   }
   // Held lesson text is committed as the call starts, and the server reads again before refusing.

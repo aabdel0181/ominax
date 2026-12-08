@@ -1,5 +1,6 @@
 import { EnvironmentId, ProviderInstanceId, ThreadId, type Course } from "@t3tools/contracts";
 import { AFTER_WHY_SENT } from "@t3tools/shared/quizCard";
+import { SIDE_CHAT_AFTER_WORDS } from "../../../orchestration-v2/sideChat/sideChatText.ts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -18,13 +19,19 @@ const run = (
   messages: ReadonlyArray<unknown>,
   options: {
     readonly lesson?: boolean;
+    readonly sideChat?: boolean;
     readonly references?: boolean;
     readonly message?: string;
+    readonly turnItems?: ReadonlyArray<unknown>;
   } = {},
 ) => {
   const threadId = ThreadId.make("message-handler-test");
   const lesson = options.lesson ?? true;
-  const shell = { ...Testkit.liveThreadShell(threadId), tags: lesson ? ["lesson"] : [] };
+  const shell = {
+    ...Testkit.liveThreadShell(threadId),
+    tags: lesson ? ["lesson"] : [],
+    ...(options.sideChat ? { sideChat: { lessonThreadId: ThreadId.make("lesson") } as never } : {}),
+  };
   const course: Course = {
     id: "message-handler-course",
     kind: "ours",
@@ -70,7 +77,8 @@ const run = (
         Layer.succeed(McpInvocationContext.McpInvocationContext, scope),
         Layer.mock(ThreadManagement.ThreadManagementService)({
           getThreadShell: () => Effect.succeed(shell),
-          getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
+          getProjectThreadRecords: () =>
+            Effect.succeed({ messages, turnItems: options.turnItems ?? [] } as never),
         }),
         Layer.mock(CourseService.CourseService)({ get: () => Effect.succeed(course) }),
       ),
@@ -150,6 +158,79 @@ describe("send_to_user published-reference guard", () => {
     Effect.gen(function* () {
       const result = yield* run([], { lesson: false, references: true, message: loading });
       expect(result.at(-1)?.result).toMatchObject({ sentMessage: loading });
+    }),
+  );
+});
+
+describe("send_to_user in a side chat", () => {
+  const question = {
+    id: "question",
+    role: "user",
+    text: "draw that",
+    createdAt: DateTime.makeUnsafe("2026-12-08T14:31:05Z"),
+  };
+  it.effect("asks for the picture only after the first words", () =>
+    Effect.gen(function* () {
+      const first = yield* run([question], { lesson: false, sideChat: true });
+      expect(first.at(-1)?.result).toMatchObject({ message: SIDE_CHAT_AFTER_WORDS });
+      const words = {
+        id: "words",
+        role: "assistant",
+        text: "Think of the board as a thin sandwich.",
+        createdAt: DateTime.makeUnsafe("2026-12-08T14:31:30Z"),
+      };
+      const later = yield* run([question, words], { lesson: false, sideChat: true });
+      expect(later.at(-1)?.result).toMatchObject({
+        message: "Shown to the user. Don't repeat it.",
+      });
+    }),
+  );
+});
+
+describe("send_to_user unpaired $ and partial-read guards", () => {
+  const unpaired = "Dividing each score by $T$ also divides their gap by $T`, and that is all.";
+
+  it.effect("refuses an unpaired $ in a lesson or side chat, not elsewhere", () =>
+    Effect.gen(function* () {
+      for (const options of [{}, { lesson: false, sideChat: true }])
+        expect((yield* run([], { ...options, message: unpaired })).at(-1)?.result).toMatchObject({
+          code: "invalid_request",
+          message: expect.stringContaining("unpaired $"),
+        });
+      const other = yield* run([], { lesson: false, message: "It costs $5." });
+      expect(other.at(-1)?.result).toMatchObject({ sentMessage: "It costs $5." });
+    }),
+  );
+
+  it.effect("refuses a never/nothing claim citing a file this thread read only in part", () =>
+    Effect.gen(function* () {
+      const message =
+        "**Nothing in the gate reads the prompt.**\n\n*Sources: `validation/CHECKLIST.md` items 1-4.*";
+      const read = (input: string) => ({ type: "command_execution", input });
+      const partial = yield* run([], {
+        message,
+        turnItems: [read("sed -n 1,70p validation/CHECKLIST.md")],
+      });
+      expect(partial.at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("read only part of it"),
+      });
+      const full = yield* run([], { message, turnItems: [read("cat validation/CHECKLIST.md")] });
+      expect(full.at(-1)?.result).toMatchObject({
+        sentMessage: expect.stringContaining("Nothing"),
+      });
+      // Claude's Read tool: a line range is a partial read, no range reads the whole file.
+      const claudeRead = (input: object) => ({ type: "dynamic_tool", toolName: "Read", input });
+      const file_path = "/w/validation/CHECKLIST.md";
+      const ranged = yield* run([], {
+        message,
+        turnItems: [claudeRead({ file_path, offset: 1, limit: 70 })],
+      });
+      expect(ranged.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+      const whole = yield* run([], { message, turnItems: [claudeRead({ file_path })] });
+      expect(whole.at(-1)?.result).toMatchObject({
+        sentMessage: expect.stringContaining("Nothing"),
+      });
     }),
   );
 });
