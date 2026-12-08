@@ -25,7 +25,13 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
     const claude = environment.TMPDIR!;
     const scratch = NodePath.join(NodePath.dirname(claude), "tmp");
     try {
-      assert.equal(run("cat notes.txt").stdout, "kept");
+      const first = run("cat notes.txt");
+      // Before Linux 6.12 (Landlock ABI 6), as on CI's VMs, every command is refused instead.
+      if (first.status === 126) {
+        assert.include(first.stderr, "it needs Linux 6.12 or newer");
+        return;
+      }
+      assert.equal(first.stdout, "kept", first.stderr);
       assert.equal(run(`ln -s ${claude} ${scratch}/c`).status, 0);
       for (const command of [
         "echo x > new.txt",
