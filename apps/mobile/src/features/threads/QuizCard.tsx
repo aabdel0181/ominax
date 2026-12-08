@@ -35,7 +35,7 @@ export function QuizCard(props: {
   const dangerColor = String(useResolveClassNames("text-danger").color ?? "");
   const renderCardText = (rawText: string, color?: string, fontSize?: number) => {
     const text = withBareMathSymbols(rawText);
-    return text.includes("$") ? (
+    return /[$*`]/u.test(text) ? (
       <SelectableMarkdownText
         markdown={text}
         textStyle={{
@@ -242,7 +242,7 @@ export function QuizCard(props: {
             ))}
           {!withdrawn &&
             wrongOptions.map((option) =>
-              withBareMathSymbols(`${option.label} ${option.wrongIdea}`).includes("$") ? (
+              /[$*`]/u.test(withBareMathSymbols(`${option.label} ${option.wrongIdea}`)) ? (
                 <View key={option.option}>
                   {renderCardText(`**${option.label}** ${option.wrongIdea}`)}
                 </View>

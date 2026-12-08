@@ -2122,7 +2122,7 @@ function AnsweredQuestionCard(props: {
   const mutedColor = String(useResolveClassNames("text-foreground-muted").color ?? "");
   const renderCardText = (rawText: string, className: string, color?: string) => {
     const text = withBareMathSymbols(rawText);
-    return text.includes("$") ? (
+    return /[$*`]/u.test(text) ? (
       <SelectableMarkdownText
         markdown={text}
         textStyle={{
@@ -2147,7 +2147,7 @@ function AnsweredQuestionCard(props: {
       : parsed;
   return (
     <View className="mb-3 rounded-2xl border border-border bg-card p-4">
-      {props.card.question.includes("$") ? (
+      {/[$*`]/u.test(props.card.question) ? (
         <SelectableMarkdownText
           markdown={props.card.question}
           textStyle={{ ...markdownStyles.nativeTextStyle, fontSize: 16 }}
@@ -2907,6 +2907,7 @@ function renderFeedEntry(
                       >
                         <UserMessageContent
                           text={renderedText}
+                          lesson={props.lesson}
                           environmentId={props.environmentId}
                           context={message.context}
                           markdownStyles={styles}
@@ -3109,6 +3110,7 @@ function renderFeedEntry(
 
 type UserMessageContentProps = {
   readonly text: string;
+  readonly lesson?: boolean;
   readonly environmentId: EnvironmentId;
   readonly context?: OrchestrationMessageContext;
   readonly markdownStyles: MarkdownStyleSet;
@@ -3270,7 +3272,7 @@ function UserMessageMarkdownContent(props: UserMessageContentProps) {
     return (
       <SelectableMarkdownText
         markdown={text}
-        userMessage
+        userMessage={!props.lesson}
         contextClipboardFragment={contextClipboardFragment}
         skills={props.skills}
         models={models}
@@ -3304,7 +3306,7 @@ function UserMessageMarkdownContent(props: UserMessageContentProps) {
           <SelectableMarkdownText
             key={segment.id}
             markdown={text}
-            userMessage
+            userMessage={!props.lesson}
             contextClipboardFragment={contextClipboardFragment}
             skills={props.skills}
             models={models}

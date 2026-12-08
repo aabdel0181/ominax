@@ -269,6 +269,18 @@ describe("wordsHast", () => {
     }
   });
 
+  it("typesets math quoted in lesson answers when math rendering is on", () => {
+    const source = 'Quiz answer: "$-0.125$ m/s"';
+    const extensions = { userMessage: true, typesetMath: true };
+    const html = wordsHtml(source, { math: true, extensions });
+    expect(html).toContain("<svg ");
+    expect(html).toContain('aria-label="-0.125"');
+    expect(wordsHtml(source, { extensions })).not.toContain("<svg ");
+    expect(wordsHtml(source, { math: true, extensions: { userMessage: true } })).toBe(
+      '<p dir="ltr">Quiz answer: "$-0.125$ m/s"</p>',
+    );
+  });
+
   it("keeps control bytes, blank lines, unclosed blocks, shell vars, and table dollars intact in math", () => {
     const options = { ...ASSISTANT, math: true };
     expect(toHtml(wordsHast("Pasted: $a\u001bb + c$", options))).toContain("<svg ");
