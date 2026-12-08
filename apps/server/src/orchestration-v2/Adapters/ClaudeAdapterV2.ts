@@ -3326,11 +3326,16 @@ function stripLessonNarration(text: string) {
 const LESSON_COMMITMENT =
   /^[*_\s]*(?:my own answer,\s*for grading|my answer\s*\(for grading\)|committed answer|answer key)[*_\s]*:/iu;
 
-// The tutor's private answer for grading never shows (APP-124: Haiku printed it).
-function withoutLessonCommitment(text: string) {
+// A "Sources:" line (any *_# decoration) and the run of link lines under it, as WebSearch asks for.
+const LESSON_SOURCES_BLOCK =
+  /^[*_# \t]*sources\b[^\n:]*:[*_# \t]*\n(?:[ \t]*\n)*(?:[^\n]*https?:\/\/[^\n]*(?:\n|$))+/gimu;
+
+// The tutor's private answer for grading (APP-124) and solution-search links (APP-205) never show.
+function withoutHiddenLessonText(text: string) {
   // A bare header ("My own answer, for grading:") owns the lines under it until a blank line.
   let underHeader = false;
   return text
+    .replace(LESSON_SOURCES_BLOCK, "")
     .split("\n")
     .filter((line) => {
       if (line.trim() === "") underHeader = false;
@@ -10884,7 +10889,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         ) {
           for (const item of context.assistant.heldText) {
             const text = isLessonTurn(context.input)
-              ? withoutLessonCommitment(item.text)
+              ? withoutHiddenLessonText(item.text)
               : item.text;
             if (text !== "") {
               yield* emitAssistantTextArtifacts({ context, ...item, text });
@@ -10957,7 +10962,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             context.assistant.emittedNativeItemIds.size === 0
           ) {
             for (const item of held) {
-              const verdict = withoutLessonCommitment(stripLessonNarration(item.text));
+              const verdict = withoutHiddenLessonText(stripLessonNarration(item.text));
               if (verdict === "") yield* emitHeldAssistantTextItemAsReasoning(context, item);
               else yield* emitAssistantTextArtifacts({ context, ...item, text: verdict });
             }
@@ -10996,7 +11001,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 yield* emitHeldAssistantTextItemAsReasoning(context, item);
                 continue;
               }
-              const visible = withoutLessonCommitment(
+              const visible = withoutHiddenLessonText(
                 stripCardReplyCoveredSentences(block, leadRemainder ?? item.text),
               );
               if (visible === "") {
@@ -11012,7 +11017,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             return;
           }
           for (const item of held) {
-            const text = withoutLessonCommitment(item.text);
+            const text = withoutHiddenLessonText(item.text);
             if (text === "") yield* emitHeldAssistantTextItemAsReasoning(context, item);
             else yield* emitAssistantTextArtifacts({ context, ...item, text });
           }

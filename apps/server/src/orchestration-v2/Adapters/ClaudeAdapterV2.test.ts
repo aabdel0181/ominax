@@ -4603,6 +4603,84 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
+  // Solution-search links never show in a lesson reply (APP-205, walks r21 and r22 phys).
+  it.effect.each([
+    {
+      name: "trailing",
+      text: "Problem 1 is done.\n\nSources from the solution search:\n- [MIT OCW 8.01SC Assignments](https://ocw.mit.edu/courses/8-01sc/assignments/)\n- [Solutions blog](https://example.blogspot.com/)",
+      shown: ["Problem 1 is done."],
+    },
+    {
+      name: "mid-text",
+      text: "Here is the [problem set](https://ocw.mit.edu/ps1.pdf).\n\n**Sources:**\n- [MIT OCW](https://ocw.mit.edu/ps1.pdf)\n\nProblem 2(b) is still open in the card above.",
+      shown: [
+        "Here is the [problem set](https://ocw.mit.edu/ps1.pdf).\n\nProblem 2(b) is still open in the card above.",
+      ],
+    },
+    {
+      name: "prose",
+      text: "Sources of error:\nAir drag slows the cart, so the measured g is low.",
+      shown: ["Sources of error:\nAir drag slows the cart, so the measured g is low."],
+    },
+    {
+      name: "only",
+      text: "Sources:\n- https://example.blogspot.com/",
+      shown: [],
+    },
+  ] as const)("drops a lesson reply's Sources block of links: $name", ({ name, text, shown }) =>
+    Effect.gen(function* () {
+      const harness = yield* makeWakeHarness;
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make(`lesson-sources-${name}`),
+          text: "Teach me",
+          attachments: [],
+          lesson: true,
+        }),
+      );
+      yield* Queue.offer(
+        harness.sdkMessages,
+        claudeSdkFrame({
+          type: "assistant",
+          uuid: `lesson-sources-${name}-text`,
+          session_id: WAKE_NATIVE_SESSION,
+          parent_tool_use_id: null,
+          message: {
+            id: `lesson-sources-${name}-text`,
+            model: "claude-sonnet-5-5",
+            content: [{ type: "text", text }],
+          },
+        }),
+      );
+      yield* Queue.offer(
+        harness.sdkMessages,
+        makeResultFrame({ uuid: `lesson-sources-${name}-result`, result: text }),
+      );
+      yield* harness.awaitTerminal(1);
+      assert.deepEqual(
+        harness.events.flatMap((event) =>
+          event.type === "turn_item.updated" && event.turnItem.type === "assistant_message"
+            ? [event.turnItem.text]
+            : [],
+        ),
+        [...shown],
+      );
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   it.effect.each([
     {
       text: "Your answer holds up on the basics. Before I say what's missing, I'll check the code that runs, so I teach what it does and not what the notes say.",
