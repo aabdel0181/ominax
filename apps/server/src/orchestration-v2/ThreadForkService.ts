@@ -11,6 +11,7 @@ import {
   OrchestrationV2Run,
   OrchestrationV2SideChat,
   OrchestrationV2ThreadProjection,
+  ThreadGroup,
   ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
@@ -62,6 +63,8 @@ function planForkTargetThread(input: {
   readonly forkedFrom: OrchestrationV2AppThread["forkedFrom"];
   /** Upstream's hidden side-chat fork (`lineage.sideChat`), never a T3 Learn side chat. */
   readonly sideChat?: boolean;
+  /** The group the fork joins. Never given for a side chat of either kind. */
+  readonly group?: ThreadGroup;
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
   readonly createdAt: DateTime.Utc;
@@ -75,10 +78,13 @@ function planForkTargetThread(input: {
     // Nor is a fork a step of the run its source was one of, or part of its move.
     workflowRun: _workflowRun,
     handoff: _handoff,
+    // A side chat or a hidden fork joins no group, and no fork does while Thread groups is off.
+    group: _group,
     ...sourceThread
   } = input.sourceThread;
   return {
     ...sourceThread,
+    ...(input.group === undefined ? {} : { group: input.group }),
     // PR context follows the conversation; watching remains the source thread's responsibility.
     pullRequests: sourceThread.pullRequests?.map(({ watch: _watch, ...link }) => link),
     createdBy: input.createdBy,
@@ -168,6 +174,8 @@ export interface ThreadForkServiceV2Shape {
     readonly targetThreadId: ThreadId;
     readonly title?: string;
     readonly sideChat?: boolean;
+    /** The group the fork joins: its source's, or one made for both. Not for a side chat. */
+    readonly group?: ThreadGroup;
     readonly createdBy: OrchestrationV2Actor;
     readonly creationSource: OrchestrationV2CreationSource;
     readonly createdAt: DateTime.Utc;
@@ -218,6 +226,7 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
             ? null
             : { type: "run", threadId: input.sourceProjection.thread.id, runId: sourceRun.id },
         ...(input.sideChat ? { sideChat: true } : {}),
+        ...(input.group === undefined ? {} : { group: input.group }),
         createdBy: input.createdBy,
         creationSource: input.creationSource,
         createdAt: input.createdAt,

@@ -16,11 +16,11 @@ import {
 import {
   isSelectionRectVisible,
   observeSelectionActions,
-  resolveSelectionActionPosition,
-  type SelectionActionPoint,
+  resolveSelectionToolbarMaxWidth,
+  resolveSelectionToolbarPosition,
 } from "~/lib/selectionActions";
 import { registerSideChatSelectionOwner } from "../sideChat/sideChatSelectionRegistry";
-import { Button } from "../ui/button";
+import { Button, type ButtonSize, type ButtonVariant } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { BackgroundThreadContext } from "./backgroundThread";
 
@@ -80,7 +80,10 @@ export function AssistantSelectionToolbar({
 }) {
   const [selection, setSelection] = useState<{
     citation: AssistantCitation;
-    position: SelectionActionPoint;
+    placement: Pick<
+      Parameters<typeof resolveSelectionToolbarPosition>[0],
+      "bounds" | "selection" | "anchorLeft"
+    >;
     sourceAnchor: AssistantCitationSourceAnchor;
   } | null>(null);
   const [focusedAction, setFocusedAction] = useState<"cite" | "read" | "ask" | "lesson">("cite");
@@ -91,28 +94,33 @@ export function AssistantSelectionToolbar({
   const backgroundThread = use(BackgroundThreadContext);
   const gt = useGT();
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the toolbar DOM node and clamps its position inside the window before paint
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the toolbar DOM node and places it beside the selection before paint; its size follows the actions shown
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
     if (!toolbar || !selection) return;
-    const rect = toolbar.getBoundingClientRect();
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    // Set before measuring: a narrow timeline wraps the actions, which changes the height, and
+    // an earlier position near the right edge would wrap them sooner.
+    toolbar.style.left = "0px";
+    toolbar.style.maxWidth = `${resolveSelectionToolbarMaxWidth({ bounds: selection.placement.bounds, viewport })}px`;
+    const position = resolveSelectionToolbarPosition({
+      ...selection.placement,
+      size: { width: toolbar.offsetWidth, height: toolbar.offsetHeight },
+      viewport,
+    });
     // The sheet is transformed, so it is the toolbar's containing block: measure from its padding edge.
     const sheetRect = sheet?.getBoundingClientRect();
-    const origin = {
-      x: sheet && sheetRect ? sheetRect.left + sheet.clientLeft : 0,
-      y: sheet && sheetRect ? sheetRect.top + sheet.clientTop : 0,
-    };
-    const x = Math.max(8, Math.min(selection.position.x, window.innerWidth - rect.width - 8));
-    const y = Math.max(8, Math.min(selection.position.y, window.innerHeight - rect.height - 8));
-    toolbar.style.left = `${x - origin.x}px`;
-    toolbar.style.top = `${y - origin.y}px`;
-  }, [selection, sheet]);
+    const originX = sheet && sheetRect ? sheetRect.left + sheet.clientLeft : 0;
+    const originY = sheet && sheetRect ? sheetRect.top + sheet.clientTop : 0;
+    toolbar.style.left = `${position.x - originX}px`;
+    toolbar.style.top = `${position.y - originY}px`;
+  });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document selectionchange and keydown to track text selections in the viewport
   useEffect(() => {
     if (!viewport) return;
     const clear = () => setSelection(null);
-    const update = (pointer: SelectionActionPoint | null) => {
+    const update = () => {
       const target = captureCitation(viewport, threadRef);
       if (!target) {
         clear();
@@ -171,24 +179,14 @@ export function AssistantSelectionToolbar({
         clear();
         return;
       }
-      const rects = captured.range.getClientRects();
-      const pointerOnText =
-        pointer !== null &&
-        Array.from(rects).some(
-          (line) =>
-            pointer.x >= line.left - 8 &&
-            pointer.x <= line.right + 8 &&
-            pointer.y >= line.top - 8 &&
-            pointer.y <= line.bottom + 8,
-        );
       setSelection({
         ...target,
-        position: resolveSelectionActionPosition({
+        placement: {
           bounds: viewportRect,
-          selectionRect: rects.item(rects.length - 1) ?? rect,
-          pointer: pointerOnText ? pointer : null,
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-        }),
+          selection: rect,
+          // The message's own edge, so every selection in it shows the actions in one column.
+          anchorLeft: captured.source.getBoundingClientRect().left,
+        },
       });
     };
     const actions = observeSelectionActions({
@@ -321,8 +319,7 @@ export function AssistantSelectionToolbar({
       ref={toolbarRef}
       role="toolbar"
       aria-label={gt`Selection actions`}
-      className={`${sheet ? "absolute" : "fixed"} z-50 flex max-w-[calc(100vw-1rem)] items-center gap-1`}
-      style={{ left: selection.position.x, top: selection.position.y }}
+      className={`${sheet ? "absolute" : "fixed"} z-50 flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg`}
       onPointerDown={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         event.stopPropagation();
@@ -346,8 +343,8 @@ export function AssistantSelectionToolbar({
       {onCite ? (
         <Button
           type="button"
-          size="xs"
-          variant="glass"
+          size="sm"
+          variant="ghost"
           disabled={citeTooLong}
           tabIndex={rovingAction === "cite" ? 0 : -1}
           aria-label={
@@ -356,7 +353,7 @@ export function AssistantSelectionToolbar({
           onFocus={() => setFocusedAction("cite")}
           onClick={cite}
         >
-          <QuoteIcon aria-hidden="true" className="size-3.5" />
+          <QuoteIcon aria-hidden="true" />
           {citeTooLong
             ? gt`Shorten selection`
             : gt({ context: "verb, button that quotes the selected text" })`Cite`}
@@ -365,18 +362,20 @@ export function AssistantSelectionToolbar({
       {readable ? (
         <Button
           type="button"
-          size="xs"
-          variant="glass"
+          size="sm"
+          variant="ghost"
           tabIndex={rovingAction === "read" ? 0 : -1}
           onFocus={() => setFocusedAction("read")}
           onClick={read}
         >
-          <Volume2Icon aria-hidden="true" className="size-3.5" />
+          <Volume2Icon aria-hidden="true" />
           {gt`Read from here`}
         </Button>
       ) : null}
       {offersAskHere ? (
         <AskInSideChatButton
+          size="sm"
+          variant="ghost"
           tooLong={askTooLong}
           blockedReason={askBlockedReason}
           tabIndex={rovingAction === "ask" ? 0 : -1}
@@ -387,15 +386,15 @@ export function AssistantSelectionToolbar({
       {onCreateLesson ? (
         <Button
           type="button"
-          size="xs"
-          variant="glass"
+          size="sm"
+          variant="ghost"
           disabled={askTooLong}
           tabIndex={rovingAction === "lesson" ? 0 : -1}
           aria-label={askTooLong ? gt`Shorten selection to create a lesson` : gt`Create a lesson`}
           onFocus={() => setFocusedAction("lesson")}
           onClick={createLesson}
         >
-          <BookOpenIcon className="size-3.5" />
+          <BookOpenIcon aria-hidden="true" />
           {askTooLong ? gt`Shorten selection` : gt`Create a lesson`}
         </Button>
       ) : null}
@@ -405,12 +404,16 @@ export function AssistantSelectionToolbar({
 }
 
 export function AskInSideChatButton({
+  size = "xs",
+  variant = "glass",
   tooLong,
   blockedReason,
   tabIndex,
   onFocus,
   onClick,
 }: {
+  size?: ButtonSize;
+  variant?: ButtonVariant;
   tooLong: boolean;
   blockedReason: string | null;
   tabIndex?: number;
@@ -429,8 +432,8 @@ export function AskInSideChatButton({
         render={
           <Button
             type="button"
-            size="xs"
-            variant="glass"
+            size={size}
+            variant={variant}
             tabIndex={tabIndex}
             aria-disabled={blockedReason !== null || undefined}
             aria-description={blockedReason ?? undefined}
@@ -442,7 +445,7 @@ export function AskInSideChatButton({
           />
         }
       >
-        <MessageCircleQuestionIcon aria-hidden="true" className="size-3.5" />
+        <MessageCircleQuestionIcon aria-hidden="true" />
         {tooLong ? gt`Shorten selection` : gt`Ask in side chat`}
       </TooltipTrigger>
       {blockedReason ? <TooltipPopup side="top">{blockedReason}</TooltipPopup> : null}

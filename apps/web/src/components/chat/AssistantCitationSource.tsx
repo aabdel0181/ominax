@@ -19,6 +19,15 @@ const CITATION_HIGHLIGHT_TOTAL_MS =
 const CITATION_HIGHLIGHT_OPACITY = "--assistant-citation-highlight-opacity";
 const CITATION_HIGHLIGHT_PEAK = 0.45;
 const COMMENT_HIGHLIGHT_NAME = "t3-assistant-citation-comment";
+/** On the root while a comment quote is painted; its `::highlight` rule matches only under it. */
+const COMMENT_HIGHLIGHT_MARKER = "data-citation-comment-highlights";
+const markCommentHighlights = () =>
+  document.documentElement.toggleAttribute(
+    COMMENT_HIGHLIGHT_MARKER,
+    typeof CSS !== "undefined" &&
+      typeof Highlight !== "undefined" &&
+      CSS.highlights.has(COMMENT_HIGHLIGHT_NAME),
+  );
 
 export function observeAssistantCitationCommentSource({
   anchor,
@@ -42,6 +51,7 @@ export function observeAssistantCitationCommentSource({
     stopped = true;
     observer.disconnect();
     highlight.remove(range);
+    markCommentHighlights();
   };
   const unavailable = () => {
     if (stopped) return;
@@ -72,6 +82,7 @@ export function observeAssistantCitationCommentSource({
 
   if (!validate(false)) return dispose;
   highlight.add(range);
+  markCommentHighlights();
   observer.observe(viewport, { childList: true, subtree: true, characterData: true });
   return dispose;
 }
