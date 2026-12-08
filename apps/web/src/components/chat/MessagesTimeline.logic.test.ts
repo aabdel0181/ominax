@@ -154,6 +154,91 @@ describe("deriveMessagesTimelineRows", () => {
     expect(JSON.stringify(live)).not.toMatch(/30 N/);
   });
 
+  it("hides failed T3 tool details in lessons but keeps them in coding threads", () => {
+    const entry: TimelineEntry = {
+      kind: "work",
+      id: "failed-quiz",
+      createdAt: "2026-01-01T00:00:00Z",
+      entry: {
+        id: "failed-quiz",
+        runId: RunId.make("run"),
+        createdAt: "2026-01-01T00:00:00Z",
+        itemType: "dynamic_tool",
+        label: "Failed to ask a quiz",
+        tone: "tool",
+        detail: "Their last answer was an explain-back you didn't save.",
+        toolTitle: "quiz_card",
+        // Completed with an error result: only the output says it failed.
+        toolLifecycleStatus: "completed",
+        toolData: { output: { isError: true } },
+        structuredPayload: {
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__quiz_card",
+          input: { question: "Which way does friction point?" },
+          output: { isError: true },
+        } as never,
+      },
+    };
+    const input = {
+      timelineEntries: [
+        {
+          kind: "message" as const,
+          id: "prompt",
+          createdAt: "2026-01-01T00:00:00Z",
+          message: {
+            id: MessageId.make("prompt"),
+            role: "user" as const,
+            text: "Ask a quiz",
+            runId: RunId.make("run"),
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            streaming: false,
+          },
+        },
+        entry,
+        {
+          kind: "message" as const,
+          id: "answer",
+          createdAt: "2026-01-01T00:00:01Z",
+          message: {
+            id: MessageId.make("answer"),
+            role: "assistant" as const,
+            text: "I could not ask that quiz.",
+            runId: RunId.make("run"),
+            createdAt: "2026-01-01T00:00:01Z",
+            updatedAt: "2026-01-01T00:00:01Z",
+            streaming: false,
+          },
+        },
+      ],
+      expandedRunIds: new Set<RunId>(),
+      isWorking: true,
+      runningRunId: RunId.make("run"),
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    };
+    const grouped = (lesson: boolean) =>
+      deriveMessagesTimelineRows({ ...input, lesson }).flatMap((row) =>
+        row.kind === "work" || row.kind === "work-live" ? row.groupedEntries : [],
+      )[0];
+    expect(grouped(true)).toMatchObject({
+      label: "Failed to ask a quiz",
+      toolLifecycleStatus: "failed",
+    });
+    expect(grouped(true)?.detail).toBeUndefined();
+    expect(grouped(true)).not.toHaveProperty("toolData");
+    expect(grouped(true)?.structuredPayload).toEqual({
+      type: "dynamic_tool",
+      toolName: "mcp__t3-code__quiz_card",
+      input: null,
+    });
+    expect(grouped(false)).toMatchObject({
+      label: "Failed to ask a quiz",
+      detail: "Their last answer was an explain-back you didn't save.",
+    });
+  });
+
   it.each(["waiting"] as const)(
     "groups approval and user-input requests with commands without expanding them when %s",
     (status) => {

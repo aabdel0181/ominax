@@ -1718,6 +1718,31 @@ function hideLessonReasoningDetails(
 ): ReadonlyArray<TimelineEntry> {
   if (!lesson) return entries;
   return entries.map((entry): TimelineEntry => {
+    const item =
+      entry.kind === "work" && entry.entry.structuredPayload?.type === "dynamic_tool"
+        ? entry.entry.structuredPayload
+        : null;
+    if (
+      entry.kind === "work" &&
+      entry.entry.itemType === "dynamic_tool" &&
+      resolveT3McpToolId(item?.toolName) !== null &&
+      workEntryDisplayIndicatesToolFailure(entry.entry)
+    ) {
+      // The refusal is written to the tutor. Without input or output the row has nothing to
+      // expand, and the failed state can no longer come from the output, so it is set here.
+      const { detail: _detail, toolData: _toolData, projectedItem, ...rest } = entry.entry;
+      const { output: _output, outputOmitted: _outputOmitted, ...shown } = item!;
+      const hiddenItem = { ...shown, input: null };
+      return {
+        ...entry,
+        entry: {
+          ...rest,
+          toolLifecycleStatus: "failed",
+          structuredPayload: hiddenItem,
+          ...(projectedItem ? { projectedItem: { ...projectedItem, item: hiddenItem } } : {}),
+        },
+      };
+    }
     if (entry.kind !== "work" || entry.entry.itemType !== "reasoning") return entry;
     let hidden = lessonReasoningEntries.get(entry);
     if (hidden === undefined) {

@@ -1832,6 +1832,21 @@ function hideLessonThoughts<T extends ThreadFeedEntry>(entry: T, resolve: M): T 
   const thinking = resolve(msg("Thinking"));
   const activities = entry.activities.map((activity) => {
     const item = activity.projectedItem.item;
+    if (
+      item.type === "dynamic_tool" &&
+      resolveT3McpToolId(item.toolName) !== null &&
+      workEntryDisplayIndicatesToolFailure(activity.workEntry)
+    ) {
+      return {
+        ...activity,
+        detail: null,
+        canExpand: false,
+        fetchesDetail: false,
+        getFullDetail: () => null,
+        getCopyText: () => activity.summary,
+        workEntry: { ...activity.workEntry, detail: undefined },
+      };
+    }
     if (item.type !== "reasoning") return activity;
     const { detail: _detail, ...workEntry } = activity.workEntry;
     // Without textOmitted, copy and expand never fetch the full thought.

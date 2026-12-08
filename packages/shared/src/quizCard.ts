@@ -1462,6 +1462,7 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   },
   { term: "÷", meaning: "divided by" },
   { term: "×", meaning: "multiplied by" },
+  { term: "→", meaning: "leads to, or turns into" },
   {
     term: "exp",
     meaning:
@@ -1604,7 +1605,9 @@ export function withTermMeanings(input: {
         2 !==
         0 ||
       before.split("(").length > before.split(")").length ||
-      /^\s*\(/u.test(input.reply.slice(end))
+      /^\s*\(/u.test(input.reply.slice(end)) ||
+      /^['’]s?(?!\p{L})/u.test(input.reply.slice(end)) ||
+      term === "→"
     ) {
       // Not inside a $$ block or code fence that spans a blank line.
       let fences = 0;
