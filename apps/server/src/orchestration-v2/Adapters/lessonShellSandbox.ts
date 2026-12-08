@@ -22,18 +22,27 @@ def refuse(why):
 if len(sys.argv) != 2:
     refuse("expected one command")
 ARCHES = {
-    # audit arch, then socket, io_uring_setup, fchmod, fchmodat, fchmodat2, fchown, fchownat,
-    # (x86_64 only: chmod, chown, lchown), (l, f)setxattr, (l, f)removexattr, setxattrat and
-    # removexattrat.
+    # audit arch, prlimit64, then the refused calls: socket, io_uring_setup, fchmod, fchmodat,
+    # fchmodat2, fchown, fchownat, (x86_64 only: chmod, chown, lchown), (l, f)setxattr,
+    # (l, f)removexattr, setxattrat, removexattrat, and the ones that slow or starve another
+    # process: setpriority, sched_setparam, sched_setscheduler, sched_setaffinity, ioprio_set,
+    # sched_setattr.
     "x86_64": (
         0xC000003E,
-        [41, 425, 91, 268, 452, 93, 260, 90, 92, 94, 188, 189, 190, 197, 198, 199, 463, 466],
+        302,
+        [41, 425, 91, 268, 452, 93, 260, 90, 92, 94, 188, 189, 190, 197, 198, 199, 463, 466]
+        + [141, 142, 144, 203, 251, 314],
     ),
-    "aarch64": (0xC00000B7, [198, 425, 52, 53, 452, 55, 54, 5, 6, 7, 14, 15, 16, 463, 466]),
+    "aarch64": (
+        0xC00000B7,
+        261,
+        [198, 425, 52, 53, 452, 55, 54, 5, 6, 7, 14, 15, 16, 463, 466]
+        + [140, 118, 119, 122, 30, 274],
+    ),
 }
 if platform.machine() not in ARCHES:
     refuse(f"{platform.machine()} isn't supported")
-audit_arch, denied = ARCHES[platform.machine()]
+audit_arch, prlimit, denied = ARCHES[platform.machine()]
 here = os.path.dirname(os.path.abspath(__file__))
 scratch, claude = os.path.join(here, "tmp"), os.path.join(here, "claude")
 libc = ctypes.CDLL(None, use_errno=True)
@@ -78,9 +87,12 @@ if libc.syscall(L(446), L(ruleset), L(0)) != 0:  # landlock_restrict_self
 LOAD, JEQ, JGE, RET = 0x20, 0x15, 0x35, 0x06
 ALLOW, EPERM, KILL = 0x7FFF0000, 0x00050001, 0x80000000
 n = len(denied)
-program = [(LOAD, 0, 0, 4), (JEQ, 0, n + 4, audit_arch), (LOAD, 0, 0, 0)]
-program.append((JGE, n + 1, 0, 0x40000000))  # x32 syscalls on x86_64
-program += [(JEQ, n - i, 0, nr) for i, nr in enumerate(denied)]
+# Jumps count instructions to skip. ALLOW sits at 9 + n, EPERM at 10 + n, KILL at 11 + n.
+program = [(LOAD, 0, 0, 4), (JEQ, 0, n + 9, audit_arch), (LOAD, 0, 0, 0)]
+program.append((JGE, n + 6, 0, 0x40000000))  # x32 syscalls on x86_64
+program += [(JEQ, n + 5 - i, 0, nr) for i, nr in enumerate(denied)]
+# prlimit64 on pid 0 (this process: ulimit, Python's resource) passes; on any other pid, EPERM.
+program += [(JEQ, 0, 4, prlimit), (LOAD, 0, 0, 16), (JEQ, 0, 3, 0), (LOAD, 0, 0, 20), (JEQ, 0, 1, 0)]
 program += [(RET, 0, 0, ALLOW), (RET, 0, 0, EPERM), (RET, 0, 0, KILL)]
 filters = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *op) for op in program))
 
@@ -96,29 +108,32 @@ shell = os.environ.get("SHELL", "")
 if not os.path.isabs(shell) or os.path.basename(shell) not in ("bash", "zsh"):
     shell = "/bin/bash"
 os.environ["TMPDIR"] = scratch
+os.closerange(3, os.sysconf("SC_OPEN_MAX"))  # no inherited channel to Claude Code or beyond
 os.execv(shell, [shell, "-c", sys.argv[1]])
 `;
 
 export const LESSON_SHELL_UNAVAILABLE_REASON =
   "Lesson commands run only in Linux's read-only sandbox, which this computer doesn't have. Read files with the Read, Grep and Glob tools instead; the learner can run commands in their own terminal.";
 
-let sandboxDir: string | undefined;
+// One folder per thread, so a lesson can't touch another lesson's scratch files.
+const sandboxDirs = new Map<string, string>();
 
 const sandboxReady = (dir: string) =>
   ["sandbox.py", "tmp", "claude"].every((name) => NodeFS.existsSync(NodePath.join(dir, name)));
 
 /** Env for a Linux lesson's Claude Code; recreated if the OS cleans the temp folder. */
-export function lessonShellEnvironment(): Record<string, string> {
-  if (sandboxDir === undefined || !sandboxReady(sandboxDir)) {
-    sandboxDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-lesson-shell-"));
-    NodeFS.writeFileSync(NodePath.join(sandboxDir, "sandbox.py"), SANDBOX_SCRIPT, { mode: 0o500 });
-    NodeFS.mkdirSync(NodePath.join(sandboxDir, "tmp"));
-    NodeFS.mkdirSync(NodePath.join(sandboxDir, "claude"));
+export function lessonShellEnvironment(threadId: string): Record<string, string> {
+  let dir = sandboxDirs.get(threadId);
+  if (dir === undefined || !sandboxReady(dir)) {
+    dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-lesson-shell-"));
+    NodeFS.writeFileSync(NodePath.join(dir, "sandbox.py"), SANDBOX_SCRIPT, { mode: 0o500 });
+    NodeFS.mkdirSync(NodePath.join(dir, "tmp"));
+    NodeFS.mkdirSync(NodePath.join(dir, "claude"));
+    sandboxDirs.set(threadId, dir);
   }
   return {
-    CLAUDE_CODE_SHELL_PREFIX: NodePath.join(sandboxDir, "sandbox.py"),
+    CLAUDE_CODE_SHELL_PREFIX: NodePath.join(dir, "sandbox.py"),
     // Claude Code's own temp folder; sandbox.py gives commands tmp/ instead.
-    TMPDIR: NodePath.join(sandboxDir, "claude"),
-    PYTHONDONTWRITEBYTECODE: "1",
+    TMPDIR: NodePath.join(dir, "claude"),
   };
 }

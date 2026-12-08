@@ -9,7 +9,7 @@ import { lessonShellEnvironment } from "./lessonShellSandbox.ts";
 
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell sandbox", () => {
   it("reads anywhere but writes, connects and signals only inside the sandbox", () => {
-    const environment = lessonShellEnvironment();
+    const environment = lessonShellEnvironment("thread-sandbox-test");
     const outside = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-lesson-outside-"));
     const notes = NodePath.join(outside, "notes.txt");
     NodeFS.writeFileSync(notes, "kept", { mode: 0o644 });
@@ -34,6 +34,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         '/usr/bin/python3 -I -c \'import os; os.setxattr("notes.txt", "user.t3", b"1")\'',
         "/usr/bin/python3 -I -c 'import socket; socket.socket()'",
         `kill ${neighbour.pid}`,
+        `prlimit --pid ${neighbour.pid} --cpu=1:1`,
+        `renice 19 -p ${neighbour.pid}`,
         `ln -s ${outside} ${claude}/tasks`,
         `echo x > ${claude}/task.output`,
         // A cwd path through a link in tmp/ gets no rule.
@@ -42,7 +44,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         assert.notEqual(run(command).status, 0, command);
       }
       const inside = run(
-        `echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; } && pwd -P >| ${claude}/claude-1a2b-cwd`,
+        `echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; } && ulimit -n 64 && pwd -P >| ${claude}/claude-1a2b-cwd`,
       );
       assert.deepEqual([inside.status, inside.stdout], [0, "ok\n"]);
       assert.equal(

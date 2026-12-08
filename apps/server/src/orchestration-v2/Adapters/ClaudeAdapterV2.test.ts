@@ -1360,6 +1360,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
           prefix,
         );
         assert.isUndefined(regularOptions?.env?.CLAUDE_CODE_SHELL_PREFIX);
+        NodeFS.rmSync(NodePath.dirname(prefix!), { recursive: true, force: true });
       }),
     ).pipe(
       Effect.provide(
