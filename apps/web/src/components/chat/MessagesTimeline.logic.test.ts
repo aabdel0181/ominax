@@ -24,7 +24,11 @@ import {
   withStreamedText,
 } from "../../test-fixtures";
 import type { TurnDiffSummary } from "../../types";
-import { answeredCardAnswers, cardAnswerMessage } from "@t3tools/shared/quizCard";
+import {
+  answeredCardAnswers,
+  cardAnswerMessage,
+  WITHDRAWN_CARD_LABEL,
+} from "@t3tools/shared/quizCard";
 import { describe, expect, it } from "vite-plus/test";
 import { MessageId, RunId } from "@t3tools/contracts";
 import { lessonCardReplyMessageId } from "@t3tools/shared/toolOutput";
@@ -3976,6 +3980,75 @@ it("marks only the quiz card an answer names as answered", () => {
       ["quiz-3", false],
     ],
   );
+});
+
+it("shows a card_regrade on an answered card only", () => {
+  const at = "2026-01-01T00:00:00Z";
+  const quiz = (id: string): TimelineEntry => ({
+    kind: "quiz-card",
+    id,
+    createdAt: at,
+    runId: null,
+    quizCard: {
+      answer: "A",
+      explanation: "Because",
+      level: "apply",
+      question: "Which?",
+      wrongOptions: [
+        { option: "B", wrongIdea: "Mistake" },
+        { option: "C", wrongIdea: "Another" },
+      ],
+    },
+  });
+  const regrade = (cardItemId: string, outcome: "right" | "void"): TimelineEntry => ({
+    kind: "work",
+    id: `regrade-${cardItemId}`,
+    createdAt: at,
+    entry: {
+      id: `regrade-${cardItemId}`,
+      createdAt: at,
+      itemType: "dynamic_tool",
+      label: "Fixed a card grade",
+      tone: "tool",
+      projectedItem: {
+        item: {
+          type: "dynamic_tool",
+          id: TurnItemId.make(`regrade-${cardItemId}`),
+          status: "completed",
+          toolName: "mcp__t3-code__card_regrade",
+          input: {},
+          output: { regradedCard: { cardItemId, outcome } },
+        },
+      },
+    } as never,
+  });
+  const messages = [
+    { role: "user", text: cardAnswerMessage('Quiz answer: "B", wrong.', "quiz-1") },
+    { role: "user", text: cardAnswerMessage('Quiz answer: "C", wrong.', "quiz-2") },
+  ];
+  const rows = deriveMessagesTimelineRows({
+    timelineEntries: [
+      quiz("quiz-1"),
+      quiz("quiz-2"),
+      quiz("quiz-3"),
+      regrade("quiz-1", "void"),
+      regrade("quiz-2", "right"),
+      regrade("quiz-3", "void"),
+    ],
+    answeredCardAnswers: answeredCardAnswers(messages),
+    isWorking: false,
+    turnDiffSummaries: [],
+    supportsConversationRollback: false,
+  });
+  expect(
+    rows.flatMap((row) =>
+      row.kind === "quiz-card" ? [[row.id, row.answered, row.answer ?? null]] : [],
+    ),
+  ).toEqual([
+    ["quiz-1", true, WITHDRAWN_CARD_LABEL],
+    ["quiz-2", true, 'Quiz answer: "C", right.'],
+    ["quiz-3", false, null],
+  ]);
 });
 
 it("hides a lesson picture before an unanswered card until the card is answered", () => {

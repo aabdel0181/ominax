@@ -84,6 +84,7 @@ interface CompactToolOutput {
   checks?: Array<{ rerun: boolean }>;
   sentMessage?: string;
   closedCardItemId?: string;
+  regradedCard?: { cardItemId: string; outcome: "right" | "void" };
 }
 
 function readResult(value: unknown, budget: ResultReadBudget, depth = 0): ResultEnvelope {
@@ -243,6 +244,13 @@ export function compactDynamicToolOutput(
     }
     const closedCardItemId = boundedId(data.closedCardItemId);
     if (closedCardItemId !== undefined) output.closedCardItemId = closedCardItemId;
+    const regraded = Predicate.isObject(data.regradedCard) ? data.regradedCard : undefined;
+    const regradedCardItemId = boundedId(regraded?.cardItemId);
+    if (
+      regradedCardItemId !== undefined &&
+      (regraded?.outcome === "right" || regraded?.outcome === "void")
+    )
+      output.regradedCard = { cardItemId: regradedCardItemId, outcome: regraded.outcome };
     const htmlRender = readHtmlRenderReference(data.htmlRender);
     if (htmlRender !== undefined) output.htmlRender = htmlRender;
     const quizCard = readQuizCard(data.quizCard);
@@ -319,6 +327,14 @@ export function courseProblemSkippedCardId(item: {
 }): string | undefined {
   if (resolveT3McpToolId(item.toolName) !== "course_problems") return undefined;
   return compactDynamicToolOutput(item.output)?.closedCardItemId;
+}
+
+export function cardRegradeFromToolItem(item: {
+  readonly toolName: string | null | undefined;
+  readonly output?: unknown;
+}): { readonly cardItemId: string; readonly outcome: "right" | "void" } | undefined {
+  if (resolveT3McpToolId(item.toolName) !== "card_regrade") return undefined;
+  return compactDynamicToolOutput(item.output)?.regradedCard;
 }
 
 export function lessonCardFromToolItem(item: {

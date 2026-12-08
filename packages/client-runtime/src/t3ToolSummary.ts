@@ -210,6 +210,9 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "card-regrade":
+      label = done ? "Fixed a card grade" : "Tried to fix a card grade";
+      break;
     case "delegate": {
       const count = countEntities(entityIds("taskId"));
       label = done

@@ -18,6 +18,8 @@ export function cardReplyProblem(input: {
   readonly purpose?: CardPurpose | undefined;
   readonly shownBefore: number;
   readonly shownText?: string;
+  /** The last few shown tutor messages before the learner's last message. */
+  readonly recentText?: string;
   readonly number?: { readonly answer: number; readonly tolerance: number };
   /** The lesson's visible text before the learner's last message. */
   readonly earlierText?: string;
@@ -74,8 +76,12 @@ export function cardReplyProblem(input: {
   const answers = input.answers ?? [];
   const lead = `${input.verdict ?? ""}\n${input.reply}`;
   const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
-  if (input.checksExplainBack && input.freeTextCard)
-    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it. Make the check one the app can verify isn't copied: a quiz_card, or a question_card with number or blanks, on a new case whose answer isn't in your verdict, reply or text above.";
+  if (
+    input.checksExplainBack &&
+    input.number === undefined &&
+    (input.blankAnswers?.length ?? 0) === 0
+  )
+    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it; a free-text answer or a quiz pick can be matched against it. Check it with a question_card with number or blanks on a new case whose answer needs a step your correction doesn't do. If their explanation was right, save it with knowledge_map_mark_done first.";
   // A number may come from the message before the learner's answer; a named idea only from this turn.
   const answerAppears = answers.some((answer) =>
     /\d/u.test(answer)
@@ -87,6 +93,13 @@ export function cardReplyProblem(input: {
     return input.purpose === "explain-back"
       ? "What this explain-back asks for is already on screen above it. Ask for it on a fresh screen (a later turn), or check one new case first."
       : "The answer is stated just above; pose a new case that needs one more step.";
+  // Walk r21 forces: the points sat in the previous card's lead, before the learner's last answer.
+  const recent = `${shown}\n${input.recentText ?? ""}`;
+  if (
+    input.purpose === "explain-back" &&
+    input.keyPoints?.some((point) => keyPointRestated(recent, point))
+  )
+    return "What this explain-back asks for is in the last few messages above it, so the learner can copy it. Check the idea now with a question_card with number or blanks on a new case, and ask for the explanation again later, after other work.";
   if (input.quiz !== undefined && answers[0] !== undefined) {
     const pair = (option: string) => {
       const parts = option.split(/;|, (?=\p{L})/u);
@@ -216,6 +229,15 @@ export function answerIsRestated(text: string, answer: string): boolean {
   if (wanted.size < 4) return false;
   return text.split(/(?<=[.!?])\s+|\n{2,}/u).some((sentence) => {
     const tokens = new Set(coverageTokens(sentence));
+    return [...wanted].filter((token) => tokens.has(token)).length >= 0.75 * wanted.size;
+  });
+}
+
+function keyPointRestated(text: string, answer: string): boolean {
+  const wanted = stems(answer);
+  if (wanted.size < 4) return false;
+  return text.split(/(?<=[.!?])\s+|\n/u).some((sentence) => {
+    const tokens = stems(sentence);
     return [...wanted].filter((token) => tokens.has(token)).length >= 0.75 * wanted.size;
   });
 }
@@ -358,7 +380,7 @@ export function explainBackRetestProblem(
     .slice(0, at)
     .findLast((item) => item.kind === "save" || answeredIds.has(item.id));
   return before?.kind === "explain-back"
-    ? "Not saved: their restatement follows your correction, so check the corrected idea with a new case (a quiz_card, or a question_card with number or blanks, applying it to a situation you haven't described) before saving."
+    ? "Not saved: their restatement follows your correction, so check the corrected idea with a new case (a question_card with number or blanks, applying it to a situation you haven't described) before saving."
     : undefined;
 }
 
@@ -601,6 +623,19 @@ export function readQuestionCard(value: unknown): QuestionCard | undefined {
 
 const normalizedAnswer = (value: string) => value.trim().replace(/\s+/g, " ");
 
+const blankAnswerKey = (value: string) =>
+  value
+    .replace(/[\s$]/gu, "")
+    .replace(/[−–]/gu, "-")
+    .replace(
+      /[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu,
+      (digits) => `^${[...digits].map((digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(digit)).join("")}`,
+    )
+    .replace(/\*\*/gu, "^")
+    // Only a number leaves its braces: e^{2t} is not e^2 t, and 2*3 is not 23.
+    .replace(/\^\{(-?\d+)\}/gu, "^$1")
+    .replace(/(?<!\d)[*×·⋅]|[*×·⋅](?!\d)/gu, "");
+
 // Symbols and units (m vs M, Co vs CO, mPa vs MPa) keep their case: short or mixed-case answers.
 export function blankAnswerRight(
   blank: { readonly answers: ReadonlyArray<string> },
@@ -609,9 +644,11 @@ export function blankAnswerRight(
   const answer = normalizedAnswer(input);
   return blank.answers.some((accepted) => {
     const expected = normalizedAnswer(accepted);
-    return expected.length <= 2 || /.\p{Lu}/u.test(expected)
-      ? expected === answer
-      : expected.toLocaleLowerCase() === answer.toLocaleLowerCase();
+    const expectedKey = blankAnswerKey(expected);
+    const answerKey = blankAnswerKey(answer);
+    return expectedKey.length <= 2 || /.\p{Lu}/u.test(expectedKey)
+      ? expectedKey === answerKey
+      : expectedKey.toLocaleLowerCase() === answerKey.toLocaleLowerCase();
   });
 }
 
@@ -802,7 +839,12 @@ export function quizAnswerGrade(text: string): "right" | "wrong" | "unknown" | u
 }
 
 export type ParsedCardAnswer =
-  | { readonly kind: "skipped"; readonly label: string; readonly explained?: true }
+  | {
+      readonly kind: "skipped";
+      readonly label: string;
+      readonly explained?: true;
+      readonly withdrawn?: true;
+    }
   | {
       readonly kind: "quiz";
       readonly answer: string | null;
@@ -822,6 +864,8 @@ export type ParsedCardAnswer =
     };
 
 export function parseCardAnswer(text: string): ParsedCardAnswer | undefined {
+  if (text.trim() === WITHDRAWN_CARD_LABEL)
+    return { kind: "skipped", label: WITHDRAWN_CARD_LABEL, withdrawn: true };
   if (/^(?:Number|Blanks) answer: I don't know\./u.test(text))
     return { kind: "skipped", label: "I don't know.", explained: true };
   if (text.trim() === "I don't know." || text === CARD_SKIPPED || text === CARD_REPLIED)
@@ -977,6 +1021,31 @@ function epochMillis(value: unknown) {
 
 const CARD_SKIPPED = "Skipped.";
 const CARD_REPLIED = "Replied in the chat.";
+export const WITHDRAWN_CARD_LABEL =
+  "Withdrawn: this card's answer key was wrong, so it isn't graded.";
+
+export function regradedCardAnswer(answer: string, outcome: "right" | "void") {
+  if (outcome === "void") return WITHDRAWN_CARD_LABEL;
+  // Only the grades change: the learner's own thinking may say "wrong" too.
+  if (!answer.startsWith("Blanks answer: "))
+    return answer.replace(/^((?:Quiz|Number) answer: ".*?"), wrong\./su, "$1, right.");
+  const end = answer.indexOf(" My thinking: ");
+  const grades = end === -1 ? answer : answer.slice(0, end);
+  return `${grades.replace(/", wrong(?=; \d+\. "|\.)/gu, '", right')}${answer.slice(grades.length)}`;
+}
+
+/** A tutor's card_regrade changes only a card that already has an answer. */
+export function applyCardRegrade(
+  answers: Map<string, string>,
+  regrade: { readonly cardItemId: string; readonly outcome: "right" | "void" },
+) {
+  const id = [...answers.keys()].find(
+    (key) => key === regrade.cardItemId || regrade.cardItemId.endsWith(`:native-item:${key}`),
+  );
+  const answer = id === undefined ? undefined : answers.get(id);
+  if (id !== undefined && answer !== undefined)
+    answers.set(id, regradedCardAnswer(answer, regrade.outcome));
+}
 
 export function answeredCardAnswers(
   messages: Iterable<{
@@ -986,6 +1055,7 @@ export function answeredCardAnswers(
     readonly createdAt?: unknown;
   }>,
   closedCardIds: Iterable<string> = [],
+  regrades: Iterable<{ readonly cardItemId: string; readonly outcome: "right" | "void" }> = [],
 ): ReadonlyMap<string, string> {
   // Card replies are appended to the projection last, so restore time order.
   const chronological = [...messages]
@@ -1009,6 +1079,7 @@ export function answeredCardAnswers(
     if (id !== undefined && !answers.has(id)) answers.set(id, CARD_REPLIED);
   }
   for (const id of closedCardIds) answers.set(id, CARD_SKIPPED);
+  for (const regrade of regrades) applyCardRegrade(answers, regrade);
   return answers;
 }
 
