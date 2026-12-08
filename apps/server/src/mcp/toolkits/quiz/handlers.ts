@@ -578,7 +578,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     if (answer !== undefined) {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
-        message: `This card is refused because an earlier picture shows its answer or one of its numbers (${JSON.stringify(answer)}). Ask something the picture does not show.`,
+        message: `This card is refused because an earlier picture shows its answer or one of its numbers ("${answer}"). Ask something the picture does not show.`,
       });
     }
   }
