@@ -443,6 +443,9 @@ The full recipe for a block sliding down a ramp:
       }),
     ).toBeUndefined();
     expect(cardReplyProblem({ ...input, explanation: "10 − 8 = 2" })).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...input, explanation: "The run log (details.json) lists it." }),
+    ).toBeUndefined();
   });
 
   it("a Source line that states the answer refuses the card", () => {

@@ -187,7 +187,7 @@ const OPERATIONS = [
   { name: "a square root (√)", written: /√|\\sqrt(?![A-Za-z])|square[- ]roots?/iu },
   {
     name: "a logarithm (ln or log)",
-    written: /\\(?:ln|log)(?![A-Za-z])|(?<![A-Za-z])(?:ln|log)\s*\(|logarithm|natural log/iu,
+    written: /\\(?:ln|log)(?![A-Za-z])|(?<![A-Za-z])(?:ln|log)\(|logarithm|natural log/iu,
   },
   {
     name: "an inverse trig function (like sin⁻¹)",
@@ -422,8 +422,8 @@ const plainWords = (text: string) =>
     .filter(Boolean);
 
 /**
- * Refuses saving an explain-back answer that repeats 10+ consecutive words of the tutor text shown
- * just before it (walk r22 forces: the passing explanation copied the correction).
+ * Refuses saving an explain-back answer that repeats 12+ consecutive words of the tutor text shown
+ * just before it (walk r22 forces copied 33). At 10 an eval's restated 10-word rule tripped it.
  */
 export function explainBackCopyProblem(answer: string, recentText: string): string | undefined {
   const [said, shown] = [plainWords(answer), plainWords(recentText)];
@@ -439,7 +439,7 @@ export function explainBackCopyProblem(answer: string, recentText: string): stri
     }
     previous = row;
   }
-  if (best.length < 10) return undefined;
+  if (best.length < 12) return undefined;
   const run = said.slice(best.end - best.length, best.end).join(" ");
   return `Not saved: their explanation repeats your text above word for word ("${run}"), so it doesn't show they can explain it. Tell them it isn't saved yet, check the idea with a question_card with number or blanks on a new case, and ask for the explanation again later, after other work.`;
 }
