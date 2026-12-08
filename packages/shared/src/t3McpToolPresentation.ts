@@ -9,6 +9,7 @@ export type T3McpToolSummaryAction =
   | "capabilities"
   | "quiz-card"
   | "question-card"
+  | "card-regrade"
   | "delegate"
   | "task-status"
   | "task-cancel"
@@ -140,6 +141,7 @@ const PULL_REQUEST_SEARCH = tool(
 const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   quiz_card: tool(["Ask", "Asking", "Asked", "a quiz"], "quiz-card"),
   question_card: tool(["Ask", "Asking", "Asked", "a question"], "question-card"),
+  card_regrade: tool(["Fix", "Fixing", "Fixed", "a card grade"], "card-regrade"),
   lesson_create: tool(["Start", "Starting", "Started", "a lesson"], "thread-create"),
   link_pull_request: tool(
     ["Link", "Linking", "Linked", "a pull request"],

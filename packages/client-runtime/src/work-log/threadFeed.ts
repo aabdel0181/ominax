@@ -94,6 +94,7 @@ import {
   htmlRenderFromToolItem,
   lessonCardFromToolItem,
   courseProblemSkippedCardId,
+  cardRegradeFromToolItem,
   sentMessageFromToolItem,
   mcpAppFromToolItem,
 } from "@t3tools/shared/toolOutput";
@@ -2147,6 +2148,20 @@ export function skippedCardIds(feed: ReadonlyArray<ThreadFeedEntry>): string[] {
           if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
           const id = courseProblemSkippedCardId(item);
           return id === undefined ? [] : [id];
+        }),
+  );
+}
+
+/** Card grades the tutor fixed with `card_regrade`, in feed order. */
+export function cardRegrades(feed: ReadonlyArray<ThreadFeedEntry>) {
+  return feed.flatMap((entry) =>
+    entry.type !== "activity-group"
+      ? []
+      : entry.activities.flatMap((activity) => {
+          const item = activity.projectedItem.item;
+          if (item.type !== "dynamic_tool" || item.status !== "completed") return [];
+          const regrade = cardRegradeFromToolItem(item);
+          return regrade === undefined ? [] : [regrade];
         }),
   );
 }

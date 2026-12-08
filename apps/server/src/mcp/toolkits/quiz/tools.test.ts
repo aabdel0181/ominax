@@ -97,7 +97,9 @@ describe("QuizCardInput", () => {
 });
 
 it("tells the model what a card's reply holds", () => {
-  for (const tool of Object.values(QuizToolkit.tools)) {
+  for (const tool of Object.values(QuizToolkit.tools).filter(
+    (tool) => tool.name !== "card_regrade",
+  )) {
     const schema = advertisedJsonSchema(tool) as { properties: Record<string, object> };
     expect(schema.properties.reply, tool.name).toMatchObject({
       maxLength: 2000,

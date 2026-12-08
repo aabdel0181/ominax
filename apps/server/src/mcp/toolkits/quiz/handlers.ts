@@ -48,6 +48,9 @@ const QUIZ_CARD_SHOWN = `Shown to the learner as a card. Don't repeat the questi
 const QUESTION_CARD_SHOWN =
   "Shown to the learner as a card. Don't repeat the question. Draw nothing now. Before asking, write the full answer privately; for a free-text card, its hidden keyPoints are the points that answer must make and are never shown to the learner. Graded number or blanks cards show right or wrong, the right answer and their explanation, so start with what their thinking adds and don't restate them; a picture is owed only if the explanation doesn't give it. For free-text cards, give the verdict (right or wrong, and why) first, as text or in the next card's `verdict`. If this turn's teaching owes a picture, give the verdict as text, then draw it (tag it with that answered card's id using forCard) before any new teaching, as that turn's only picture; then end your turn. Their answer arrives as their next message. Grade open text strictly against the answer you wrote before asking: say plainly what holds and what is missing or wrong, never soften a wrong idea.";
 
+const cardRegradedMessage = (outcome: "right" | "void") =>
+  `The card now shows ${outcome === "right" ? "Right." : "Withdrawn."} Say in one plain line what was wrong, don't restate the card, and use the corrected fact from now on, summaries included.`;
+
 // "Checking one thing in the code: …" says what the tutor is doing, not what the learner got right (APP-130).
 const STATUS_LINE =
   /^(?:checking|reading|looking (?:at|into|up)|searching|opening|loading|fetching|running|let me (?:check|look|read|see))\b(?:(?!\b(?:right|wrong|correct|incorrect|yes|no)\b)[^\n])*$/iu;
@@ -96,6 +99,12 @@ export const shownTutorText = (
     !/(?::|%3A)thinking(?::|%3A)/iu.test(message.id) &&
     !message.id.endsWith(":outline");
   const previousText = ordered.slice(0, Math.max(lastUser, 0)).findLast(isShown)?.text;
+  const recentText = ordered
+    .slice(0, Math.max(lastUser, 0))
+    .filter(isShown)
+    .slice(-3)
+    .map((message) => message.text)
+    .join("\n");
   let visibleSinceAnswer = false;
   let visibleSinceLastUser = false;
   let count = 0;
@@ -132,6 +141,7 @@ export const shownTutorText = (
     answeredCardId,
     answeredCardText,
     previousText,
+    recentText,
     // A server message (nudge, /compact) starts its own run after the learner's.
     runIdsSinceAnswer: [
       ...new Set([
@@ -217,7 +227,6 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
     let feedback = "";
     const answer = parseCardAnswer(shown.answeredCardText ?? "");
     const skipped = answer?.kind === "skipped";
-    const unkeyed = input.freeTextCard === true;
     if (shown.answeredCardId !== undefined) {
       const { caller, threads } = yield* loadCaller();
       if (caller !== undefined) {
@@ -245,7 +254,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
           unknownNumber = { answer: card.number.answer, tolerance: card.number.tolerance };
         const purpose = (item?.input as { readonly purpose?: unknown } | null)?.purpose;
         afterOpeningCheck = purpose === "opening-check";
-        if (unkeyed && !skipped && purpose === "explain-back" && caller.activeRunId) {
+        if (!skipped && purpose === "explain-back" && caller.activeRunId) {
           const records = yield* threads.getProjectThreadRecords(
             { projectId: caller.projectId, threadId: caller.id },
             ["turnItems"],
@@ -268,6 +277,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
       answeredFeedback: feedback,
       earlierText: shown.earlierText,
       previousText: shown.previousText,
+      recentText: shown.recentText,
       answeredCard: shown.answeredCard,
       cardGraded: shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? ""),
       visibleSinceAnswer: shown.visibleSinceAnswer,
@@ -632,8 +642,57 @@ const handlers = {
       };
     }),
   ),
+  card_regrade: McpToolAccess.readsAsCaller((input) =>
+    Effect.gen(function* () {
+      const { caller, projection } = yield* readThread(undefined, ["messages", "turnItems"], {
+        turnItemTypes: ["dynamic_tool"],
+        turnItemStatuses: ["completed"],
+      });
+      if (caller?.tags?.includes("lesson") !== true && caller?.sideChat === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Card regrade is only available in lesson threads and side chats.",
+        });
+      const item = projection.turnItems.find(
+        (candidate) =>
+          candidate.type === "dynamic_tool" &&
+          lessonCardFromToolItem(candidate) !== undefined &&
+          (candidate.id === input.cardId || candidate.id.endsWith(`:native-item:${input.cardId}`)),
+      );
+      if (item === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "No card with that id in this thread. Use the id from the learner's (card <id>).",
+        });
+      const answer = projection.messages.findLast((message) => {
+        const id = message.role === "user" ? cardAnswerId(message.text) : undefined;
+        return id !== undefined && (id === item.id || item.id.endsWith(`:native-item:${id}`));
+      });
+      if (answer === undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "The learner hasn't answered that card, so there is no grade to fix.",
+        });
+      const parsed = parseCardAnswer(withoutCardAnswerTag(answer.text));
+      const gradedWrong =
+        parsed?.kind === "blanks"
+          ? parsed.answers.some((entry) => entry.grade === "wrong")
+          : (parsed?.kind === "quiz" || parsed?.kind === "number") && parsed.grade === "wrong";
+      if (input.outcome === "right" && !gradedWrong)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "That answer isn't graded wrong, so there is nothing to mark right. If the card itself was wrong, use outcome void.",
+        });
+      return {
+        regradedCard: { cardItemId: item.id, outcome: input.outcome },
+        message: cardRegradedMessage(input.outcome),
+      };
+    }),
+  ),
 } satisfies McpToolAccess.Handlers<typeof QuizToolkit.tools>;
 
 export const layer = McpToolAccess.toLayer(QuizToolkit, handlers);
 
-export { QUESTION_CARD_SHOWN, QUIZ_CARD_SHOWN };
+export { cardRegradedMessage, QUESTION_CARD_SHOWN, QUIZ_CARD_SHOWN };

@@ -81,10 +81,12 @@ import {
 import {
   compactDynamicToolOutput,
   courseProblemSkippedCardId,
+  cardRegradeFromToolItem,
   lessonCardReplyMessageId,
 } from "@t3tools/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import {
+  applyCardRegrade,
   cardAnswerId,
   isCardAnswered,
   type LessonAnswerRun,
@@ -2013,6 +2015,8 @@ export function deriveMessagesTimelineRows(
     if (item?.type !== "dynamic_tool" || item.status !== "completed") continue;
     const id = courseProblemSkippedCardId(item);
     if (id !== undefined) effectiveAnsweredCardAnswers.set(id, "Skipped.");
+    const regrade = cardRegradeFromToolItem(item);
+    if (regrade !== undefined) applyCardRegrade(effectiveAnsweredCardAnswers, regrade);
   }
   const pendingPictureIds = new Set(
     input.lesson === true

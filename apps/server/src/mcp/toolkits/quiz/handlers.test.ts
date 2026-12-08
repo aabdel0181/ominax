@@ -973,6 +973,28 @@ it.effect(
         code: "invalid_request",
         message: expect.stringMatching(/explain-back you didn't save/u),
       });
+      // The correction decides a quiz by its words (walk r21 math).
+      const quiz = yield* toolkit
+        .handle("quiz_card", {
+          terms: [],
+          verdict: "Not saved yet: a dead failure lands in 0.01 to 0.25, about 0.248 here.",
+          reply: "x".repeat(250),
+          source: "",
+          question: "Which run gets the higher reward?",
+          answer: "Run B",
+          explanation: "Because the taught rule determines this answer in short steps.",
+          level: "apply",
+          wrongOptions: [
+            { option: "Run A", wrongIdea: "Misses the cap." },
+            { option: "They tie", wrongIdea: "Misses the band." },
+          ],
+        })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
+      yield* TestClock.adjust("1 second");
+      expect((yield* Fiber.join(quiz)).at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringMatching(/a quiz pick can be matched/u),
+      });
       const copied = yield* ask({ number: { answer: 0.248, tolerance: 0.002 } });
       yield* TestClock.adjust("1 second");
       expect((yield* Fiber.join(copied)).at(-1)?.result).toMatchObject({ code: "invalid_request" });
@@ -1697,6 +1719,190 @@ it.effect("an answered number card's explanation stands in for the why", () => {
                 },
               } as never,
             }),
+        }),
+      ),
+    ),
+  );
+});
+
+const lessonContext = (threadId: ThreadId) =>
+  Layer.succeed(McpInvocationContext.McpInvocationContext, {
+    environmentId: EnvironmentId.make("quiz-handler-environment"),
+    requestNamespace: "quiz-handler-provider-session",
+    thread: {
+      threadId,
+      providerSessionId: "quiz-handler-provider-session",
+      providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+    },
+    client: undefined,
+    capabilities: new Set(["orchestration" as const]),
+    issuedAt: 0,
+  });
+
+it.effect.each([
+  { older: false, refused: true },
+  { older: true, refused: false },
+])(
+  "refuses an explain-back whose points sit in the last few messages (r21 forces, older $older)",
+  ({ older, refused }) => {
+    const shell = McpToolAccessTestkit.liveThreadShell(ThreadId.make("explain-back-copy-test"));
+    const correction =
+      "Almost all of that holds, but one claim is wrong, so I can't save it yet: $F_N$ matches the part of the weight pressing **into** the ramp, $mg\\cos\\theta$, not the along-the-slope part.";
+    const lead =
+      "Here's why it has to be the into-surface part. $F_N$ is the ramp pushing back against the block pressing into it. The block neither sinks into the ramp nor lifts off it, so the ramp pushes back exactly as hard as the block presses in. The along-the-slope part doesn't press on the ramp at all; it drags the block downhill.";
+    const messages = [
+      at(10, "assistant", correction),
+      at(12, "assistant", lead, "card-13:reply"),
+      ...(older
+        ? [
+            at(14, "assistant", "Now a short break from ramps."),
+            at(15, "assistant", "Think of a book resting on a table."),
+            at(16, "assistant", "The table holds it up."),
+          ]
+        : []),
+      at(20, "user", 'Number answer: "42.4 N", right.\n\n(card card-13)'),
+    ];
+    return Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      const result = yield* toolkit
+        .handle("question_card", {
+          terms: [],
+          verdict: "Right: 42.4 N.",
+          reply: "Now say it in your own words.",
+          source: "",
+          purpose: "explain-back",
+          question: "Why does the ramp push back with exactly that much force?",
+          keyPoints: [
+            "F_N is mg cos θ, the part of the weight pressing into the ramp",
+            "the block doesn't sink into or lift off the ramp, so the ramp pushes back exactly as hard as the block presses in",
+          ],
+        })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.forkChild({ startImmediately: true }));
+      yield* TestClock.adjust("1 second");
+      const last = (yield* Fiber.join(result)).at(-1)?.result;
+      if (refused)
+        expect(last).toMatchObject({
+          code: "invalid_request",
+          message: expect.stringMatching(/in the last few messages above it/u),
+        });
+      else expect(last).toHaveProperty("questionCard");
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+          lessonContext(shell.id),
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getThreadShell: () => Effect.succeed(shell),
+            getTurnItem: () => Effect.succeed({ item: null as never }),
+            getProjectThreadRecords: () =>
+              Effect.succeed({
+                ...McpToolAccessTestkit.idleThreadProjection(shell),
+                messages,
+              } as unknown as OrchestrationV2ThreadProjection),
+          }),
+        ),
+      ),
+    );
+  },
+);
+
+it.effect("card_regrade fixes only an answered card, and right only a wrong grade", () => {
+  let tags: ReadonlyArray<string> = ["lesson"];
+  const base = McpToolAccessTestkit.liveThreadShell(ThreadId.make("card-regrade-test"));
+  const projection = McpToolAccessTestkit.idleThreadProjection(base);
+  const card = (id: string, toolName: string, output: object, status = "completed") => ({
+    id: TurnItemId.make(id),
+    threadId: base.id,
+    runId: base.activeRunId,
+    status,
+    updatedAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
+    type: "dynamic_tool",
+    toolName,
+    input: {},
+    output,
+  });
+  const quiz = {
+    quizCard: {
+      question: "Which net joins the tie?",
+      answer: "tie_joins",
+      explanation: "Because the tie joins them.",
+      level: "apply",
+      wrongOptions: [
+        { option: "GND", wrongIdea: "Misreads the net." },
+        { option: "VCC", wrongIdea: "Misreads the rail." },
+      ],
+    },
+  };
+  const number = {
+    questionCard: {
+      question: "How many nets?",
+      number: { answer: 2, tolerance: 0 },
+      explanation: "Because two nets join.",
+    },
+  };
+  const turnItems = [
+    card("card-q", "quiz_card", quiz),
+    card("provider:native-item:toolu_n", "mcp__t3-code__question_card", number),
+    card("card-u", "quiz_card", quiz),
+    { ...card("picture", "html_render", {}), type: "dynamic_tool" },
+    { ...card("ask", "ask", {}), type: "user_input_request" },
+  ];
+  const messages = [
+    at(10, "user", 'Quiz answer: "tie_joins", right. My thinking: GND, wrong.\n\n(card card-q)'),
+    at(12, "user", 'Number answer: "3", wrong.\n\n(card provider:native-item:toolu_n)'),
+  ];
+  const regrade = (cardId: string, outcome: "right" | "void") =>
+    Effect.gen(function* () {
+      const toolkit = yield* QuizToolkit;
+      return (yield* toolkit
+        .handle("card_regrade", { cardId, outcome })
+        .pipe(Stream.unwrap, Stream.runCollect)).at(-1)?.result;
+    });
+  return Effect.gen(function* () {
+    expect(yield* regrade("card-u", "void")).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/hasn't answered/u),
+    });
+    expect(yield* regrade("card-q", "right")).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/isn't graded wrong/u),
+    });
+    expect(yield* regrade("card-q", "void")).toMatchObject({
+      regradedCard: { cardItemId: "card-q", outcome: "void" },
+    });
+    expect(yield* regrade("toolu_n", "void")).toMatchObject({
+      regradedCard: { cardItemId: "provider:native-item:toolu_n", outcome: "void" },
+    });
+    expect(yield* regrade("toolu_n", "right")).toMatchObject({
+      regradedCard: { cardItemId: "provider:native-item:toolu_n", outcome: "right" },
+      message: expect.stringContaining("The card now shows Right."),
+    });
+    expect(yield* regrade("picture", "void")).toMatchObject({ code: "invalid_request" });
+    tags = [];
+    expect(yield* regrade("card-q", "void")).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/only available in lesson/u),
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        lessonContext(base.id),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed({ ...base, tags }),
+          // Like the store: turn items narrowed by type and status.
+          getProjectThreadRecords: (_input, _fields, filter) =>
+            Effect.succeed({
+              ...projection,
+              messages,
+              turnItems: turnItems.filter(
+                (item) =>
+                  (filter?.turnItemTypes === undefined ||
+                    (filter.turnItemTypes as ReadonlyArray<string>).includes(item.type)) &&
+                  (filter?.turnItemStatuses === undefined ||
+                    (filter.turnItemStatuses as ReadonlyArray<string>).includes(item.status)),
+              ),
+            } as unknown as OrchestrationV2ThreadProjection),
         }),
       ),
     ),

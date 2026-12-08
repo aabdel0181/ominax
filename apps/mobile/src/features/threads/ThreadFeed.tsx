@@ -293,6 +293,7 @@ import {
   type WorkRowCopyCoordinator,
   type WorkRowCopyRequest,
   messageFoldRunId,
+  cardRegrades,
   skippedCardIds,
   threadFeedEntryMatchesSource,
 } from "@t3tools/client-runtime/work-log/thread-feed";
@@ -2157,10 +2158,10 @@ function AnsweredQuestionCard(props: {
       {answer?.kind === "skipped" ? (
         <>
           {renderCardText(answer.label, "mt-2 text-sm text-foreground-muted")}
-          {props.card.explanation && props.card.number
+          {answer.withdrawn !== true && props.card.explanation && props.card.number
             ? renderCardText(`Expected ${numberAnswerExpected(props.card.number)}`, "mt-2 text-sm")
             : null}
-          {props.card.explanation
+          {answer.withdrawn !== true && props.card.explanation
             ? props.card.blanks?.map((blank, index) => (
                 // oxlint-disable-next-line react/no-array-index-key -- blanks are ordered answers
                 <View key={index}>
@@ -2195,7 +2196,9 @@ function AnsweredQuestionCard(props: {
           "mt-2 text-sm text-foreground-muted",
         )
       )}
-      {answer !== undefined && props.card.explanation
+      {answer !== undefined &&
+      !(answer.kind === "skipped" && answer.withdrawn === true) &&
+      props.card.explanation
         ? renderCardText(props.card.explanation, "mt-2 text-sm")
         : null}
     </View>
@@ -4317,6 +4320,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     threadProjection?.messages ??
       presentedFeed.flatMap((entry) => (entry.type === "message" ? [entry.message] : [])),
     skippedCardIds(props.feed),
+    cardRegrades(props.feed),
   );
   const pendingFoldMessageId =
     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;

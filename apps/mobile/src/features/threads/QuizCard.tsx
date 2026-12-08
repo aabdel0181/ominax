@@ -57,6 +57,7 @@ export function QuizCard(props: {
   const picked = options.find((option) => option.option === selected);
   const parsedAnswer = props.answer === undefined ? undefined : parseCardAnswer(props.answer);
   const savedAnswer = parsedAnswer?.kind === "quiz" ? parsedAnswer : undefined;
+  const withdrawn = parsedAnswer?.kind === "skipped" && parsedAnswer.withdrawn === true;
   const sentAnswer = submitted
     ? selected === "__unknown__"
       ? null
@@ -66,8 +67,12 @@ export function QuizCard(props: {
     sentAnswer === undefined || sentAnswer === null
       ? undefined
       : options.find((option) => option.option === sentAnswer);
-  const sentPickCorrect = sentPick?.correct === true;
-  const wrongOptions = quizRevealWrongIdeas(options, sentAnswer ?? undefined);
+  const sentPickCorrect =
+    savedAnswer?.grade === "right" || (savedAnswer === undefined && sentPick?.correct === true);
+  const wrongOptions = quizRevealWrongIdeas(
+    options,
+    sentPickCorrect ? undefined : (sentAnswer ?? undefined),
+  );
 
   const submit = async () => {
     if (sending || revealed || selected === null) return;
@@ -109,7 +114,10 @@ export function QuizCard(props: {
       )}
       <View accessibilityRole="radiogroup" accessibilityLabel="Answer" className="mt-3 gap-2">
         {options.map((option) => {
-          const label = `${option.option}${revealed && option.correct ? " (right)" : ""}`;
+          const right =
+            option.correct ||
+            (savedAnswer?.grade === "right" && savedAnswer.answer === option.option);
+          const label = `${option.option}${revealed && !withdrawn && right ? " (right)" : ""}`;
           return (
             <Pressable
               key={option.option}
@@ -213,28 +221,37 @@ export function QuizCard(props: {
                   : sentAnswer === null
                     ? "Your answer: I don't know."
                     : `Your answer: ${sentAnswer}. ${sentPickCorrect ? "Right." : "Wrong."}`;
-            const className =
-              sentPick === undefined
+            const className = withdrawn
+              ? "text-foreground-muted"
+              : sentPick === undefined
                 ? "text-foreground"
                 : sentPickCorrect
                   ? "text-success"
                   : "text-danger";
             const color =
-              sentPick === undefined ? undefined : sentPickCorrect ? successColor : dangerColor;
+              sentPick === undefined || withdrawn
+                ? undefined
+                : sentPickCorrect
+                  ? successColor
+                  : dangerColor;
             return renderCardText(verdict, color) ?? <Text className={className}>{verdict}</Text>;
           })()}
-          {renderCardText(props.quizCard.explanation) ?? <Text>{props.quizCard.explanation}</Text>}
-          {wrongOptions.map((option) =>
-            withBareMathSymbols(`${option.label} ${option.wrongIdea}`).includes("$") ? (
-              <View key={option.option}>
-                {renderCardText(`**${option.label}** ${option.wrongIdea}`)}
-              </View>
-            ) : (
-              <Text key={option.option}>
-                <Text className="font-t3-medium">{option.label}</Text> {option.wrongIdea}
-              </Text>
-            ),
-          )}
+          {!withdrawn &&
+            (renderCardText(props.quizCard.explanation) ?? (
+              <Text>{props.quizCard.explanation}</Text>
+            ))}
+          {!withdrawn &&
+            wrongOptions.map((option) =>
+              withBareMathSymbols(`${option.label} ${option.wrongIdea}`).includes("$") ? (
+                <View key={option.option}>
+                  {renderCardText(`**${option.label}** ${option.wrongIdea}`)}
+                </View>
+              ) : (
+                <Text key={option.option}>
+                  <Text className="font-t3-medium">{option.label}</Text> {option.wrongIdea}
+                </Text>
+              ),
+            )}
         </View>
       )}
     </View>

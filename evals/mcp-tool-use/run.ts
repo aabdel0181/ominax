@@ -116,6 +116,7 @@ import {
   PullRequestsToolkit,
 } from "../../apps/server/src/mcp/toolkits/pullRequests/tools.ts";
 import {
+  cardRegradedMessage,
   QUESTION_CARD_SHOWN,
   QUIZ_CARD_SHOWN,
 } from "../../apps/server/src/mcp/toolkits/quiz/handlers.ts";
@@ -2049,6 +2050,13 @@ export const t3Default = (
         },
         message: QUESTION_CARD_SHOWN,
       };
+    case "card_regrade": {
+      const outcome = input.outcome === "right" ? "right" : "void";
+      return {
+        regradedCard: { cardItemId: valueText(input.cardId), outcome },
+        message: cardRegradedMessage(outcome),
+      };
+    }
     case "preview_status":
       return {
         available: false,
@@ -2500,6 +2508,56 @@ const productRefusal = (sample: Sample, name: string, input: Readonly<Record<str
   return undefined;
 };
 
+const isCardCall = (call: { readonly tool: string }) =>
+  call.tool === "quiz_card" || call.tool === "question_card";
+
+/** As `shownTutorText`'s recentText: the last 3 shown tutor messages before the learner's last one. */
+const recentShownText = (testCase: McpToolUseCase) => {
+  const turns = testCase.setup.priorTurns ?? [];
+  const learnerTurns = testCase.setup.lessonNudge
+    ? turns.slice(
+        0,
+        Math.max(
+          turns.findLastIndex((turn) => turn.role === "user"),
+          0,
+        ),
+      )
+    : turns;
+  return learnerTurns
+    .flatMap((turn) =>
+      turn.role !== "assistant"
+        ? []
+        : [
+            ...(turn.toolCalls ?? []).flatMap((call) =>
+              !isRecord(call.input)
+                ? []
+                : call.tool === "send_to_user"
+                  ? [valueText(call.input.message)]
+                  : isCardCall(call)
+                    ? [valueText(call.input.reply)]
+                    : [],
+            ),
+            ...(turn.text ? [turn.text] : []),
+          ],
+    )
+    .slice(-3)
+    .join("\n");
+};
+
+/** As the card handler: the prompt answers an explain-back card, and nothing was saved since. */
+const checksExplainBack = (testCase: McpToolUseCase) => {
+  const calls = (testCase.setup.priorTurns ?? []).flatMap((turn) => turn.toolCalls ?? []);
+  const card = calls.findLastIndex(isCardCall);
+  const input = calls[card]?.input;
+  return (
+    withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
+    parseCardAnswer(withoutCardAnswerTag(testCase.prompt))?.kind !== "skipped" &&
+    isRecord(input) &&
+    input.purpose === "explain-back" &&
+    !calls.slice(card).some((call) => call.tool === "knowledge_map_mark_done")
+  );
+};
+
 export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(function* (
   sample: Sample,
   config: Config,
@@ -2759,6 +2817,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         purpose: CARD_PURPOSES.find((purpose) => isRecord(input) && input.purpose === purpose),
         shownBefore: sample.shownSinceLastUser,
         shownText: sample.shownTextSinceLastUser,
+        recentText: recentShownText(testCase),
         answeredCard: withoutCardAnswerTag(testCase.prompt) !== testCase.prompt,
         ...((answeredPriorCard?.tool === "quiz_card" ||
           answeredPriorCard?.tool === "question_card") &&
@@ -2782,6 +2841,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
           withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
           cardAnswerGraded(testCase.prompt),
         visibleSinceAnswer: sample.visibleSinceAnswer,
+        checksExplainBack: checksExplainBack(testCase),
         ...(typeof input.verdict === "string" ? { verdict: input.verdict } : {}),
         answers: lessonCardAnswers(quiz ?? question!),
         blankAnswers: question?.blanks?.flatMap((blank) => blank.answers) ?? [],

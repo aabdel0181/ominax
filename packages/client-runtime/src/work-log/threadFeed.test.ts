@@ -19,6 +19,11 @@ import {
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
 import { summarizeToolGroup } from "./presentation.ts";
+import {
+  answeredCardAnswers,
+  cardAnswerMessage,
+  WITHDRAWN_CARD_LABEL,
+} from "@t3tools/shared/quizCard";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -32,6 +37,8 @@ import {
   createThreadFeedCache,
   deriveThreadFeedPresentation,
   messageFoldRunId,
+  cardRegrades,
+  skippedCardIds,
   threadFeedEntryMatchesSource,
   type ThreadFeedCache,
   type ThreadFeedEntry,
@@ -177,6 +184,42 @@ it("keeps a completed quiz card as its own feed entry", () => {
     "run-fold",
     "message",
     "quiz-card",
+  ]);
+});
+
+it("applies a completed card_regrade to an answered card only", () => {
+  const regrade = (
+    id: string,
+    cardItemId: string,
+    outcome: "right" | "void",
+    status = "completed",
+  ) =>
+    projected(
+      {
+        ...base(id, "2026-08-29T00:00:02.000Z", 2),
+        type: "dynamic_tool",
+        toolName: "mcp__t3-code__card_regrade",
+        status,
+        input: {},
+        output: { regradedCard: { cardItemId, outcome } },
+      } as OrchestrationV2TurnItem,
+      2,
+    );
+  const feed = buildThreadFeed([
+    regrade("r1", "card-1", "void"),
+    regrade("r2", "card-2", "right"),
+    regrade("r3", "card-3", "void"),
+    regrade("r4", "card-4", "void", "running"),
+  ]);
+  const messages = [
+    { role: "user", text: cardAnswerMessage('Number answer: "3", wrong.', "card-1") },
+    { role: "user", text: cardAnswerMessage('Blanks answer: 1. "x", wrong.', "card-2") },
+    { role: "user", text: cardAnswerMessage('Number answer: "3", wrong.', "card-4") },
+  ];
+  expect([...answeredCardAnswers(messages, skippedCardIds(feed), cardRegrades(feed))]).toEqual([
+    ["card-1", WITHDRAWN_CARD_LABEL],
+    ["card-2", 'Blanks answer: 1. "x", right.'],
+    ["card-4", 'Number answer: "3", wrong.'],
   ]);
 });
 
