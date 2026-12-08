@@ -21,21 +21,26 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         env: { ...process.env, ...environment },
         encoding: "utf8",
       });
+    // Claude Code's own temp folder: commands write its cwd file there but can't plant links.
+    const claude = environment.TMPDIR!;
     try {
       assert.equal(run("cat notes.txt").stdout, "kept");
       for (const command of [
         "echo x > new.txt",
         "rm notes.txt",
         "chmod 600 notes.txt",
+        '/usr/bin/python3 -I -c \'import os; os.setxattr("notes.txt", "user.t3", b"1")\'',
         "/usr/bin/python3 -I -c 'import socket; socket.socket()'",
         `kill ${neighbour.pid}`,
+        `ln -s ${outside} ${claude}/tasks`,
       ]) {
         assert.notEqual(run(command).status, 0, command);
       }
       const inside = run(
-        'echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; }',
+        `echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; } && pwd -P >| ${claude}/cwd`,
       );
       assert.deepEqual([inside.status, inside.stdout], [0, "ok\n"]);
+      assert.equal(NodeFS.readFileSync(NodePath.join(claude, "cwd"), "utf8"), `${outside}\n`);
       assert.deepEqual(NodeFS.readdirSync(outside), ["notes.txt"]);
       assert.equal(NodeFS.statSync(notes).mode & 0o777, 0o644);
     } finally {

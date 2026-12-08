@@ -6,8 +6,8 @@ import * as NodePath from "node:path";
 // Claude Code runs every Bash and Monitor command as `<CLAUDE_CODE_SHELL_PREFIX> '<command>'`.
 const SANDBOX_SCRIPT = String.raw`#!/usr/bin/python3 -I
 # Landlock lets the command write only in tmp/ beside this file and keeps its signals inside the
-# sandbox; seccomp refuses new sockets (network, docker, systemctl), io_uring and chmod/chown.
-# If any step fails, the command doesn't run.
+# sandbox; seccomp refuses new sockets (network, docker, systemctl), io_uring, chmod/chown and
+# xattrs (ACLs). If any step fails, the command doesn't run.
 import ctypes, os, platform, struct, sys
 
 
@@ -23,14 +23,19 @@ if len(sys.argv) != 2:
     refuse("expected one command")
 ARCHES = {
     # audit arch, then socket, io_uring_setup, fchmod, fchmodat, fchmodat2, fchown, fchownat,
-    # and on x86_64 also chmod, chown, lchown.
-    "x86_64": (0xC000003E, [41, 425, 91, 268, 452, 93, 260, 90, 92, 94]),
-    "aarch64": (0xC00000B7, [198, 425, 52, 53, 452, 55, 54]),
+    # (x86_64 only: chmod, chown, lchown), (l, f)setxattr, (l, f)removexattr, setxattrat and
+    # removexattrat.
+    "x86_64": (
+        0xC000003E,
+        [41, 425, 91, 268, 452, 93, 260, 90, 92, 94, 188, 189, 190, 197, 198, 199, 463, 466],
+    ),
+    "aarch64": (0xC00000B7, [198, 425, 52, 53, 452, 55, 54, 5, 6, 7, 14, 15, 16, 463, 466]),
 }
 if platform.machine() not in ARCHES:
     refuse(f"{platform.machine()} isn't supported")
 audit_arch, denied = ARCHES[platform.machine()]
-writable = os.path.join(os.path.dirname(os.path.realpath(__file__)), "tmp")
+here = os.path.dirname(os.path.realpath(__file__))
+scratch, claude = os.path.join(here, "tmp"), os.path.join(here, "claude")
 libc = ctypes.CDLL(None, use_errno=True)
 libc.syscall.restype = ctypes.c_long
 L = ctypes.c_long
@@ -38,15 +43,18 @@ L = ctypes.c_long
 if libc.syscall(L(444), None, L(0), L(1)) < 6:  # landlock_create_ruleset(VERSION)
     refuse("it needs Linux 6.12 or newer with Landlock on")
 # WRITE_FILE, REMOVE_DIR through REFER, and TRUNCATE; reads and execution stay open everywhere.
-WRITE, TRUNCATE = 1 << 1, 1 << 14
+WRITE, MAKE_REG, TRUNCATE = 1 << 1, 1 << 8, 1 << 14
 ALL_WRITES = WRITE | TRUNCATE | sum(1 << bit for bit in range(4, 14))
+# claude/ is Claude Code's own TMPDIR. Commands write its cwd file there, so they may create and
+# write plain files, but no symlink, rename or delete can redirect Claude Code's later writes.
+RULES = ((scratch, ALL_WRITES), (claude, WRITE | MAKE_REG | TRUNCATE), ("/dev/null", WRITE | TRUNCATE))
 SCOPE_SIGNAL = 1 << 1
 ruleset = libc.syscall(
     L(444), ctypes.c_char_p(struct.pack("QQQ", ALL_WRITES, 0, SCOPE_SIGNAL)), L(24), L(0)
 )
 if ruleset < 0:
     refuse(f"Landlock refused the ruleset ({os.strerror(ctypes.get_errno())})")
-for path, rights in ((writable, ALL_WRITES), ("/dev/null", WRITE | TRUNCATE)):
+for path, rights in RULES:
     fd = os.open(path, os.O_PATH | os.O_CLOEXEC)
     rule = struct.pack("=Qi", rights, fd)  # landlock_path_beneath_attr is packed
     if libc.syscall(L(445), L(ruleset), L(1), ctypes.c_char_p(rule), L(0)) != 0:
@@ -77,6 +85,7 @@ if libc.prctl(22, L(2), ctypes.byref(fprog), L(0), L(0)) != 0:  # PR_SET_SECCOMP
 shell = os.environ.get("SHELL", "")
 if not os.path.isabs(shell) or os.path.basename(shell) not in ("bash", "zsh"):
     shell = "/bin/bash"
+os.environ["TMPDIR"] = scratch
 os.execv(shell, [shell, "-c", sys.argv[1]])
 `;
 
@@ -86,7 +95,7 @@ export const LESSON_SHELL_UNAVAILABLE_REASON =
 let sandboxDir: string | undefined;
 
 const sandboxReady = (dir: string) =>
-  ["sandbox.py", "tmp"].every((name) => NodeFS.existsSync(NodePath.join(dir, name)));
+  ["sandbox.py", "tmp", "claude"].every((name) => NodeFS.existsSync(NodePath.join(dir, name)));
 
 /** Env for a Linux lesson's Claude Code; recreated if the OS cleans the temp folder. */
 export function lessonShellEnvironment(): Record<string, string> {
@@ -94,10 +103,12 @@ export function lessonShellEnvironment(): Record<string, string> {
     sandboxDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-lesson-shell-"));
     NodeFS.writeFileSync(NodePath.join(sandboxDir, "sandbox.py"), SANDBOX_SCRIPT, { mode: 0o500 });
     NodeFS.mkdirSync(NodePath.join(sandboxDir, "tmp"));
+    NodeFS.mkdirSync(NodePath.join(sandboxDir, "claude"));
   }
   return {
     CLAUDE_CODE_SHELL_PREFIX: NodePath.join(sandboxDir, "sandbox.py"),
-    TMPDIR: NodePath.join(sandboxDir, "tmp"),
+    // Claude Code's own temp folder; sandbox.py gives commands tmp/ instead.
+    TMPDIR: NodePath.join(sandboxDir, "claude"),
     PYTHONDONTWRITEBYTECODE: "1",
   };
 }
