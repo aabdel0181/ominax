@@ -1,4 +1,4 @@
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderInstanceId, ThreadId, type Course } from "@t3tools/contracts";
 import { AFTER_WHY_SENT } from "@t3tools/shared/quizCard";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -8,14 +8,42 @@ import { describe, expect, it } from "@effect/vitest";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import * as CourseService from "../../../course/CourseService.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Testkit from "../../McpToolAccess.testkit.ts";
 import { MessageToolkit } from "./tools.ts";
 import * as MessageHandlers from "./handlers.ts";
 
-const run = (messages: ReadonlyArray<unknown>) => {
+const run = (
+  messages: ReadonlyArray<unknown>,
+  options: {
+    readonly lesson?: boolean;
+    readonly references?: boolean;
+    readonly message?: string;
+  } = {},
+) => {
   const threadId = ThreadId.make("message-handler-test");
-  const shell = { ...Testkit.liveThreadShell(threadId), tags: ["lesson"] };
+  const lesson = options.lesson ?? true;
+  const shell = { ...Testkit.liveThreadShell(threadId), tags: lesson ? ["lesson"] : [] };
+  const course: Course = {
+    id: "message-handler-course",
+    kind: "ours",
+    title: "Course",
+    lessonThreadId: threadId,
+    createdAt: "2026-01-01T00:00:00Z",
+    units: [{ title: "First", hasText: true, prepared: { plan: false, quiz: false } }],
+    prepThreadIds: [],
+    position: { unit: 1, pset: 1, problem: 1 },
+    problemSets: [
+      {
+        title: "Pset 1",
+        hasSolution: false,
+        ...(options.references
+          ? { references: [{ label: "Published", url: "https://example.com" }] }
+          : {}),
+      },
+    ],
+  };
   const scope = {
     environmentId: EnvironmentId.make("message-handler-environment"),
     requestNamespace: "message-handler-session",
@@ -31,7 +59,9 @@ const run = (messages: ReadonlyArray<unknown>) => {
   return Effect.gen(function* () {
     const toolkit = yield* MessageToolkit;
     return yield* toolkit
-      .handle("send_to_user", { message: "The ratio is about 2.7, so cat ≈ 2.7 × dog." })
+      .handle("send_to_user", {
+        message: options.message ?? "The ratio is about 2.7, so cat ≈ 2.7 × dog.",
+      })
       .pipe(Stream.unwrap, Stream.runCollect);
   }).pipe(
     Effect.provide(
@@ -42,6 +72,7 @@ const run = (messages: ReadonlyArray<unknown>) => {
           getThreadShell: () => Effect.succeed(shell),
           getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
         }),
+        Layer.mock(CourseService.CourseService)({ get: () => Effect.succeed(course) }),
       ),
     ),
   );
@@ -79,6 +110,46 @@ describe("send_to_user term meanings", () => {
       expect(result.at(-1)?.result).toMatchObject({
         sentMessage: expect.stringContaining("≈ (about equal to)"),
       });
+    }),
+  );
+});
+
+describe("send_to_user published-reference guard", () => {
+  const loading = "The grade is provisional. Reference still loading.";
+
+  it.effect("refuses a stale loading verdict when the reference is saved", () =>
+    Effect.gen(function* () {
+      const result = yield* run([], { references: true, message: loading });
+      expect(result.at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message:
+          "Problem set 1's published reference is saved now, so this verdict is out of date. Call course_problems with pset 1, grade against its reference, then send the verdict again ending with its cite line.",
+      });
+    }),
+  );
+
+  it.effect("sends the marker when no reference is saved", () =>
+    Effect.gen(function* () {
+      const result = yield* run([], { message: loading });
+      expect(result.at(-1)?.result).toMatchObject({
+        sentMessage: expect.stringContaining("Reference still loading."),
+      });
+    }),
+  );
+
+  it.effect("sends text without the marker", () =>
+    Effect.gen(function* () {
+      const result = yield* run([], { references: true });
+      expect(result.at(-1)?.result).toMatchObject({
+        sentMessage: expect.stringContaining("ratio"),
+      });
+    }),
+  );
+
+  it.effect("sends the marker from a non-lesson thread", () =>
+    Effect.gen(function* () {
+      const result = yield* run([], { lesson: false, references: true, message: loading });
+      expect(result.at(-1)?.result).toMatchObject({ sentMessage: loading });
     }),
   );
 });

@@ -1,4 +1,9 @@
-import { OrchestratorMcpFailure, type RunId, TurnItemId } from "@t3tools/contracts";
+import {
+  OrchestratorMcpFailure,
+  type OrchestrationV2ThreadShell,
+  type RunId,
+  TurnItemId,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -36,6 +41,7 @@ import {
 } from "@t3tools/shared/toolOutput";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 
+import * as CourseService from "../../../course/CourseService.ts";
 import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller, readThread } from "../../threadAccess.ts";
@@ -204,6 +210,29 @@ export const readShownTutor = Effect.gen(function* () {
   };
 }).pipe(Effect.orElseSucceed(() => undefined));
 
+const REFERENCE_LOADING_MARKER = "Reference still loading";
+
+// Walk r21 phys: a verdict said the reference hadn't loaded 5 min after it was saved.
+export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadingProblem")(
+  function* (message: string, shell?: OrchestrationV2ThreadShell) {
+    if (!message.includes(REFERENCE_LOADING_MARKER)) return undefined;
+    const caller =
+      shell ??
+      (yield* loadCaller().pipe(Effect.orElseSucceed(() => ({ caller: undefined })))).caller;
+    if (caller === undefined) return undefined;
+    const courses = yield* Effect.serviceOption(CourseService.CourseService);
+    if (Option.isNone(courses)) return undefined;
+    const lessonThreadId = caller.sideChat?.lessonThreadId ?? caller.id;
+    const course = yield* courses.value
+      .get({ lessonThreadId })
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const pset = course?.position?.pset;
+    if (pset === undefined || course?.problemSets?.[pset - 1]?.references === undefined)
+      return undefined;
+    return `Problem set ${pset}'s published reference is saved now, so this verdict is out of date. Call course_problems with pset ${pset}, grade against its reference, then send the verdict again ending with its cite line.`;
+  },
+);
+
 const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: {
   readonly reply: string;
   readonly source: string;
@@ -218,6 +247,11 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly terms?: ReadonlyArray<CardTerm>;
   readonly verdict: string | undefined;
 }) {
+  const staleReference = yield* referenceStillLoadingProblem(
+    `${input.verdict ?? ""}\n${input.reply}`,
+  );
+  if (staleReference !== undefined)
+    return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: staleReference });
   const check = Effect.gen(function* () {
     const shown = yield* readShownTutor;
     if (shown === undefined) return { shown, problem: undefined };

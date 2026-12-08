@@ -4,6 +4,7 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
+  type Course,
   type OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -18,6 +19,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as CourseService from "../../../course/CourseService.ts";
 import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import { QuizToolkit } from "./tools.ts";
@@ -1904,6 +1906,68 @@ it.effect("card_regrade fixes only an answered card, and right only a wrong grad
               ),
             } as unknown as OrchestrationV2ThreadProjection),
         }),
+      ),
+    ),
+  );
+});
+
+it.effect("refuses a card verdict that says the saved pset reference is still loading", () => {
+  const threadId = ThreadId.make("quiz-reference-test");
+  const shell = { ...McpToolAccessTestkit.liveThreadShell(threadId), tags: ["lesson"] };
+  const course = {
+    id: "quiz-reference-course",
+    kind: "ours",
+    title: "Course",
+    lessonThreadId: threadId,
+    createdAt: "2026-01-01T00:00:00Z",
+    units: [{ title: "First", hasText: true, prepared: { plan: false, quiz: false } }],
+    prepThreadIds: [],
+    position: { unit: 1, pset: 1 },
+    problemSets: [
+      {
+        title: "Pset 1",
+        hasSolution: false,
+        references: [{ label: "Published", url: "https://example.com" }],
+      },
+    ],
+  } satisfies Course;
+  return Effect.gen(function* () {
+    const toolkit = yield* QuizToolkit;
+    const result = yield* toolkit
+      .handle("question_card", {
+        terms: [],
+        verdict: "Not yet: the sign of b is flipped. Reference still loading.",
+        reply: "x".repeat(250),
+        source: "",
+        question: "What is v at t = 2 s?",
+        number: { answer: 4, tolerance: 0 },
+        explanation: "Differentiate x(t), then put in t = 2 s.",
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(result.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/^Problem set 1's published reference is saved now/u),
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-reference-environment"),
+          requestNamespace: "quiz-reference-session",
+          thread: {
+            threadId,
+            providerSessionId: "quiz-reference-session",
+            providerInstanceId: ProviderInstanceId.make("codex"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        } satisfies McpInvocationContext.McpInvocationScope),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed(shell),
+        }),
+        Layer.mock(CourseService.CourseService)({ get: () => Effect.succeed(course) }),
       ),
     ),
   );
