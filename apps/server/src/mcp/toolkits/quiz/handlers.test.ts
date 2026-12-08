@@ -1842,16 +1842,30 @@ it.effect("card_regrade fixes only an answered card, and right only a wrong grad
       explanation: "Because two nets join.",
     },
   };
+  const blanks = {
+    questionCard: {
+      question: "Net ___ joins ___.",
+      blanks: [{ answers: ["tie_joins"] }, { answers: ["GND"] }],
+      explanation: "Because the tie joins them.",
+    },
+  };
   const turnItems = [
     card("card-q", "quiz_card", quiz),
     card("provider:native-item:toolu_n", "mcp__t3-code__question_card", number),
     card("card-u", "quiz_card", quiz),
+    card("card-v", "quiz_card", quiz),
+    card("regrade-v", "card_regrade", { regradedCard: { cardItemId: "card-v", outcome: "void" } }),
+    card("card-b", "question_card", blanks),
     { ...card("picture", "html_render", {}), type: "dynamic_tool" },
     { ...card("ask", "ask", {}), type: "user_input_request" },
   ];
   const messages = [
     at(10, "user", 'Quiz answer: "tie_joins", right. My thinking: GND, wrong.\n\n(card card-q)'),
     at(12, "user", 'Number answer: "3", wrong.\n\n(card provider:native-item:toolu_n)'),
+    at(14, "user", 'Quiz answer: "GND", wrong.\n\n(card card-v)'),
+    at(16, "user", 'Blanks answer: 1. "tie", wrong; 2. "VCC", wrong.\n\n(card card-b)'),
+    // Tagged, so only the card-only filter can refuse the picture.
+    at(18, "user", "I drew it.\n\n(card picture)"),
   ];
   const regrade = (cardId: string, outcome: "right" | "void") =>
     Effect.gen(function* () {
@@ -1879,7 +1893,18 @@ it.effect("card_regrade fixes only an answered card, and right only a wrong grad
       regradedCard: { cardItemId: "provider:native-item:toolu_n", outcome: "right" },
       message: expect.stringContaining("The card now shows Right."),
     });
-    expect(yield* regrade("picture", "void")).toMatchObject({ code: "invalid_request" });
+    expect(yield* regrade("card-v", "right")).toMatchObject({
+      code: "invalid_request",
+      message: "That card is already withdrawn.",
+    });
+    expect(yield* regrade("card-b", "right")).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/^More than one blank is graded wrong/u),
+    });
+    expect(yield* regrade("picture", "void")).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/^No card with that id/u),
+    });
     tags = [];
     expect(yield* regrade("card-q", "void")).toMatchObject({
       code: "invalid_request",
@@ -1946,7 +1971,9 @@ it.effect("refuses a card verdict that says the saved pset reference is still lo
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(result.at(-1)?.result).toMatchObject({
       code: "invalid_request",
-      message: expect.stringMatching(/^Problem set 1's published reference is saved now/u),
+      message: expect.stringMatching(
+        /^The lesson is on problem set 1, whose published reference is saved now/u,
+      ),
     });
   }).pipe(
     Effect.provide(

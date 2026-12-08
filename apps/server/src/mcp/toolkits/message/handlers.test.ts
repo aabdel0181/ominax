@@ -123,7 +123,7 @@ describe("send_to_user published-reference guard", () => {
       expect(result.at(-1)?.result).toMatchObject({
         code: "invalid_request",
         message:
-          "Problem set 1's published reference is saved now, so this verdict is out of date. Call course_problems with pset 1, grade against its reference, then send the verdict again ending with its cite line.",
+          "The lesson is on problem set 1, whose published reference is saved now, so this verdict is out of date. Call course_problems with the problem set this verdict grades, grade against its reference, then send the verdict again ending with its cite line.",
       });
     }),
   );

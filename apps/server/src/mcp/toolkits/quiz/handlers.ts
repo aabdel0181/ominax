@@ -32,10 +32,12 @@ import {
   withBareMathSymbols,
   stripLeadingCardGrade,
   withoutShownVerdictSentences,
+  regradedCardAnswer,
 } from "@t3tools/shared/quizCard";
 import {
   compactDynamicToolOutput,
   htmlRenderFromToolItem,
+  cardRegradeFromToolItem,
   lessonCardFromToolItem,
   sentMessageFromToolItem,
 } from "@t3tools/shared/toolOutput";
@@ -229,7 +231,7 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
     const pset = course?.position?.pset;
     if (pset === undefined || course?.problemSets?.[pset - 1]?.references === undefined)
       return undefined;
-    return `Problem set ${pset}'s published reference is saved now, so this verdict is out of date. Call course_problems with pset ${pset}, grade against its reference, then send the verdict again ending with its cite line.`;
+    return `The lesson is on problem set ${pset}, whose published reference is saved now, so this verdict is out of date. Call course_problems with the problem set this verdict grades, grade against its reference, then send the verdict again ending with its cite line.`;
   },
 );
 
@@ -708,11 +710,28 @@ const handlers = {
           code: "invalid_request",
           message: "The learner hasn't answered that card, so there is no grade to fix.",
         });
-      const parsed = parseCardAnswer(withoutCardAnswerTag(answer.text));
+      // Earlier regrades of this card count: the card shows them, not the learner's message.
+      const shownAnswer = projection.turnItems.reduce((text, prior) => {
+        const regrade = cardRegradeFromToolItem(prior);
+        return regrade?.cardItemId === item.id ? regradedCardAnswer(text, regrade.outcome) : text;
+      }, withoutCardAnswerTag(answer.text));
+      const parsed = parseCardAnswer(shownAnswer);
+      if (parsed?.kind === "skipped" && parsed.withdrawn === true)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "That card is already withdrawn.",
+        });
+      const wrongBlanks =
+        parsed?.kind === "blanks" ? parsed.answers.filter((entry) => entry.grade === "wrong") : [];
+      if (input.outcome === "right" && wrongBlanks.length > 1)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "More than one blank is graded wrong, and right would mark them all right. If the card's key was wrong, use outcome void; otherwise say in your text which answer was right.",
+        });
       const gradedWrong =
-        parsed?.kind === "blanks"
-          ? parsed.answers.some((entry) => entry.grade === "wrong")
-          : (parsed?.kind === "quiz" || parsed?.kind === "number") && parsed.grade === "wrong";
+        wrongBlanks.length > 0 ||
+        ((parsed?.kind === "quiz" || parsed?.kind === "number") && parsed.grade === "wrong");
       if (input.outcome === "right" && !gradedWrong)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",

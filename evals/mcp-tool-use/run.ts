@@ -1132,6 +1132,8 @@ type Sample = {
   htmlPreviewSeen: boolean;
   htmlPreviewCount: number;
   readonly lessonCardReplies: Array<string>;
+  /** knowledge_map_mark_done succeeded in this sample, which ends the unsaved explain-back rule. */
+  savedInSample: boolean;
 };
 
 const SHELL_TOOLS = new Set(["Bash", "Read", "Edit", "Write", "WebFetch"]);
@@ -1207,6 +1209,7 @@ export const makeSample = (testCase: McpToolUseCase, base: Base): Sample => {
     heldLessonText: [],
     lessonCardSeen: false,
     htmlPreviewSeen: false,
+    savedInSample: false,
     htmlPreviewCount: 0,
     lessonCardReplies: [],
   };
@@ -2682,6 +2685,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (isT3Name(call.name)) {
     const refused = productRefusal(sample, name, input);
     if (refused !== undefined) return failed(refused);
+    if (name === "knowledge_map_mark_done") sample.savedInSample = true;
   }
   if (isT3Name(call.name) && name === "t3_feedback" && (mock === undefined || mock === "default")) {
     const decoded = decodeFeedbackInput(input);
@@ -2841,7 +2845,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
           withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
           cardAnswerGraded(testCase.prompt),
         visibleSinceAnswer: sample.visibleSinceAnswer,
-        checksExplainBack: checksExplainBack(testCase),
+        checksExplainBack: checksExplainBack(testCase) && !sample.savedInSample,
         ...(typeof input.verdict === "string" ? { verdict: input.verdict } : {}),
         answers: lessonCardAnswers(quiz ?? question!),
         blankAnswers: question?.blanks?.flatMap((blank) => blank.answers) ?? [],

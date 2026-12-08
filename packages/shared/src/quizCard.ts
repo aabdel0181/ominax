@@ -81,7 +81,7 @@ export function cardReplyProblem(input: {
     input.number === undefined &&
     (input.blankAnswers?.length ?? 0) === 0
   )
-    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it; a free-text answer or a quiz pick can be matched against it. Check it with a question_card with number or blanks on a new case whose answer needs a step your correction doesn't do.";
+    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it; a free-text answer or a quiz pick can be matched against it. Check it with a question_card with number or blanks on a new case whose answer needs a step your correction doesn't do. If their explanation was right, save it with knowledge_map_mark_done first.";
   // A number may come from the message before the learner's answer; a named idea only from this turn.
   const answerAppears = answers.some((answer) =>
     /\d/u.test(answer)
@@ -632,8 +632,9 @@ const blankAnswerKey = (value: string) =>
       (digits) => `^${[...digits].map((digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(digit)).join("")}`,
     )
     .replace(/\*\*/gu, "^")
-    .replace(/\^\{([^{}]+)\}/gu, "^$1")
-    .replace(/[\*×·⋅]/gu, "");
+    // Only a number leaves its braces: e^{2t} is not e^2 t, and 2*3 is not 23.
+    .replace(/\^\{(-?\d+)\}/gu, "^$1")
+    .replace(/(?<!\d)[*×·⋅]|[*×·⋅](?!\d)/gu, "");
 
 // Symbols and units (m vs M, Co vs CO, mPa vs MPa) keep their case: short or mixed-case answers.
 export function blankAnswerRight(

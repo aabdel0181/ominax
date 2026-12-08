@@ -1854,6 +1854,8 @@ The full recipe for a block sliding down a ramp:
     expect(blankAnswerRight({ answers: ["T"] }, "t")).toBe(false);
     expect(blankAnswerRight({ answers: ["T^12"] }, "T¹²")).toBe(true);
     expect(blankAnswerRight({ answers: ["x^{2}"] }, "x**2")).toBe(true);
+    expect(blankAnswerRight({ answers: ["e^{2t}"] }, "e^2 t")).toBe(false);
+    expect(blankAnswerRight({ answers: ["23"] }, "2*3")).toBe(false);
   });
   it("regrades saved card answers", () => {
     expect(regradedCardAnswer('Quiz answer: "A", wrong.', "right")).toBe(
