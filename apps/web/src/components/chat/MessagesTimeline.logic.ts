@@ -1718,6 +1718,25 @@ function hideLessonReasoningDetails(
 ): ReadonlyArray<TimelineEntry> {
   if (!lesson) return entries;
   return entries.map((entry): TimelineEntry => {
+    const item =
+      entry.kind === "work" && entry.entry.structuredPayload?.type === "dynamic_tool"
+        ? entry.entry.structuredPayload
+        : null;
+    if (
+      entry.kind === "work" &&
+      entry.entry.itemType === "dynamic_tool" &&
+      resolveT3McpToolId(item?.toolName) !== null &&
+      workEntryDisplayIndicatesToolFailure(entry.entry)
+    ) {
+      const {
+        detail: _detail,
+        toolData: _toolData,
+        structuredPayload: _structuredPayload,
+        projectedItem: _projectedItem,
+        ...rest
+      } = entry.entry;
+      return { ...entry, entry: rest };
+    }
     if (entry.kind !== "work" || entry.entry.itemType !== "reasoning") return entry;
     let hidden = lessonReasoningEntries.get(entry);
     if (hidden === undefined) {

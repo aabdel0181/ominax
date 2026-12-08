@@ -3213,6 +3213,46 @@ it("shows no thought text in a lesson, live or settled", () => {
   expect(rows(true, true)).not.toMatch(/"fetchesDetail":true|textOmitted/);
 });
 
+it("hides failed T3 tool details in lessons but keeps them outside lessons", () => {
+  const at = "2026-06-20T00:00:02.000Z";
+  const failed: OrchestrationV2TurnItem = {
+    ...base("lesson-failed-quiz", at, 1),
+    type: "dynamic_tool",
+    toolName: "mcp__t3-code__quiz_card",
+    status: "failed",
+    input: {},
+    output: { isError: true },
+    outputOmitted: true,
+  };
+  const feed = buildThreadFeed([
+    projected(userMessage(), 0),
+    projected(failed, 1),
+    projected(assistantMessage(), 2),
+  ]);
+  const activity = (lesson: boolean) =>
+    deriveThreadFeedPresentation(
+      feed,
+      { runId, status: "running", startedAt: at, completedAt: null },
+      new Set(),
+      new Set(),
+      at,
+      false,
+      undefined,
+      undefined,
+      lesson,
+    ).flatMap((entry) => (entry.type === "activity-group" ? entry.activities : []))[0]!;
+  expect(activity(true)).toMatchObject({
+    detail: null,
+    canExpand: false,
+    fetchesDetail: false,
+    getFullDetail: expect.any(Function),
+  });
+  expect(activity(true).getFullDetail()).toBeNull();
+  expect(activity(true).getCopyText()).not.toContain("Tutor-only refusal");
+  expect(activity(false).canExpand).toBe(true);
+  expect(activity(false).fetchesDetail).toBe(true);
+});
+
 it("marks compacted reasoning as expandable detail-fetch and preserves checkpoint changed-file counts", () => {
   const at = "2026-06-20T00:00:02.000Z";
   const reasoning: OrchestrationV2TurnItem = {
