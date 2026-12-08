@@ -1342,6 +1342,10 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
 });
 
 const USER_MESSAGE_MARKDOWN: MarkdownExtensions = { userMessage: true, leadingWhitespace: true };
+const LESSON_USER_MESSAGE_MARKDOWN: MarkdownExtensions = {
+  ...USER_MESSAGE_MARKDOWN,
+  typesetMath: true,
+};
 
 const UserMessageBody = memo(function UserMessageBody(props: {
   text: string;
@@ -1362,7 +1366,7 @@ const UserMessageBody = memo(function UserMessageBody(props: {
       className="text-message-foreground user-message-markdown"
       lineBreaks
       parseRawHtml={false}
-      extensions={USER_MESSAGE_MARKDOWN}
+      extensions={ctx.lesson ? LESSON_USER_MESSAGE_MARKDOWN : USER_MESSAGE_MARKDOWN}
       renderContextReference={props.renderContextReference}
       headingLevelOffset={MESSAGE_HEADING_LEVEL}
       onImageExpand={ctx.onImageExpand}

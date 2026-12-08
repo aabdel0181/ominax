@@ -298,12 +298,15 @@ describe("shouldNudgeLessonCard", () => {
       "thats enough for today, thanks. i will stop here",
       "Let's stop here",
       "ok stop",
+      "before I go, can you put the three cases in one table",
+      "before I leave, can you put the three cases in one table",
     ]) {
       expect(shouldNudgeLessonCard(input({ messages: [{ ...learnerMessage, text }] }))).toBe(false);
     }
     for (const text of [
       "My thinking: the block slides up, stops for an instant, then slides back down",
       "That's enough friction to stop the block",
+      "before I go on, why is exp always positive?",
     ]) {
       expect(shouldNudgeLessonCard(input({ messages: [{ ...learnerMessage, text }] }))).toBe(true);
     }

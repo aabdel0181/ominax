@@ -338,7 +338,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
 });
 
 // A verdict already shown as text isn't repeated on the card.
-const shownReply = (
+const shownCardText = (
   input: {
     readonly reply: string;
     readonly source: string;
@@ -378,7 +378,23 @@ const shownReply = (
     }),
   );
   // Clients drop a card whose reply is over the cap, so a long card goes without the meanings.
-  return withMeanings.length > MAX_REPLY ? fold(reply) : withMeanings;
+  const glossedReply = withMeanings.length > MAX_REPLY ? fold(reply) : withMeanings;
+  if (card.explanation === undefined) return { reply: glossedReply };
+  // Signs in the box's explanation (≈ × ÷) went unexplained (walk r21 math).
+  const explanation = withTermMeanings({
+    reply: card.explanation,
+    terms: [],
+    // Only the explanation's own signs; the reply, question and lesson count as already shown.
+    around: "",
+    earlier: [shown?.earlierText ?? "", shown?.text ?? "", card.question, glossedReply].join("\n"),
+    answers: lessonCardAnswers(card),
+  });
+  const explained = { ...card, explanation };
+  const valid = "wrongOptions" in card ? readQuizCard(explained) : readQuestionCard(explained);
+  return {
+    reply: glossedReply,
+    explanation: valid === undefined ? card.explanation : explanation,
+  };
 };
 
 const skippedCardNotice = (shown: { readonly skippedCardId: string | undefined } | undefined) =>
@@ -427,14 +443,21 @@ const statesNumber = (text: string, value: string) => {
   ).test(withoutThousandsCommas(text.replace(/[−–]/gu, "-")));
 };
 
+const decimals = (value: string) => value.split(".")[1]?.length ?? 0;
+
 const pictureNumberWithinTolerance = (text: string, answer: number, tolerance: number) => {
   const numbers = withoutThousandsCommas(text.replace(/[−–]/gu, "-")).match(
     /-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu,
   );
-  return (
-    numbers?.some((number) => Math.abs(Number(number) - answer) <= Math.max(tolerance, 1e-9)) ??
-    false
-  );
+  // Compared at the shorter precision, so either side may be the rounded one (0.24 for a 0.2404
+  // key, 20.09 for 20.1), but a 0.31 probability isn't a 0.333 answer (walk r21 math).
+  return numbers?.find((number) => {
+    const digits = Math.min(decimals(number), decimals(String(answer)));
+    return (
+      Math.abs(Number(number) - answer) <= Math.max(tolerance, 1e-9) &&
+      Number(Number(number).toFixed(digits)) === Number(answer.toFixed(digits))
+    );
+  });
 };
 
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
@@ -524,17 +547,22 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
       !lessonCardAnswers(card).includes(candidate) && statesNumber(earlierText, candidate);
     // Single digits are axis ticks and step numbers far more often than the answer.
     const answer =
-      number !== undefined && pictureNumberWithinTolerance(text, number.answer, number.tolerance)
-        ? String(number.answer)
-        : pictureAnswers(card).find(
-            (candidate) =>
-              !known(candidate) &&
-              (statesAnswer(readable, candidate) ||
-                ("keyPoints" in card &&
-                  card.keyPoints?.includes(candidate) === true &&
-                  answerIsRestated(text, candidate)) ||
-                (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate))),
-          );
+      (number === undefined
+        ? undefined
+        : pictureNumberWithinTolerance(text, number.answer, number.tolerance)) ??
+      pictureAnswers(card).find(
+        (candidate) =>
+          !known(candidate) &&
+          ((statesAnswer(readable, candidate) &&
+            !(
+              "wrongOptions" in card &&
+              card.wrongOptions.every((wrong) => statesAnswer(readable, wrong.option))
+            )) ||
+            ("keyPoints" in card &&
+              card.keyPoints?.includes(candidate) === true &&
+              answerIsRestated(text, candidate)) ||
+            (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate))),
+      );
     // Too short to refuse on (ticks, step numbers, symbols), but not proven absent either. A bare
     // digit is an axis tick; only "= 1" or "≈ 1" may state it (walk r20 phys).
     if (
@@ -554,8 +582,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     if (answer !== undefined) {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
-        message:
-          "This card is refused because an earlier picture shows its answer or one of its numbers. Ask something the picture does not show.",
+        message: `This card is refused because an earlier picture shows its answer or one of its numbers ("${answer}"). Ask something the picture does not show.`,
       });
     }
   }
@@ -598,7 +625,7 @@ const handlers = {
       return {
         quizCard: {
           ...card,
-          reply: shownReply(input, shown, card),
+          ...shownCardText(input, shown, card),
           ...(picturesChecked === true ? { picturesChecked: true as const } : {}),
         },
         message: [QUIZ_CARD_SHOWN, skippedCardNotice(shown)].filter(Boolean).join("\n"),
@@ -671,7 +698,7 @@ const handlers = {
       return {
         questionCard: {
           ...card,
-          reply: shownReply(input, shown, card),
+          ...shownCardText(input, shown, card),
           ...(picturesChecked === true ? { picturesChecked: true as const } : {}),
         },
         message: [QUESTION_CARD_SHOWN, skippedCardNotice(shown)].filter(Boolean).join("\n"),

@@ -1159,7 +1159,7 @@ const termAt = (term: string) => {
 const definedAt = (at: string, flags: string, text: string, meaning: string) => {
   if (
     new RegExp(
-      `${at}(?:\\s+\\p{L}+)?${MARKS}\\s*(?:(?:is|are)\\s+(?:an?|the|one|how|what|when|where|any|each|every)\\s|means\\s|refers?\\s+to\\s|,\\s+(?:an?|the|which|meaning|i\\.e\\.)\\s(?!(?:and|or)\\s))` +
+      `${at}(?:\\([^)\\n]{0,20}\\))?(?:\\s+\\p{L}+)?${MARKS}\\s*(?:(?:is|are)\\s+(?:an?|the|one|how|what|when|where|any|each|every)\\s|means\\s|refers?\\s+to\\s|,\\s+(?:an?|the|which|meaning|i\\.e\\.)\\s(?!(?:and|or)\\s))` +
         `|\\(\\s*(?:the|an?|its|called)?\\s*${MARKS}${at}${MARKS}\\s*\\)` +
         `|(?:called|known\\s+as|named)\\s+(?:the\\s+|an?\\s+|its\\s+)?${MARKS}${at}`,
       flags,
@@ -1280,7 +1280,7 @@ const SYMBOL_TERMS: ReadonlyArray<CardTerm & { readonly when?: RegExp }> = [
   },
   {
     term: "the update",
-    meaning: "the training step that changes the model's weights",
+    meaning: "the training step that adjusts the model's internal numbers (its weights)",
     when: /train|rollout|reward|gradient|weight|policy/iu,
   },
 ];
@@ -1401,6 +1401,8 @@ export function withTermMeanings(input: {
       first === null ||
       inCode ||
       inMath ||
+      // A use inside **bold** would carry the gloss into the bold run (walk r21 math).
+      (reply.slice(0, end).match(/\*\*/gu)?.length ?? 0) % 2 !== 0 ||
       before.split("(").length > before.split(")").length ||
       /^\s*\(/u.test(input.reply.slice(end))
     ) {

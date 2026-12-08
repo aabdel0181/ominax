@@ -32,6 +32,8 @@ export interface MarkdownExtensions {
    * sequence stays, so the bubble shows what the composer showed.
    */
   readonly userMessage?: boolean;
+  /** A lesson's sent message typesets math: card answers quote the tutor's TeX. */
+  readonly typesetMath?: boolean;
   /** Spaces typed at the start of a line show, as the composer showed them (keepLeadingWhitespace). */
   readonly leadingWhitespace?: boolean;
   /** A saved file's Markdown, which must not load URLs or act: links, images and HTML are text. */
@@ -1368,7 +1370,7 @@ function applyFootnoteMode(hast: Root, mode: NonNullable<MarkdownExtensions["foo
 /** ChatMarkdown's sanitized hast for `text`, rendered by Words. */
 export function wordsHast(text: string, options: WordsHastOptions): Root {
   const { extensions } = options;
-  const mathEnabled = options.math && !extensions.userMessage;
+  const mathEnabled = options.math && (!extensions.userMessage || extensions.typesetMath === true);
   const renderOptions: RenderOptions = {
     math: mathEnabled,
     // llm-math's `\(…\)` and `\[…\]`, which agents write as often as `$`.

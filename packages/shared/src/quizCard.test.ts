@@ -1649,13 +1649,14 @@ The full recipe for a block sliding down a ramp:
   it("escapes a blockquote gloss and recognizes bare exp", () => {
     const reply = "Softmax first makes every score positive with exp, then divides.";
     const around = String.raw`$$p_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}$$`;
+    const defined = `${reply}\n\n${String.raw`\exp(z)`} is the number e (about 2.718) raised to the power z.`;
     const first = withTermMeanings({
-      reply: `${reply}\n\n${String.raw`\exp(z)`} is the number e (about 2.718) raised to the power z.`,
+      reply: defined,
       terms: [],
       around,
       answers: [],
     });
-    expect(first).toContain("a calculator button");
+    expect(first).toBe(defined);
     const greater = withTermMeanings({
       reply: String.raw`Use $x > 0$.`,
       terms: [],
@@ -1783,7 +1784,9 @@ The full recipe for a block sliding down a ramp:
     expect(first).toContain(
       "distribution (the full list of chances, one for each possible outcome, adding up to 1)",
     );
-    expect(first).toContain("the update (the training step that changes the model's weights)");
+    expect(first).toContain(
+      "the update (the training step that adjusts the model's internal numbers (its weights))",
+    );
     expect(fold(reply, first)).toBe(reply);
     for (const context of ["training", "rollouts", "rewards", "gradients", "weights"]) {
       expect(fold(`Consider ${context} after the update.`)).toContain(
@@ -1794,6 +1797,20 @@ The full recipe for a block sliding down a ramp:
       expect(fold(reply)).toBe(reply);
     }
   });
+  it("keeps exp glosses out of bold headings and recognises a later definition", () => {
+    const heading = "**The missing step is exp.**";
+    expect(withTermMeanings({ reply: heading, terms: [], around: "", answers: [] })).toMatch(
+      /^\*\*The missing step is exp\.\*\*\n\nexp: a calculator button:/u,
+    );
+    const reply = String.raw`**The missing step is exp.** The whole recipe for turning scores into probabilities is called **softmax**. Write token $i$'s raw score as $z_i$ (people call these raw scores **logits**). Then
+
+$$p_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}$$
+
+- $p_i$ is the probability the model gives token $i$.
+- $\exp(z)$ is the number e (about 2.718) raised to the power $z$. For any $z$ the result is positive. Adding 1 to $z$ multiplies the result by about 2.72, and subtracting 1 divides it by 2.72. So a score of 0 gives 1, and a negative score gives a small positive number. It never gives zero or anything below zero.`;
+    expect(withTermMeanings({ reply, terms: [], around: "", answers: [] })).toBe(reply);
+  });
+
   it("the expected number reads within, not ±", () => {
     expect(numberAnswerExpected({ answer: 7.39, tolerance: 0.15, unit: "times" })).toBe(
       "7.39 times (within 0.15)",

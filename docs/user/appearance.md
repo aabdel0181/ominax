@@ -20,7 +20,7 @@ Turn on **Settings → Appearance → Render math** (per device) to render LaTeX
 
 - Supports `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and fenced `math` blocks outside of code.
 - Currency like `$5 and $10` stays plain text; use `\$` to escape other literal dollar signs.
-- Copying a formula or exporting a table preserves the raw TeX. The composer and sent prompts do not typeset math.
+- Copying a formula or exporting a table preserves the raw TeX. The composer and sent prompts do not typeset math, except for sent answers in lessons.
 
 ## Motion
 
