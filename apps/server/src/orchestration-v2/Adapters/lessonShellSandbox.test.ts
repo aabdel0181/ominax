@@ -23,8 +23,10 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
       });
     // Claude Code's own temp folder: commands write only the cwd file Claude Code appends.
     const claude = environment.TMPDIR!;
+    const scratch = NodePath.join(NodePath.dirname(claude), "tmp");
     try {
       assert.equal(run("cat notes.txt").stdout, "kept");
+      assert.equal(run(`ln -s ${claude} ${scratch}/c`).status, 0);
       for (const command of [
         "echo x > new.txt",
         "rm notes.txt",
@@ -34,6 +36,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         `kill ${neighbour.pid}`,
         `ln -s ${outside} ${claude}/tasks`,
         `echo x > ${claude}/task.output`,
+        // A cwd path through a link in tmp/ gets no rule.
+        `echo x && pwd -P >| ${scratch}/c/claude-3c4d-cwd`,
       ]) {
         assert.notEqual(run(command).status, 0, command);
       }
@@ -45,6 +49,16 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         NodeFS.readFileSync(NodePath.join(claude, "claude-1a2b-cwd"), "utf8"),
         `${outside}\n`,
       );
+      // Claude Code hands commands an output file; reopening it as /dev/stdout still works.
+      const output = NodePath.join(environment.TMPDIR!, "..", "output.txt");
+      const outputFd = NodeFS.openSync(output, "w");
+      NodeChildProcess.spawnSync(
+        environment.CLAUDE_CODE_SHELL_PREFIX!,
+        ["echo one >> /dev/stdout; echo two >> /dev/stderr"],
+        { env: { ...process.env, ...environment }, stdio: ["ignore", outputFd, outputFd] },
+      );
+      NodeFS.closeSync(outputFd);
+      assert.equal(NodeFS.readFileSync(output, "utf8"), "one\ntwo\n");
       assert.deepEqual(NodeFS.readdirSync(outside), ["notes.txt"]);
       assert.equal(NodeFS.statSync(notes).mode & 0o777, 0o644);
     } finally {

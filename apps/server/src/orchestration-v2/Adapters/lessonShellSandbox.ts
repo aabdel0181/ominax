@@ -8,7 +8,7 @@ const SANDBOX_SCRIPT = String.raw`#!/usr/bin/python3 -I
 # Landlock lets the command write only in tmp/ beside this file and keeps its signals inside the
 # sandbox; seccomp refuses new sockets (network, docker, systemctl), io_uring, chmod/chown and
 # xattrs (ACLs). If any step fails, the command doesn't run.
-import ctypes, os, platform, re, struct, sys
+import ctypes, os, platform, re, stat, struct, sys
 
 
 def refuse(why):
@@ -34,7 +34,7 @@ ARCHES = {
 if platform.machine() not in ARCHES:
     refuse(f"{platform.machine()} isn't supported")
 audit_arch, denied = ARCHES[platform.machine()]
-here = os.path.dirname(os.path.realpath(__file__))
+here = os.path.dirname(os.path.abspath(__file__))
 scratch, claude = os.path.join(here, "tmp"), os.path.join(here, "claude")
 libc = ctypes.CDLL(None, use_errno=True)
 libc.syscall.restype = ctypes.c_long
@@ -47,11 +47,17 @@ WRITE, TRUNCATE = 1 << 1, 1 << 14
 ALL_WRITES = WRITE | TRUNCATE | sum(1 << bit for bit in range(4, 14))
 rules = [(scratch, ALL_WRITES), ("/dev/null", WRITE | TRUNCATE)]
 # claude/ is Claude Code's own TMPDIR, out of the command's reach except for the one file Claude
-# Code appends to every command: "... && pwd -P >| <claude>/claude-<hex>-cwd".
-cwd_file = re.search(r" && pwd -P >\| (\S+/claude-[0-9a-f]+-cwd)$", sys.argv[1])
-if cwd_file and os.path.realpath(os.path.dirname(cwd_file[1])) == claude:
-    os.close(os.open(cwd_file[1], os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600))
-    rules.append((cwd_file[1], WRITE | TRUNCATE))
+# Code appends to every command: "... && pwd -P >| <claude>/claude-<hex>-cwd". The folder must be
+# claude/ by exact path: nothing sandboxed can change anything in it, so no link can redirect it.
+cwd_file = re.search(r" && pwd -P >\| (\S+)/(claude-[0-9a-f]+-cwd)$", sys.argv[1])
+if cwd_file and cwd_file[1] == claude:
+    cwd_path = os.path.join(claude, cwd_file[2])
+    os.close(os.open(cwd_path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600))
+    rules.append((cwd_path, WRITE | TRUNCATE))
+# Output files the command already holds open stay reachable as /dev/stdout and /dev/stderr.
+rules += [
+    (f"/proc/self/fd/{n}", WRITE | TRUNCATE) for n in (1, 2) if stat.S_ISREG(os.fstat(n).st_mode)
+]
 SCOPE_SIGNAL = 1 << 1
 ruleset = libc.syscall(
     L(444), ctypes.c_char_p(struct.pack("QQQ", ALL_WRITES, 0, SCOPE_SIGNAL)), L(24), L(0)
