@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- workflow fixtures use files and the fake Claude CLI uses Node streams
 import * as CourseService from "../../course/CourseService.ts";
+import { LESSON_SHELL_UNAVAILABLE_REASON } from "./lessonShellSandbox.ts";
 import { LESSON_TOOL_DENIAL_REASON } from "./lessonToolPolicy.ts";
 import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
@@ -364,7 +365,11 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
   });
 
   it("guards lesson tools even when Claude uses bypass permissions", async () => {
-    const make = (lessonTurn: boolean) =>
+    const sandbox = { CLAUDE_CODE_SHELL_PREFIX: "/tmp/t3-lesson-shell-1/sandbox.py" };
+    const make = (
+      lessonTurn: boolean,
+      extra: { lessonShell?: typeof sandbox; sdkSettings?: string } = { lessonShell: sandbox },
+    ) =>
       ClaudeAdapterV2.makeClaudeQueryOptions({
         modelSelection: CLAUDE_TEST_MODEL_SELECTION,
         nativeThreadId: "native-lesson-tool-policy",
@@ -373,6 +378,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
         environment: { HOME: "/home/quokka" },
         permissionMode: "bypassPermissions",
         lessonTurn,
+        ...extra,
       });
     const lesson = make(true);
     const matcher = lesson.hooks?.PreToolUse?.[0];
@@ -438,6 +444,35 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       await run("Bash", { command: "sed -n 1,200p ~/cw/circuit-world/cw/verify/core.py" }),
       {},
     );
+    // No sandbox (macOS, Windows), or a settings file path that can't carry its prefix: lesson
+    // shells are refused (APP-204).
+    for (const unsandboxed of [
+      make(true, {}),
+      make(true, { lessonShell: sandbox, sdkSettings: "/home/quokka/claude-settings.json" }),
+    ]) {
+      assert.deepEqual(
+        await unsandboxed.hooks?.PreToolUse?.[0]?.hooks[0]?.(
+          {
+            hook_event_name: "PreToolUse",
+            tool_name: "Bash",
+            tool_input: { command: "cat README.md" },
+            tool_use_id: "tool-unsandboxed",
+            session_id: "session-1",
+            transcript_path: "/tmp/transcript.jsonl",
+            cwd: "/home/quokka/cw2",
+          },
+          "tool-unsandboxed",
+          { signal: new AbortController().signal },
+        ),
+        {
+          hookSpecificOutput: {
+            hookEventName: "PreToolUse",
+            permissionDecision: "deny",
+            permissionDecisionReason: LESSON_SHELL_UNAVAILABLE_REASON,
+          },
+        },
+      );
+    }
     assert.deepEqual(
       await hook(
         {
@@ -1317,6 +1352,16 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         assert.equal(lessonOptions?.env?.ENABLE_CLAUDEAI_MCP_SERVERS, "false");
         assert.isUndefined(regularOptions?.settingSources);
         assert.isUndefined(regularOptions?.strictMcpConfig);
+        // Lesson shells run sandboxed; settings env outranks a project's own env (APP-204).
+        const prefix = lessonOptions?.env?.CLAUDE_CODE_SHELL_PREFIX;
+        assert.isDefined(prefix);
+        assert.equal(
+          (lessonOptions?.settings as { env?: Record<string, string> } | undefined)?.env
+            ?.CLAUDE_CODE_SHELL_PREFIX,
+          prefix,
+        );
+        assert.isUndefined(regularOptions?.env?.CLAUDE_CODE_SHELL_PREFIX);
+        NodeFS.rmSync(NodePath.dirname(prefix!), { recursive: true, force: true });
       }),
     ).pipe(
       Effect.provide(
@@ -1349,6 +1394,10 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
           assert.equal(options?.env?.ENABLE_CLAUDEAI_MCP_SERVERS, prep ? "false" : undefined);
           assert.equal(options?.mcpServers?.docs !== undefined, !prep);
           assert.isDefined(options?.mcpServers?.["t3-code"]);
+          const sandbox = options?.env?.CLAUDE_CODE_SHELL_PREFIX;
+          if (sandbox !== undefined) {
+            NodeFS.rmSync(NodePath.dirname(sandbox), { recursive: true, force: true });
+          }
         }),
       ).pipe(
         Effect.provide(

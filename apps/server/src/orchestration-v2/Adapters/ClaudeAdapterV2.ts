@@ -8,6 +8,7 @@ import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts"
 import * as CourseService from "../../course/CourseService.ts";
 import { lessonToolPolicy } from "./lessonToolPolicy.ts";
 import { withLessonGitNetworkBlocked } from "./lessonGitEnvironment.ts";
+import { LESSON_SHELL_UNAVAILABLE_REASON, lessonShellEnvironment } from "./lessonShellSandbox.ts";
 import { repeatsAttachmentPrompt } from "./promptSuggestion.ts";
 import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
 import {
@@ -2568,6 +2569,7 @@ export function claudeQueryEnvironment(
   subagentPromptCacheTtl: "5m" | "1h" | undefined,
   resume = false,
   lessonTurn = false,
+  lessonShell?: Readonly<Record<string, string>>,
 ): NodeJS.ProcessEnv {
   const promptCacheTtl =
     appThread.lineage.relationshipToParent === "subagent" &&
@@ -2582,7 +2584,12 @@ export function claudeQueryEnvironment(
   return {
     ...(lessonTurn
       ? // claude.ai connectors are the user's own MCP servers too (APP-137).
-        { ...withLessonGitNetworkBlocked(environment), ENABLE_CLAUDEAI_MCP_SERVERS: "false" }
+        {
+          ...withLessonGitNetworkBlocked(environment),
+          // Claude Code reads TMPDIR at startup, before settings env applies.
+          ...lessonShell,
+          ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+        }
       : environment),
     ...(promptCacheTtl === undefined ? {} : { CLAUDE_CODE_PROMPT_CACHE_TTL: promptCacheTtl }),
     ...(blockingMcpConnect ? { MCP_CONNECTION_NONBLOCKING: "0" } : {}),
@@ -2741,6 +2748,8 @@ export function makeClaudeQueryOptions(input: {
   // Flag settings, because a user's settings.json env beats the process env in Claude Code.
   readonly toolSearchOverride?: "true";
   readonly lessonTurn?: boolean;
+  /** lessonShellEnvironment() on Linux; without it a lesson's shell tools are refused. */
+  readonly lessonShell?: Readonly<Record<string, string>>;
   /** managed-mcp.json is present: it already excludes other MCP config and forbids strict mode. */
   readonly managedMcpConfig?: boolean;
 }): ClaudeAgentSdkQueryOptions {
@@ -2811,11 +2820,18 @@ export function makeClaudeQueryOptions(input: {
           [`ANTHROPIC_DEFAULT_${compiledSelection.pinnedAlias.toUpperCase()}_MODEL`]:
             compiledSelection.pinnedAlias,
         };
+  // Settings env outranks a project's .claude/settings.json env, which could swap the prefix out.
+  // Without the sandbox (another OS, a settings file path) the lesson guard refuses shell tools.
+  const lessonShell =
+    input.lessonTurn === true && typeof compactQuerySettings !== "string"
+      ? input.lessonShell
+      : undefined;
   // A settings file path cannot take extra keys, so it goes through unchanged.
   const effectiveQuerySettings =
     (input.toolSearchOverride === undefined &&
       aliasOverrideEnv === undefined &&
-      autoCompactWindow === undefined) ||
+      autoCompactWindow === undefined &&
+      lessonShell === undefined) ||
     typeof compactQuerySettings === "string"
       ? compactQuerySettings
       : ({
@@ -2830,6 +2846,7 @@ export function makeClaudeQueryOptions(input: {
             ...(input.toolSearchOverride === undefined
               ? {}
               : { ENABLE_TOOL_SEARCH: input.toolSearchOverride }),
+            ...lessonShell,
           },
         } as ClaudeSdkSettings);
   const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
@@ -2839,10 +2856,10 @@ export function makeClaudeQueryOptions(input: {
     Promise.resolve({ continue: false, stopReason: "Lesson card posted; ending the turn." });
   const lessonToolGuard: HookCallback = (hookInput) => {
     if (hookInput.hook_event_name !== "PreToolUse") return Promise.resolve({});
-    const result = lessonToolPolicy({
-      toolName: hookInput.tool_name,
-      toolInput: hookInput.tool_input,
-    });
+    const result =
+      lessonShell === undefined && ["Bash", "Monitor"].includes(hookInput.tool_name)
+        ? { allow: false as const, reason: LESSON_SHELL_UNAVAILABLE_REASON }
+        : lessonToolPolicy({ toolName: hookInput.tool_name, toolInput: hookInput.tool_input });
     // No decision on allow, so approval-required lessons still ask.
     if (result.allow) return Promise.resolve({});
     return Promise.resolve({
@@ -15334,6 +15351,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               ),
               Effect.orElseSucceed(() => false),
             ));
+          // Lesson shells run sandboxed on Linux only (APP-204); elsewhere the guard refuses them.
+          const lessonShell =
+            lessonGuards && hostPlatform === "linux"
+              ? lessonShellEnvironment(turnInput.threadId)
+              : undefined;
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
           // Claude Code defers its goal Stop hook only for its own background tasks, so a goal
           // re-prompts in a loop while T3 work that will wake this thread is still running.
@@ -15618,9 +15640,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 : undefined,
               shouldResume,
               lessonGuards,
+              lessonShell,
             ),
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
             lessonTurn: lessonGuards,
+            ...(lessonShell === undefined ? {} : { lessonShell }),
             managedMcpConfig,
             ...(mcpOverrides.allowedTools === undefined
               ? {}
