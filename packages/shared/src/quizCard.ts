@@ -143,7 +143,9 @@ export function cardReplyProblem(input: {
   // Walk r22 forces card 6: the explanation took a square root the lesson never showed. The opening
   // check probes what the learner already knows, so it may use any step.
   const operation = OPERATIONS.find(
-    ({ written, seen = written }) => written.test(input.explanation ?? "") && !seen.test(seenText),
+    ({ written, seen = written, implied }) =>
+      (written.test(input.explanation ?? "") || implied?.(input.explanation ?? "") === true) &&
+      !seen.test(seenText),
   );
   if (operation !== undefined && input.purpose !== "opening-check")
     return `This card's explanation uses ${operation.name}, which no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach that step in words, in reply or with send_to_user, then call the card again.`;
@@ -177,8 +179,17 @@ export function cardReplyProblem(input: {
 
 // Each matches the operation's symbol and its name, so either form counts as shown. Prose like "the
 // run log (…)" isn't a logarithm in an explanation, but any log or ln in earlier text counts as shown.
-const OPERATIONS: ReadonlyArray<{ name: string; written: RegExp; seen?: RegExp }> = [
-  { name: "a square root (√)", written: /√|sqrt(?![A-Za-z])|square[- ]roots?/iu },
+const OPERATIONS: ReadonlyArray<{
+  name: string;
+  written: RegExp;
+  seen?: RegExp;
+  implied?: (explanation: string) => boolean;
+}> = [
+  {
+    name: "a square root (√)",
+    written: /√|sqrt(?![A-Za-z])|square[- ]roots?/iu,
+    implied: takesSquareRoot,
+  },
   {
     name: "a logarithm (ln or log)",
     written: /\\(?:ln|log)(?![A-Za-z])|(?<![A-Za-z])(?:ln|log)\(|logarithm|natural log/iu,
@@ -191,6 +202,22 @@ const OPERATIONS: ReadonlyArray<{ name: string; written: RegExp; seen?: RegExp }
   },
   { name: "an integral (∫)", written: /∫|\\int(?![A-Za-z])|integral (?:of|from)|integrat/iu },
 ];
+
+// "a² = 36, and a = 6" takes a square root without writing one (walk r22 forces card 6).
+function takesSquareRoot(explanation: string) {
+  const text = explanation.replace(/\^\{?2\}?/gu, "²").replace(/[$\\{}]/gu, " ");
+  return [...text.matchAll(/(?<![\p{L}\d])(\p{L}[\p{L}_]*)\s*²\s*=/gu)].some((square) => {
+    const after = text.slice(square.index);
+    const numbers = [...after.matchAll(/\d+(?:\.\d+)?/gu)].map(([n]) => Number(n));
+    const roots = after.matchAll(
+      new RegExp(`(?<![\\p{L}\\d_])${square[1]}\\s*[=≈]\\s*(\\d+(?:\\.\\d+)?)`, "gu"),
+    );
+    return [...roots].some(([, root]) => {
+      const r = Number(root);
+      return numbers.some((n) => n !== r && Math.abs(n - r * r) <= 0.01 * r * r);
+    });
+  });
+}
 
 function numericAnswerAppears(
   shown: string,

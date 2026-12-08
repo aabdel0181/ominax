@@ -463,6 +463,18 @@ The full recipe for a block sliding down a ramp:
       }),
     ).toBeUndefined();
     expect(cardReplyProblem({ ...input, purpose: "opening-check" })).toBeUndefined();
+    // The r22 box and a QA card undid a square without writing √.
+    for (const explanation of [
+      String.raw`Then $10^2 = a^2 + 8^2$, which means $100 = a^2 + 64$. So $a^2 = 36$, and $a = 6$ newtons, since $6 \times 6 = 36$.`,
+      "Rise: 13² = rise² + 12², so rise² = 169 − 144 = 25 and rise = 5 m.",
+    ])
+      expect(cardReplyProblem({ ...input, explanation })).toMatch(/uses a square root/u);
+    expect(
+      cardReplyProblem({
+        ...input,
+        explanation: "The speed is v = 3 m/s, so v² = 9 and KE = 9 J.",
+      }),
+    ).toBeUndefined();
   });
 
   it("a Source line that states the answer refuses the card", () => {
