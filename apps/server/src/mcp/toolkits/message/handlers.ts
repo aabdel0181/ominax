@@ -9,12 +9,23 @@ import {
 } from "@t3tools/shared/quizCard";
 
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { SIDE_CHAT_AFTER_WORDS } from "../../../orchestration-v2/sideChat/sideChatText.ts";
 import { readShownTutor, referenceStillLoadingProblem } from "../quiz/handlers.ts";
 import { MessageToolkit } from "./tools.ts";
 
 const handlers = {
   send_to_user: McpToolAccess.actsAsCaller((input, { caller }) =>
     Effect.gen(function* () {
+      if (caller?.sideChat !== undefined) {
+        const shown = yield* readShownTutor;
+        return {
+          sentMessage: input.message,
+          message:
+            shown?.visibleSinceLastUser === false
+              ? SIDE_CHAT_AFTER_WORDS
+              : "Shown to the user. Don't repeat it.",
+        };
+      }
       if (caller?.tags?.includes("lesson") !== true)
         return {
           sentMessage: input.message,

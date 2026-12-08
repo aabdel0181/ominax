@@ -1,5 +1,6 @@
 import { EnvironmentId, ProviderInstanceId, ThreadId, type Course } from "@t3tools/contracts";
 import { AFTER_WHY_SENT } from "@t3tools/shared/quizCard";
+import { SIDE_CHAT_AFTER_WORDS } from "../../../orchestration-v2/sideChat/sideChatText.ts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -18,13 +19,18 @@ const run = (
   messages: ReadonlyArray<unknown>,
   options: {
     readonly lesson?: boolean;
+    readonly sideChat?: boolean;
     readonly references?: boolean;
     readonly message?: string;
   } = {},
 ) => {
   const threadId = ThreadId.make("message-handler-test");
   const lesson = options.lesson ?? true;
-  const shell = { ...Testkit.liveThreadShell(threadId), tags: lesson ? ["lesson"] : [] };
+  const shell = {
+    ...Testkit.liveThreadShell(threadId),
+    tags: lesson ? ["lesson"] : [],
+    ...(options.sideChat ? { sideChat: { lessonThreadId: ThreadId.make("lesson") } } : {}),
+  };
   const course: Course = {
     id: "message-handler-course",
     kind: "ours",
@@ -150,6 +156,31 @@ describe("send_to_user published-reference guard", () => {
     Effect.gen(function* () {
       const result = yield* run([], { lesson: false, references: true, message: loading });
       expect(result.at(-1)?.result).toMatchObject({ sentMessage: loading });
+    }),
+  );
+});
+
+describe("send_to_user in a side chat", () => {
+  const question = {
+    id: "question",
+    role: "user",
+    text: "draw that",
+    createdAt: DateTime.makeUnsafe("2026-12-08T14:31:05Z"),
+  };
+  it.effect("asks for the picture only after the first words", () =>
+    Effect.gen(function* () {
+      const first = yield* run([question], { lesson: false, sideChat: true });
+      expect(first.at(-1)?.result).toMatchObject({ message: SIDE_CHAT_AFTER_WORDS });
+      const words = {
+        id: "words",
+        role: "assistant",
+        text: "Think of the board as a thin sandwich.",
+        createdAt: DateTime.makeUnsafe("2026-12-08T14:31:30Z"),
+      };
+      const later = yield* run([question, words], { lesson: false, sideChat: true });
+      expect(later.at(-1)?.result).toMatchObject({
+        message: "Shown to the user. Don't repeat it.",
+      });
     }),
   );
 });
