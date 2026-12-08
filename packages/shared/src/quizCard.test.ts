@@ -1592,6 +1592,14 @@ The full recipe for a block sliding down a ramp:
     expect(reply).toBe(
       "A lift's controller (the electronics that run the lift and can record data) records data.\n\nlift: an elevator.",
     );
+    expect(
+      withTermMeanings({
+        reply: "Both lifts’ motors stop.",
+        terms: [{ term: "lift", meaning: "an elevator" }],
+        around: "",
+        answers: [],
+      }),
+    ).toBe("Both lifts’ motors stop.\n\nlift: an elevator.");
     const arrow = withTermMeanings({
       reply: "Each point of score → about 2.7× the chance.",
       terms: [],

@@ -1606,7 +1606,7 @@ export function withTermMeanings(input: {
         0 ||
       before.split("(").length > before.split(")").length ||
       /^\s*\(/u.test(input.reply.slice(end)) ||
-      /^['’]s(?!\p{L})/u.test(input.reply.slice(end)) ||
+      /^['’]s?(?!\p{L})/u.test(input.reply.slice(end)) ||
       term === "→"
     ) {
       // Not inside a $$ block or code fence that spans a blank line.

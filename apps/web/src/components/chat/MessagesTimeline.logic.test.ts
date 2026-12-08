@@ -168,11 +168,14 @@ describe("deriveMessagesTimelineRows", () => {
         tone: "tool",
         detail: "Their last answer was an explain-back you didn't save.",
         toolTitle: "quiz_card",
-        toolLifecycleStatus: "failed",
+        // Completed with an error result: only the output says it failed.
+        toolLifecycleStatus: "completed",
         toolData: { output: { isError: true } },
         structuredPayload: {
           type: "dynamic_tool",
           toolName: "mcp__t3-code__quiz_card",
+          input: { question: "Which way does friction point?" },
+          output: { isError: true },
         } as never,
       },
     };
@@ -224,10 +227,14 @@ describe("deriveMessagesTimelineRows", () => {
       toolLifecycleStatus: "failed",
     });
     expect(grouped(true)?.detail).toBeUndefined();
-    expect(grouped(true)).not.toHaveProperty("structuredPayload");
-    expect(grouped(true)).not.toHaveProperty("projectedItem");
     expect(grouped(true)).not.toHaveProperty("toolData");
+    expect(grouped(true)?.structuredPayload).toEqual({
+      type: "dynamic_tool",
+      toolName: "mcp__t3-code__quiz_card",
+      input: null,
+    });
     expect(grouped(false)).toMatchObject({
+      label: "Failed to ask a quiz",
       detail: "Their last answer was an explain-back you didn't save.",
     });
   });
