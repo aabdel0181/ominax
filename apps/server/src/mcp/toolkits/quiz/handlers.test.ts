@@ -1312,8 +1312,23 @@ const pictureSpoilerTest = (tagged = false) => {
       })
       .pipe(Stream.unwrap, Stream.runCollect);
     expect(differentQuantity.at(-1)?.result).toHaveProperty("questionCard.picturesChecked", true);
+    // A picture more precise than the key still shows it.
+    turnItems = [{ ...picture, input: { html: "<p>ratio 20.09</p>" } }];
+    const morePrecise = yield* toolkit
+      .handle("question_card", {
+        ...card,
+        question: "What is the ratio?",
+        number: { answer: 20.1, tolerance: 0.6 },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(morePrecise.at(-1)?.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining('("20.09")'),
+    });
+    // A legend showing every option doesn't single out the answer; a label naming one does.
     for (const [html, refused] of [
-      ["<p>FAIL</p><p>PASS</p>", false],
+      ["<p>FAIL</p><p>PASS</p><p>Pass, marked down</p>", false],
+      ["<p>FAIL</p><p>PASS</p>", true],
       ["<p>FAIL</p>", true],
     ] as const) {
       turnItems = [{ ...picture, input: { html } }];

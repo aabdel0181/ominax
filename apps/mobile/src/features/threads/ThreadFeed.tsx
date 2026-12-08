@@ -2122,7 +2122,7 @@ function AnsweredQuestionCard(props: {
   const mutedColor = String(useResolveClassNames("text-foreground-muted").color ?? "");
   const renderCardText = (rawText: string, className: string, color?: string) => {
     const text = withBareMathSymbols(rawText);
-    return /[$*`]/u.test(text) ? (
+    return /\$|\*\*|`/u.test(text) ? (
       <SelectableMarkdownText
         markdown={text}
         textStyle={{
@@ -2147,7 +2147,7 @@ function AnsweredQuestionCard(props: {
       : parsed;
   return (
     <View className="mb-3 rounded-2xl border border-border bg-card p-4">
-      {/[$*`]/u.test(props.card.question) ? (
+      {/\$|\*\*|`/u.test(props.card.question) ? (
         <SelectableMarkdownText
           markdown={props.card.question}
           textStyle={{ ...markdownStyles.nativeTextStyle, fontSize: 16 }}

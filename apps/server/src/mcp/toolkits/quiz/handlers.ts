@@ -384,8 +384,9 @@ const shownCardText = (
   const explanation = withTermMeanings({
     reply: card.explanation,
     terms: [],
-    around: [glossedReply, card.question, shown?.text ?? ""].join("\n"),
-    earlier: shown?.earlierText ?? "",
+    // Only the explanation's own signs; the reply, question and lesson count as already shown.
+    around: "",
+    earlier: [shown?.earlierText ?? "", shown?.text ?? "", card.question, glossedReply].join("\n"),
     answers: lessonCardAnswers(card),
   });
   const explained = { ...card, explanation };
@@ -442,18 +443,21 @@ const statesNumber = (text: string, value: string) => {
   ).test(withoutThousandsCommas(text.replace(/[−–]/gu, "-")));
 };
 
+const decimals = (value: string) => value.split(".")[1]?.length ?? 0;
+
 const pictureNumberWithinTolerance = (text: string, answer: number, tolerance: number) => {
   const numbers = withoutThousandsCommas(text.replace(/[−–]/gu, "-")).match(
     /-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu,
   );
-  return numbers?.find(
-    (number) =>
+  // Compared at the shorter precision, so either side may be the rounded one (0.24 for a 0.2404
+  // key, 20.09 for 20.1), but a 0.31 probability isn't a 0.333 answer (walk r21 math).
+  return numbers?.find((number) => {
+    const digits = Math.min(decimals(number), decimals(String(answer)));
+    return (
       Math.abs(Number(number) - answer) <= Math.max(tolerance, 1e-9) &&
-      Number(number) ===
-        (number.includes(".")
-          ? Number(answer.toFixed(Math.min(100, number.split(".")[1]!.length)))
-          : Math.round(answer)),
-  );
+      Number(Number(number).toFixed(digits)) === Number(answer.toFixed(digits))
+    );
+  });
 };
 
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
@@ -552,7 +556,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
           ((statesAnswer(readable, candidate) &&
             !(
               "wrongOptions" in card &&
-              card.wrongOptions.some((wrong) => statesAnswer(readable, wrong.option))
+              card.wrongOptions.every((wrong) => statesAnswer(readable, wrong.option))
             )) ||
             ("keyPoints" in card &&
               card.keyPoints?.includes(candidate) === true &&
