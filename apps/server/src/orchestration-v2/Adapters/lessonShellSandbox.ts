@@ -8,7 +8,7 @@ const SANDBOX_SCRIPT = String.raw`#!/usr/bin/python3 -I
 # Landlock lets the command write only in tmp/ beside this file and keeps its signals inside the
 # sandbox; seccomp refuses new sockets (network, docker, systemctl), io_uring, chmod/chown and
 # xattrs (ACLs). If any step fails, the command doesn't run.
-import ctypes, os, platform, struct, sys
+import ctypes, os, platform, re, struct, sys
 
 
 def refuse(why):
@@ -43,18 +43,22 @@ L = ctypes.c_long
 if libc.syscall(L(444), None, L(0), L(1)) < 6:  # landlock_create_ruleset(VERSION)
     refuse("it needs Linux 6.12 or newer with Landlock on")
 # WRITE_FILE, REMOVE_DIR through REFER, and TRUNCATE; reads and execution stay open everywhere.
-WRITE, MAKE_REG, TRUNCATE = 1 << 1, 1 << 8, 1 << 14
+WRITE, TRUNCATE = 1 << 1, 1 << 14
 ALL_WRITES = WRITE | TRUNCATE | sum(1 << bit for bit in range(4, 14))
-# claude/ is Claude Code's own TMPDIR. Commands write its cwd file there, so they may create and
-# write plain files, but no symlink, rename or delete can redirect Claude Code's later writes.
-RULES = ((scratch, ALL_WRITES), (claude, WRITE | MAKE_REG | TRUNCATE), ("/dev/null", WRITE | TRUNCATE))
+rules = [(scratch, ALL_WRITES), ("/dev/null", WRITE | TRUNCATE)]
+# claude/ is Claude Code's own TMPDIR, out of the command's reach except for the one file Claude
+# Code appends to every command: "... && pwd -P >| <claude>/claude-<hex>-cwd".
+cwd_file = re.search(r" && pwd -P >\| (\S+/claude-[0-9a-f]+-cwd)$", sys.argv[1])
+if cwd_file and os.path.realpath(os.path.dirname(cwd_file[1])) == claude:
+    os.close(os.open(cwd_file[1], os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600))
+    rules.append((cwd_file[1], WRITE | TRUNCATE))
 SCOPE_SIGNAL = 1 << 1
 ruleset = libc.syscall(
     L(444), ctypes.c_char_p(struct.pack("QQQ", ALL_WRITES, 0, SCOPE_SIGNAL)), L(24), L(0)
 )
 if ruleset < 0:
     refuse(f"Landlock refused the ruleset ({os.strerror(ctypes.get_errno())})")
-for path, rights in RULES:
+for path, rights in rules:
     fd = os.open(path, os.O_PATH | os.O_CLOEXEC)
     rule = struct.pack("=Qi", rights, fd)  # landlock_path_beneath_attr is packed
     if libc.syscall(L(445), L(ruleset), L(1), ctypes.c_char_p(rule), L(0)) != 0:

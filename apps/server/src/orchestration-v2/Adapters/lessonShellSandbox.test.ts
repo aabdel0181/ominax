@@ -21,7 +21,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         env: { ...process.env, ...environment },
         encoding: "utf8",
       });
-    // Claude Code's own temp folder: commands write its cwd file there but can't plant links.
+    // Claude Code's own temp folder: commands write only the cwd file Claude Code appends.
     const claude = environment.TMPDIR!;
     try {
       assert.equal(run("cat notes.txt").stdout, "kept");
@@ -33,19 +33,25 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("lesson shell s
         "/usr/bin/python3 -I -c 'import socket; socket.socket()'",
         `kill ${neighbour.pid}`,
         `ln -s ${outside} ${claude}/tasks`,
+        `echo x > ${claude}/task.output`,
       ]) {
         assert.notEqual(run(command).status, 0, command);
       }
       const inside = run(
-        `echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; } && pwd -P >| ${claude}/cwd`,
+        `echo ok > "$TMPDIR/a" && echo x > /dev/null && cat "$TMPDIR/a" && { sleep 9 & kill $!; } && pwd -P >| ${claude}/claude-1a2b-cwd`,
       );
       assert.deepEqual([inside.status, inside.stdout], [0, "ok\n"]);
-      assert.equal(NodeFS.readFileSync(NodePath.join(claude, "cwd"), "utf8"), `${outside}\n`);
+      assert.equal(
+        NodeFS.readFileSync(NodePath.join(claude, "claude-1a2b-cwd"), "utf8"),
+        `${outside}\n`,
+      );
       assert.deepEqual(NodeFS.readdirSync(outside), ["notes.txt"]);
       assert.equal(NodeFS.statSync(notes).mode & 0o777, 0o644);
     } finally {
       neighbour.kill();
       NodeFS.rmSync(outside, { recursive: true, force: true });
+      const sandbox = NodePath.dirname(environment.CLAUDE_CODE_SHELL_PREFIX!);
+      NodeFS.rmSync(sandbox, { recursive: true, force: true });
     }
   });
 });
