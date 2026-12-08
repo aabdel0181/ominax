@@ -11,6 +11,7 @@ import {
   ProviderThreadId,
   ProviderTurnId,
   RunId,
+  RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
   RunAttemptId,
   ThreadId,
   TurnItemId,
@@ -574,7 +575,11 @@ it("keeps the interrupted row for a compaction stopped before its provider start
   ).toContain("run_interrupt_result");
 });
 
-it("folds a stopped run once a newer run has finished after it", () => {
+it.each([
+  ["Stopped by user", "You stopped after 1s"],
+  // The learner didn't stop a reply restarted to read their second card answer.
+  [RUN_STOPPED_FOR_CARD_ANSWERS_REASON, "Worked for 1s"],
+] as const)("folds a stopped run once a newer run has finished after it (%s)", (reason, label) => {
   const nextRunId = RunId.make("run-2");
   const next = (item: OrchestrationV2TurnItem) => ({ ...item, runId: nextRunId });
   const latestRun = {
@@ -592,7 +597,7 @@ it("folds a stopped run once a newer run has finished after it", () => {
           ...base("interrupt-result", "2026-06-20T00:00:04.000Z", 2),
           type: "run_interrupt_result",
           status: "interrupted",
-          message: "Stopped by user",
+          message: reason,
         },
         2,
       ),
@@ -623,7 +628,7 @@ it("folds a stopped run once a newer run has finished after it", () => {
 
   expect(rows.find((entry) => entry.id === "run-fold:run-1")).toMatchObject({
     type: "run-fold",
-    label: "You stopped after 1s",
+    label,
   });
   expect(rows.find((entry) => entry.id === "run-fold:run-2")).toMatchObject({
     label: "Worked for 3s",

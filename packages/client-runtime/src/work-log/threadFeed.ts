@@ -63,7 +63,13 @@ import type {
   ScheduledTaskId,
   TurnItemId,
 } from "@t3tools/contracts";
-import { idleCompactionOf, isCompactionCommandMessage, RunId, ThreadId } from "@t3tools/contracts";
+import {
+  idleCompactionOf,
+  isCompactionCommandMessage,
+  RunId,
+  RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
+  ThreadId,
+} from "@t3tools/contracts";
 import {
   classifyToolActivity,
   collectToolFilePaths,
@@ -1616,7 +1622,11 @@ function deriveThreadFeedRunFolds(
           entry.type === "activity-group" &&
           entry.activities.some((activity) => matches(activity.projectedItem.item)),
       );
-    const stopped = hasItem((item) => item.type === "run_interrupt_result");
+    const stopped = hasItem(
+      (item) =>
+        item.type === "run_interrupt_result" &&
+        item.message !== RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
+    );
     if (
       runId === activeRunId ||
       (runlessWorkActive && runId === runlessKey) ||
@@ -3226,9 +3236,11 @@ export function buildThreadFeed(
     if (
       item.type === "run_interrupt_request" ||
       (item.type === "run_interrupt_result" &&
-        item.runId !== null &&
-        compactPromptRunIds.has(item.runId) &&
-        compactedRunIds.has(item.runId))
+        // A reply restarted to read a second card answer is not news to the learner.
+        (item.message === RUN_STOPPED_FOR_CARD_ANSWERS_REASON ||
+          (item.runId !== null &&
+            compactPromptRunIds.has(item.runId) &&
+            compactedRunIds.has(item.runId))))
     ) {
       continue;
     }
