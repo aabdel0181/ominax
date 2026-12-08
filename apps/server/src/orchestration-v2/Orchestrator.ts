@@ -34,6 +34,7 @@ import {
   isDeliveredProviderTurn,
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
+  isSideChatThread,
   MessageId,
   type NodeId,
   type ModelSelection,
@@ -4969,6 +4970,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           commandId: command.commandId,
           commandType: command.type,
           cause: "The thread group changed. Review its membership and try again.",
+        });
+      }
+      if (command.group !== null && isSideChatThread(thread)) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "A side chat stays with its lesson and joins no thread group.",
         });
       }
       if (sameGroup(command.group)) return;

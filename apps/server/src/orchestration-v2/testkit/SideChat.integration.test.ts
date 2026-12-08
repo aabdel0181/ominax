@@ -50,6 +50,7 @@ import { makePromptRecordingAdapter } from "./PromptRecordingAdapter.ts";
 import * as ProviderReplayHarness from "./ProviderReplayHarness.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { makeSideChatHarness } from "./SideChatHarness.ts";
+import { newGroupFor } from "../threadGroups.ts";
 import {
   CLAUDE_SELECTION,
   completeLatestRun,
@@ -87,6 +88,7 @@ function openHarness(
   wrapThreadManagementDispatch?: (
     dispatch: ThreadManagementService.ThreadManagementService["Service"]["dispatch"],
   ) => ThreadManagementService.ThreadManagementService["Service"]["dispatch"],
+  threadGroupsEnabled?: boolean,
 ) {
   const layerDatabase = SqlitePersistence.layerMemory;
   return Layer.mergeAll(
@@ -97,6 +99,7 @@ function openHarness(
         databaseLayer: layerDatabase,
         runEffectWorker: false,
         ...(wrapThreadManagementDispatch === undefined ? {} : { wrapThreadManagementDispatch }),
+        ...(threadGroupsEnabled === undefined ? {} : { threadGroupsEnabled }),
       },
     ),
     EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
@@ -1790,5 +1793,36 @@ describe("side chat cascade", () => {
       assert.equal(error._tag, "OrchestratorDispatchError");
       assert.isNotNull((yield* readThread(SIDE_CHAT_THREAD_ID)).archivedAt);
     }).pipe(Effect.provide(openHarness())),
+  );
+
+  it.effect("keeps a side chat out of thread groups", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      yield* createLesson();
+      yield* seedSideChatThread({
+        threadId: SIDE_CHAT_THREAD_ID,
+        anchorThreadId: LESSON_THREAD_ID,
+        sideChat: pendingSideChat({
+          anchor: observationAnchor(),
+          excerpt: OBSERVATION_EXCERPT,
+          requestId: OPEN_REQUEST_ID,
+        }),
+      });
+
+      const error = yield* orchestrator
+        .dispatch({
+          type: "thread.group.set",
+          commandId: CommandId.make("command:side-chat:group"),
+          threadId: SIDE_CHAT_THREAD_ID,
+          group: { id: "lesson-group", name: "Lesson" },
+        })
+        .pipe(Effect.flip);
+
+      assert.equal(error._tag, "OrchestratorDispatchError");
+      const sideChat = yield* readThread(SIDE_CHAT_THREAD_ID);
+      assert.isUndefined(sideChat.group ?? undefined);
+      // Forks and agent launches from a side chat make no group for it either.
+      assert.isUndefined(newGroupFor(sideChat));
+    }).pipe(Effect.provide(openHarness(undefined, true))),
   );
 });

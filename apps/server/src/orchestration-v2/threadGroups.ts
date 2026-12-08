@@ -3,6 +3,7 @@ import * as NodeCrypto from "node:crypto";
 
 import {
   isListedThreadLineage,
+  isSideChatThread,
   type OrchestrationV2ThreadShell,
   type ThreadGroup,
 } from "@t3tools/contracts";
@@ -25,9 +26,16 @@ const groupName = (title: string) => {
  * time, so a thread the user took out of a group never rejoins the threads it left there.
  */
 export const newGroupFor = (
-  thread: Pick<OrchestrationV2ThreadShell, "title" | "lineage" | "delegatedFrom" | "workflowRun">,
+  thread: Pick<
+    OrchestrationV2ThreadShell,
+    "title" | "lineage" | "delegatedFrom" | "workflowRun"
+  > & {
+    readonly sideChat?: unknown;
+  },
 ): ThreadGroup | undefined =>
   isListedThreadLineage(thread.lineage) &&
+  // A T3 Learn side chat's lineage reads as a listed fork, but it stays with its lesson.
+  !isSideChatThread(thread) &&
   thread.delegatedFrom == null &&
   thread.workflowRun == null
     ? { id: NodeCrypto.randomUUID(), name: groupName(thread.title) }
