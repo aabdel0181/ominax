@@ -219,6 +219,18 @@ describe("send_to_user unpaired $ and partial-read guards", () => {
       expect(full.at(-1)?.result).toMatchObject({
         sentMessage: expect.stringContaining("Nothing"),
       });
+      // Claude's Read tool: a line range is a partial read, no range reads the whole file.
+      const claudeRead = (input: object) => ({ type: "dynamic_tool", toolName: "Read", input });
+      const file_path = "/w/validation/CHECKLIST.md";
+      const ranged = yield* run([], {
+        message,
+        turnItems: [claudeRead({ file_path, offset: 1, limit: 70 })],
+      });
+      expect(ranged.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+      const whole = yield* run([], { message, turnItems: [claudeRead({ file_path })] });
+      expect(whole.at(-1)?.result).toMatchObject({
+        sentMessage: expect.stringContaining("Nothing"),
+      });
     }),
   );
 });

@@ -75,6 +75,15 @@ describe("walk r23 lesson guards", () => {
         reply: "Integrate once more: the braking term gains `(t - t1)^3`.",
       }),
     ).toBeUndefined();
+    // A card asking why a formula holds shows that formula in its question.
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Here $v = v_0 + a t$ again, for a car speeding up steadily.",
+        question: "Why does $v = v_0 + a t$ need the acceleration to stay the same?",
+        keyPoints: ["v = v0 + a t, because a adds the same speed each second"],
+      }),
+    ).toBeUndefined();
   });
 
   it("refuses a derivative, factoring or rearranging step no visible text taught", () => {
@@ -87,6 +96,27 @@ describe("walk r23 lesson guards", () => {
     };
     expect(cardReplyProblem(card9)).toMatch(/uses a derivative rule/u);
     expect(cardReplyProblem({ ...card9, purpose: "opening-check" })).toBeUndefined();
+    // A free-text card's worked keyPoint counts; keyPoints and options in prose don't.
+    expect(
+      cardReplyProblem({
+        ...card9,
+        explanation: undefined,
+        keyPoints: ["v_x = dx/dt = 2t - 6, so -2 m/s at t = 2 s"],
+      }),
+    ).toMatch(/uses a derivative rule/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        keyPoints: [
+          "Isolating the sensor's return keeps motor current out of it.",
+          "The gate differentiates a check that works from one that passes everything.",
+          "Cosmetic checks are factored in with a small weight.",
+          "It has to solve the routing for every net.",
+        ],
+        answers: ["The router rearranged the vias"],
+        quiz: { question: "What changed?", wrongOptions: ["Nothing"] },
+      }),
+    ).toBeUndefined();
     expect(
       cardReplyProblem({
         ...card9,

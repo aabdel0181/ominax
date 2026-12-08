@@ -370,7 +370,7 @@ it.effect.each([
     refused: "read only part of it",
   },
   {
-    name: "ignores 'always' in a wrong option, which is false on purpose",
+    name: "ignores 'always' in wrong options and their wrong ideas, which are false on purpose",
     tool: "quiz_card" as const,
     card: {
       question: "Which board does the gate test a check on?",
@@ -379,7 +379,7 @@ it.effect.each([
       level: "understand",
       wrongOptions: [
         { option: "It always uses the prompt's examples", wrongIdea: "It runs boards." },
-        { option: "A blank board", wrongIdea: "A blank board breaks no rule." },
+        { option: "A blank board", wrongIdea: "Thinking a blank board tests nothing." },
       ],
     },
     turnItems: [partialChecklistRead],

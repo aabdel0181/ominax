@@ -283,9 +283,9 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly terms?: ReadonlyArray<CardTerm>;
   readonly verdict: string | undefined;
   readonly explanation: string | undefined;
-  /** Every field the card shows, as sent. */
+  /** The tutor's own shown text (lead, question, explanation), as sent. */
   readonly fields: ReadonlyArray<string | undefined>;
-  /** Quiz options: checked for unpaired $ only, since wrong options are false on purpose. */
+  /** Quiz options and wrong ideas: checked for unpaired $ only, since they state wrong ideas on purpose. */
   readonly options?: ReadonlyArray<string>;
 }) {
   const staleReference = yield* referenceStillLoadingProblem(
@@ -662,14 +662,11 @@ const handlers = {
           question: card.question,
           wrongOptions: card.wrongOptions.map((wrong) => wrong.option),
         },
-        fields: [
-          input.reply,
-          input.verdict,
-          card.question,
-          card.explanation,
-          ...card.wrongOptions.map((wrong) => wrong.wrongIdea),
+        fields: [input.reply, input.verdict, card.question, card.explanation],
+        options: [
+          card.answer,
+          ...card.wrongOptions.flatMap((wrong) => [wrong.option, wrong.wrongIdea]),
         ],
-        options: [card.answer, ...card.wrongOptions.map((wrong) => wrong.option)],
       });
       const picturesChecked = yield* checkEarlierPictures(
         card,

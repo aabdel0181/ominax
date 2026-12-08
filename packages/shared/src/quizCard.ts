@@ -82,9 +82,9 @@ export function cardReplyProblem(input: {
   const answers = input.answers ?? [];
   const lead = `${input.verdict ?? ""}\n${input.reply}`;
   const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
-  const shownFormula = keyPointFormula(`${shown}\n${input.question ?? ""}`, input.keyPoints ?? []);
+  const shownFormula = keyPointFormula(shown, input.question ?? "", input.keyPoints ?? []);
   if (shownFormula !== undefined)
-    return `The text above this card or its question shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`a*t^2/2\`). Then call the card again.`;
+    return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`k*(m+1)\`). Then call the card again.`;
   if (
     input.checksExplainBack &&
     input.number === undefined &&
@@ -149,10 +149,12 @@ export function cardReplyProblem(input: {
     return `This card uses ${untaught.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
   // Walk r22 forces card 6: the explanation took a square root the lesson never showed. The opening
   // check probes what the learner already knows, so it may use any step.
+  // keyPoints and quiz options are prose ("isolating the return", "factored in") unless they work maths.
   const worked = [
     input.explanation,
-    ...(input.keyPoints ?? []),
-    input.quiz === undefined ? "" : answers[0],
+    ...[...(input.keyPoints ?? []), input.quiz === undefined ? "" : answers[0]].filter((text) =>
+      text?.includes("="),
+    ),
   ].join("\n");
   const operation = OPERATIONS.find(
     ({ written, seen = written, implied }) =>
@@ -226,13 +228,13 @@ const OPERATIONS: ReadonlyArray<{
   {
     name: "factoring a quadratic",
     written:
-      /factor(?:i[sz]|ing|ed)|\b[a-z]\s*(?:\^\s*\{?2\}?|²)[^=\n]{0,40}=\s*\([^()]+[-+−][^()]+\)\s*\([^()]+[-+−][^()]+\)/iu,
+      /\bfactori[sz](?:e|es|ed|ing)\b|\bfactoring\b(?!\s+in\b)|\b[a-z]\s*(?:\^\s*\{?2\}?|²)[^=\n]{0,40}=\s*\([^()]+[-+−][^()]+\)\s*\([^()]+[-+−][^()]+\)/iu,
     seen: /factor(?:i[sz]|ing|ed)|quadratic formula|\([^()]+[-+−][^()]+\)\s*\([^()]+[-+−][^()]+\)/iu,
   },
   {
     name: "solving for an unknown by rearranging",
     written:
-      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n]{0,30}?\bfor\b|rearrang|isolat(?:e|ing)\b/iu,
+      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang/iu,
     seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
   },
 ];
@@ -279,7 +281,7 @@ export function partialSourceClaimProblem(
     );
     const hits = reads.filter((read) => named.test(read.text));
     if (hits.length > 0 && hits.every((read) => read.partial))
-      return `This says never, nothing, none, only or always and cites ${path}, but this thread read only part of it (${hits[0]!.text.trim().slice(0, 120)}). Read the whole file before claiming that, or say the claim covers only the part you read. Then send again. If a card the learner answered rested on a claim that turns out wrong, say so in one line and void that card with card_regrade.`;
+      return `This says never, nothing, none, only or always and cites ${path}, but this thread read only part of it (${hits[0]!.text.trim().slice(0, 120)}). Read the whole file once (cat it, or Read with no offset or limit), then send again; claims citing it go through after that. If a card the learner answered rested on a claim that turns out wrong, say so in one line and void that card with card_regrade.`;
   }
   return undefined;
 }
@@ -293,8 +295,9 @@ const normalizeFormula = (value: string) =>
     .replace(/[\s$`_{}()]/gu, "");
 
 // Walk r23 phys card 17: the lead's plain-text format example was the keyPoint's formula.
-function keyPointFormula(visible: string, keyPoints: ReadonlyArray<string>) {
-  const shown = normalizeFormula(visible);
+// A formula the question itself shows is what the card asks about, not its answer.
+function keyPointFormula(visible: string, question: string, keyPoints: ReadonlyArray<string>) {
+  const [shown, asked] = [normalizeFormula(visible), normalizeFormula(question)];
   return keyPoints
     .flatMap((point) => point.split(/[=≈]/u).slice(1))
     .map((rhs) =>
@@ -306,7 +309,8 @@ function keyPointFormula(visible: string, keyPoints: ReadonlyArray<string>) {
         formula.length >= 5 &&
         /\p{L}/u.test(formula) &&
         /[-+/^]/u.test(formula) &&
-        shown.includes(formula)
+        shown.includes(formula) &&
+        !asked.includes(formula)
       );
     });
 }
