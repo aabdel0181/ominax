@@ -380,7 +380,7 @@ export function explainBackRetestProblem(
     .slice(0, at)
     .findLast((item) => item.kind === "save" || answeredIds.has(item.id));
   return before?.kind === "explain-back"
-    ? "Not saved: their restatement follows your correction, so check the corrected idea with a new case (a quiz_card, or a question_card with number or blanks, applying it to a situation you haven't described) before saving."
+    ? "Not saved: their restatement follows your correction, so check the corrected idea with a new case (a question_card with number or blanks, applying it to a situation you haven't described) before saving."
     : undefined;
 }
 
