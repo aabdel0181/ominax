@@ -1908,9 +1908,9 @@ export const layerWithOptions = (
           if (hasPendingWork) {
             const now = yield* Clock.currentTimeMillis;
             const pinnedSinceMs = entry.pinnedSinceMs ?? now;
-            // Closing the process would kill work that ends with it, so only cap pins it would survive.
-            const processBound = runtimeProcessBound || hasListeningAgentServer;
-            if (processBound || now - pinnedSinceMs < maxIdlePinMs) {
+            // Only background work that ends with the process pins without a cap. Listeners are capped:
+            // an MCP server's own port (Serena's dashboard) looks like a dev server (APP-207).
+            if (runtimeProcessBound || now - pinnedSinceMs < maxIdlePinMs) {
               const shouldContinuePin = yield* Ref.modify(sessions, (latest) => {
                 const latestEntry = latest.get(key);
                 if (
@@ -1988,8 +1988,8 @@ export const layerWithOptions = (
         );
 
       // Provider activity restarts the pin budget, so background work that keeps
-      // reporting progress is never cut off; only work that outlives the process
-      // and went silent for maxIdlePinMs is released. Progress events can be
+      // reporting progress is never cut off; a pin silent for maxIdlePinMs is
+      // released unless its background work ends with the process. Progress events can be
       // frequent, so keep this untraced.
       const scheduleIdleReleaseInternal = Effect.fnUntraced(function* (
         providerSessionId: ProviderSessionId,

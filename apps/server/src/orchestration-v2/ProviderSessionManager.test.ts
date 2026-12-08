@@ -5340,8 +5340,8 @@ it.effect(
           ),
         );
 
-        // Stays alive across idle checks even past maxIdlePinMs while the dev server listens.
-        for (let minute = 0; minute < 5; minute += 1) {
+        // Stays alive across idle checks while the dev server listens.
+        for (let minute = 0; minute < 2; minute += 1) {
           assert.equal(yield* nextIdleCheck, "probed");
         }
         assert.isTrue(yield* manager.isLive(providerSessionId));
@@ -5354,13 +5354,24 @@ it.effect(
         assert.isFalse(yield* manager.isLive(providerSessionId));
         assert.equal((yield* Ref.get(state)).closeCount, 1);
 
-        // Explicit detach (settle/archive) still releases immediately even while a server listens.
+        // A listener that never stops (an MCP server's own dashboard, APP-207) holds it only up to maxIdlePinMs.
         yield* Ref.set(listeningThreads, new Set([threadId]));
+        yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
+        for (let minute = 0; minute < 2; minute += 1) {
+          assert.equal(yield* nextIdleCheck, "probed");
+        }
+        assert.isTrue(yield* manager.isLive(providerSessionId));
+        assert.equal(yield* nextIdleCheck, "probed");
+        assert.equal(yield* Queue.take(eventStreamsEnded), providerSessionId);
+        assert.isFalse(yield* manager.isLive(providerSessionId));
+        assert.equal((yield* Ref.get(state)).closeCount, 2);
+
+        // Explicit detach (settle/archive) still releases immediately even while a server listens.
         yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
         assert.isTrue(yield* manager.isLive(providerSessionId));
         yield* manager.detach({ providerSessionId, threadId, detail: "Thread settled." });
         assert.isFalse(yield* manager.isLive(providerSessionId));
-        assert.equal((yield* Ref.get(state)).closeCount, 2);
+        assert.equal((yield* Ref.get(state)).closeCount, 3);
       }).pipe(
         Effect.provide(
           layerTest({
