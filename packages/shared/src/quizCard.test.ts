@@ -15,6 +15,7 @@ import {
   withoutShownVerdictSentences,
   cardReplyProblem,
   explainBackClaimsProblem,
+  explainBackCopyProblem,
   explainBackRetestProblem,
   foldCardReply,
   MIN_CARD_REPLY_CHARS,
@@ -421,6 +422,57 @@ The full recipe for a block sliding down a ramp:
         earlierText: "μ is the grip number.",
         answers: ["μ"],
         quiz: { question: "Which symbol is the grip number?", wrongOptions: ["θ", "ρ"] },
+      }),
+    ).toBeUndefined();
+  });
+
+  it("refuses a card whose explanation uses an operation no visible text has taught (walk r22 forces)", () => {
+    const input = {
+      reply: `Now run the triangle backwards. The weight is 10 N and its into-ramp part is 8 N. ${"x".repeat(200)}`,
+      earlierText: String.raw`The two parts and the weight make a right triangle, so $c^2 = a^2 + b^2$, where $a^2$ means a times a.`,
+      question: "What is the downhill part, in newtons?",
+      number: { answer: 6, tolerance: 0.1 },
+      explanation: String.raw`$10^2 - 8^2 = 36$, so the downhill part is $\sqrt{36} = 6$ N.`,
+      shownBefore: 250,
+    };
+    expect(cardReplyProblem(input)).toMatch(/explanation uses a square root/u);
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: `${input.earlierText} To undo a square, take the square root: √36 = 6.`,
+      }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...input, explanation: "10 − 8 = 2" })).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...input, explanation: "The run log (details.json) lists it." }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        explanation: "Friction is an integral part of it: 10 − 8 = 2.",
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...input, earlierText: `${input.earlierText} Take sqrt(36) = 6.` }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: "Binary search takes O(log n) steps.",
+        explanation: "$\\log_2(1024) = 10$ halvings.",
+      }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...input, purpose: "opening-check" })).toBeUndefined();
+    // The r22 box and a QA card undid a square without writing √.
+    for (const explanation of [
+      String.raw`Then $10^2 = a^2 + 8^2$, which means $100 = a^2 + 64$. So $a^2 = 36$, and $a = 6$ newtons, since $6 \times 6 = 36$.`,
+      "Rise: 13² = rise² + 12², so rise² = 169 − 144 = 25 and rise = 5 m.",
+    ])
+      expect(cardReplyProblem({ ...input, explanation })).toMatch(/uses a square root/u);
+    expect(
+      cardReplyProblem({
+        ...input,
+        explanation: "The speed is v = 3 m/s, so v² = 9 and KE = 9 J.",
       }),
     ).toBeUndefined();
   });
@@ -1082,6 +1134,32 @@ The full recipe for a block sliding down a ramp:
     expect(explainBackRetestProblem([eb("eb1"), open, eb("eb2")], answered, "eb2")).toMatch(
       /new case/u,
     );
+  });
+
+  it("refuses saving an explain-back that copies the tutor text above (walk r22 forces)", () => {
+    const correction = String.raw`**$\mu_s F_N$ is a ceiling, not the actual friction.** A still block's friction is exactly as big as it needs to be to cancel the downhill part, and no bigger. It only reaches $\mu_s F_N$ when the block is right on the edge of slipping.`;
+    expect(
+      explainBackCopyProblem(
+        "split the weight. mu_s FN is a ceiling, not the actual friction. a still blocks friction is exactly as big as it needs to be to cancel the downhill part, and no bigger. it only reaches mu_s FN when the block is right on the edge of slipping.",
+        correction,
+      ),
+    ).toMatch(
+      /word for word \("is a ceiling not the actual friction a still blocks friction is exactly as big as it needs to be to cancel the downhill part and no bigger it only reaches mu s"\)/u,
+    );
+    expect(
+      explainBackCopyProblem(
+        "mu_s FN is only the most friction can be. when the block stays still, friction matches the downhill part exactly, and it hits that maximum only right before the block slips.",
+        correction,
+      ),
+    ).toBeUndefined();
+    const ownWords =
+      "friction always equals mu times the normal force because the block presses on the ramp";
+    expect(
+      explainBackCopyProblem(
+        `${ownWords}, but only when it is about to slip.`,
+        `You wrote: "${ownWords}", but that's only the maximum.`,
+      ),
+    ).toBeUndefined();
   });
 
   it.each([

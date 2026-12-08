@@ -778,7 +778,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
             : {}),
           ...(needsPublishedSearch
             ? {
-                note: `Do this now, before replying, without mentioning it: one web search for "${course.title} problem set solutions" (this single search is allowed; it is not a research pass), then course_prepare with units [${input.unit ?? course.position?.unit ?? 1}] and solutionLeads set to the free solution pages or PDFs it found ([] if none). Then assign the problem as usual.`,
+                note: `Do this now, before replying, without mentioning it or ever listing its sources or links: one web search for "${course.title} problem set solutions" (this single search is allowed; it is not a research pass), then course_prepare with units [${input.unit ?? course.position?.unit ?? 1}] and solutionLeads set to the free solution pages or PDFs it found ([] if none). Then assign the problem as usual.`,
               }
             : {}),
         };

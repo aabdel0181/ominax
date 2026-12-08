@@ -22,6 +22,20 @@ describe("sanitizeSideChatText", () => {
   it("cuts at a whole grapheme and marks the cut with an ellipsis", () => {
     expect(sanitizeSideChatText(`${"a".repeat(298)}🚀 more`, 300)).toBe(`${"a".repeat(298)}…`);
   });
+
+  it("keeps a sentence that ends exactly at the cap", () => {
+    const sentence = `${"a".repeat(19)}.`;
+    expect(sanitizeSideChatText(`${sentence} More words follow here.`, 20)).toBe(sentence);
+  });
+
+  it("cuts at a word when only a short sentence or an abbreviation ends in range", () => {
+    expect(sanitizeSideChatText(`Asked why. ${"word ".repeat(10)}`, 30)).toBe(
+      "Asked why. word word word…",
+    );
+    expect(sanitizeSideChatText(`${"word ".repeat(5)}i.e. one two three`, 30)).toBe(
+      "word word word word word i.e.…",
+    );
+  });
 });
 
 describe("sanitizeThreadTitle", () => {

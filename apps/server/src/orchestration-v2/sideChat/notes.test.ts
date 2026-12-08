@@ -76,6 +76,20 @@ describe("side-chat notes", () => {
     expect(capped?.endsWith("…")).toBe(true);
   });
 
+  // regression: walk r22 stored a phys note cut mid-word ("treats it as average vel…").
+  it("cuts an over-long note after its last full sentence, else at a word", () => {
+    const first =
+      "Asked how to work out the derivative of x(t) = 3t^2 with numbers and why it is not x/t.";
+    const second =
+      "The side chat took the limit of Δx/Δt on 3t^2 with a table of shrinking Δt and showed x/t changes when the origin moves.";
+    const third =
+      "It also drew the curve with secant lines closing in on the tangent at t = 2, where the slope settles at 12 metres per second as Δt shrinks.";
+    expect(normalizeSideChatNote(`${first} ${second} ${third}`)).toBe(`${first} ${second}`);
+
+    const words = normalizeSideChatNote(`${"velocity ".repeat(40)}end`);
+    expect(words).toBe(`${"velocity ".repeat(33).trimEnd()}…`);
+  });
+
   it("treats only messages a person sent as side-chat triggers", () => {
     expect(isUserAuthoredSideChatTrigger(userMessage())).toBe(true);
     expect(isUserAuthoredSideChatTrigger(userMessage({ createdBy: "agent" }))).toBe(false);
@@ -350,7 +364,7 @@ describe("nestedSideChatNotesFallback", () => {
     const capped = nestedSideChatNotesFallback({
       childNotes: [{ label: "Box", note: "n".repeat(500) }],
     });
-    expect(capped).toHaveLength(SIDE_CHAT_NOTE_MAX_CHARS);
+    expect(capped?.length).toBeLessThanOrEqual(SIDE_CHAT_NOTE_MAX_CHARS);
     expect(capped?.endsWith("…")).toBe(true);
   });
 });

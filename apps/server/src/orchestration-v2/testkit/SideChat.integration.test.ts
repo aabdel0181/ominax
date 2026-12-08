@@ -45,7 +45,7 @@ import * as ProjectionMaintenance from "../ProjectionMaintenance.ts";
 import * as ProjectStore from "../ProjectStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ThreadManagementService from "../ThreadManagementService.ts";
-import { SIDE_CHAT_OPENING_FRAMING } from "../sideChat/sideChatText.ts";
+import { SIDE_CHAT_OPENING_FRAMING, withSideChatWordsFirstNote } from "../sideChat/sideChatText.ts";
 import { makePromptRecordingAdapter } from "./PromptRecordingAdapter.ts";
 import * as ProviderReplayHarness from "./ProviderReplayHarness.ts";
 import * as ServerSettings from "../../serverSettings.ts";
@@ -707,7 +707,10 @@ describe("side chat opening context", () => {
         const [prompt] = promptsFor(switchPrompts, SIDE_CHAT_THREAD_ID);
         assert.isDefined(prompt);
         assert.equal(prompt!.split("Explain the highlighted idea.").length, 2);
-        assert.include(prompt, "User message:\nExplain the highlighted idea.\n$review");
+        assert.include(
+          prompt,
+          `User message:\n${withSideChatWordsFirstNote("Explain the highlighted idea.")}\n$review`,
+        );
       }),
     ),
   );
@@ -741,7 +744,7 @@ describe("side chat opening context", () => {
 
         const sidePrompts = promptsFor(prompts, SIDE_CHAT_THREAD_ID);
         assert.lengthOf(sidePrompts, 2);
-        assert.equal(sidePrompts[0], `${question}\n$review`);
+        assert.equal(sidePrompts[0], `${withSideChatWordsFirstNote(question)}\n$review`);
         assert.notInclude(sidePrompts[1], "$review");
         assert.lengthOf(injected, 1);
         assert.include(injected[0]!.history.context, SIDE_CHAT_OPENING_FRAMING);

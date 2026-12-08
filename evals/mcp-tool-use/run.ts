@@ -61,6 +61,7 @@ import {
   cardReplyProblem,
   EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
+  explainBackCopyProblem,
   foldCardReply,
   lessonCardAnswers,
   MAX_REPLY,
@@ -84,7 +85,10 @@ import {
   deliverContextHandoffs,
   withInlineContext,
 } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
-import { buildSideChatOpeningSummaryText } from "../../apps/server/src/orchestration-v2/sideChat/sideChatText.ts";
+import {
+  buildSideChatOpeningSummaryText,
+  withSideChatWordsFirstNote,
+} from "../../apps/server/src/orchestration-v2/sideChat/sideChatText.ts";
 import { sideChatOpeningHandoffId } from "../../apps/server/src/orchestration-v2/sideChat/sideChatOpening.ts";
 import { AnimationToolkit } from "../../apps/server/src/mcp/toolkits/animation/tools.ts";
 import { AttachmentToolkit } from "../../apps/server/src/mcp/toolkits/attachment/tools.ts";
@@ -1468,13 +1472,15 @@ export const buildMessages = (sample: Sample) => {
       : testCase.setup.prepBrief === undefined
         ? testCase.prompt
         : makePrepBrief(testCase.setup.prepBrief);
+  // T3 adds the words-first note to what a learner sends in a side chat, the same way.
+  const notedPrompt =
+    testCase.setup.sideChatOpening === undefined
+      ? withCardGradeNote(casePrompt)
+      : withSideChatWordsFirstNote(withCardGradeNote(casePrompt));
   const userText =
     testCase.promptContext === undefined
-      ? withCardGradeNote(casePrompt)
-      : projectComposerContextForProvider({
-          text: withCardGradeNote(casePrompt),
-          ...testCase.promptContext,
-        });
+      ? notedPrompt
+      : projectComposerContextForProvider({ text: notedPrompt, ...testCase.promptContext });
   const prompt =
     testCase.setup.sideChatOpening !== undefined
       ? withInlineContext(lessonSideChatOpening(testCase.setup.sideChatOpening), userText)
@@ -2662,15 +2668,21 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (
     isT3Name(call.name) &&
     name === "knowledge_map_mark_done" &&
-    sample.verdictPending &&
-    !sample.visibleSinceAnswer &&
+    withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
     parseCardAnswer(testCase.prompt)?.kind !== "skipped"
   ) {
     const answered = (testCase.setup.priorTurns ?? [])
       .flatMap((turn) => turn.toolCalls ?? [])
       .findLast((prior) => prior.tool === "question_card" || prior.tool === "quiz_card");
-    if (isRecord(answered?.input) && answered.input.purpose === "explain-back")
-      return failed(EXPLAIN_BACK_VERDICT_REQUIRED);
+    if (isRecord(answered?.input) && answered.input.purpose === "explain-back") {
+      const copied = explainBackCopyProblem(
+        withoutCardAnswerTag(testCase.prompt),
+        recentShownText(testCase),
+      );
+      if (copied !== undefined) return failed(copied);
+      if (sample.verdictPending && !sample.visibleSinceAnswer)
+        return failed(EXPLAIN_BACK_VERDICT_REQUIRED);
+    }
   }
   // T3 answers device calls from the world. A mock that is a T3 device error fails inside T3.
   const failure = deviceFailure(mock);
@@ -2865,6 +2877,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             : [],
         ),
         ...(question?.keyPoints === undefined ? {} : { keyPoints: question.keyPoints }),
+        explanation: quiz?.explanation ?? question?.explanation,
         freeTextCard:
           question !== undefined && question.number === undefined && question.blanks === undefined,
         earlierText: priorVisibleText,

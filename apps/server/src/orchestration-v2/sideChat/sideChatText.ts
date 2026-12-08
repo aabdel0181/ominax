@@ -445,6 +445,14 @@ export const SIDE_CHAT_OPENING_FRAMING = [
   "Don't change files unless the user explicitly asks you to.",
 ].join("\n");
 
+// At Extra High, side chats laid out a picture for 100-150 s before any word (walk r22, APP-205).
+const SIDE_CHAT_WORDS_FIRST =
+  "The learner is waiting: before any other tool call, send the answer's words (as text or with send_to_user), thinking only as much as those words need. Leave any picture, its layout and its coordinates until they are sent.";
+
+/** The provider text of a message the learner sent in a side chat, with the words-first note. */
+export const withSideChatWordsFirstNote = (text: string): string =>
+  `${text}\n\n${SIDE_CHAT_WORDS_FIRST}`;
+
 function sideChatOpeningFraming(instructions: string | undefined): string {
   const teaching = instructions?.trim() || SIDE_CHAT_DEFAULT_TEACHING_LINE;
   return SIDE_CHAT_OPENING_FRAMING.replace(SIDE_CHAT_DEFAULT_TEACHING_LINE, () =>

@@ -107,8 +107,12 @@ export function sanitizeThreadTitle(raw: string): string {
 }
 
 const NO_SIDE_CHAT_TEXT = /^(?:null|none|n\/a)\.?$/i;
+const SENTENCE_END = /(?<!\b(?:e\.g|i\.e))[.!?]["'”’)\]]*(?=\s)/gu;
 
-/** Trims side-chat text to `maxChars` UTF-16 units; empty text and "null"-like answers become `null`. */
+/**
+ * Trims side-chat text to `maxChars` UTF-16 units, cutting an over-long text after its last full
+ * sentence, or at a word with an ellipsis when none fits. Empty and "null"-like answers become `null`.
+ */
 export function sanitizeSideChatText(raw: string | null, maxChars: number): string | null {
   const text = raw?.trim() ?? "";
   if (text.length === 0 || NO_SIDE_CHAT_TEXT.test(text)) {
@@ -117,7 +121,18 @@ export function sanitizeSideChatText(raw: string | null, maxChars: number): stri
   if (text.length <= maxChars) {
     return text;
   }
-  return `${truncateGraphemes(text, maxChars - 1)}…`;
+  // A note cut mid-word reached the lesson and the learner (walk r22), so cut at a sentence end.
+  const lastSentence = [
+    ...text.slice(0, truncateGraphemes(text, maxChars).length + 1).matchAll(SENTENCE_END),
+  ].at(-1);
+  // A short first sentence alone would drop most of the note, so then cut at a word instead.
+  const sentenceEnd = lastSentence === undefined ? 0 : lastSentence.index + lastSentence[0].length;
+  if (sentenceEnd >= maxChars / 2) {
+    return text.slice(0, sentenceEnd);
+  }
+  const words = truncateGraphemes(text, maxChars - 1);
+  const lastSpace = text.slice(0, words.length + 1).search(/\s\S*$/u);
+  return `${(lastSpace > 0 ? text.slice(0, lastSpace) : words).trimEnd()}…`;
 }
 
 function cliLabel(cliName: string): string {

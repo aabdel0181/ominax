@@ -123,7 +123,11 @@ import {
   sideChatOpeningHandoffId,
 } from "./sideChat/sideChatOpening.ts";
 import { isSideChatNotesHandoff, isUserAuthoredSideChatTrigger } from "./sideChat/notes.ts";
-import { buildSideChatOpeningSummaryText, readySideChatSummary } from "./sideChat/sideChatText.ts";
+import {
+  buildSideChatOpeningSummaryText,
+  readySideChatSummary,
+  withSideChatWordsFirstNote,
+} from "./sideChat/sideChatText.ts";
 import { buildSideChatSkillMentions } from "./sideChat/sideChatSkills.ts";
 
 // Dropped whole, rather than failing the turn or forcing a fresh native thread, when they do not fit.
@@ -1495,10 +1499,16 @@ export const layer: Layer.Layer<
       });
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
+      const cardNotedText = withCardGradeNote(providerMessage.text);
       const messageText = withMessageSenderNote(
         providerMessage,
         projectComposerContextForProvider({
-          text: withCardGradeNote(providerMessage.text),
+          text:
+            projection.thread.sideChat !== undefined &&
+            isUserAuthoredSideChatTrigger(providerMessage) &&
+            !isSlashCommandMessage(providerMessage)
+              ? withSideChatWordsFirstNote(cardNotedText)
+              : cardNotedText,
           records: providerMessage.context?.records ?? [],
         }),
       );
