@@ -248,6 +248,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly question?: string;
   readonly terms?: ReadonlyArray<CardTerm>;
   readonly verdict: string | undefined;
+  readonly explanation: string | undefined;
 }) {
   const staleReference = yield* referenceStillLoadingProblem(
     `${input.verdict ?? ""}\n${input.reply}`,
@@ -612,6 +613,7 @@ const handlers = {
         answers: lessonCardAnswers(card),
         question: card.question,
         terms: input.terms,
+        explanation: card.explanation,
         quiz: {
           question: card.question,
           wrongOptions: card.wrongOptions.map((wrong) => wrong.option),
@@ -689,6 +691,7 @@ const handlers = {
         terms: input.terms,
         ...(card.keyPoints === undefined ? {} : { keyPoints: card.keyPoints }),
         freeTextCard: card.number === undefined && card.blanks === undefined,
+        explanation: card.explanation,
       });
       const picturesChecked = yield* checkEarlierPictures(
         card,

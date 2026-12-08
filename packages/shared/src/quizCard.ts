@@ -44,6 +44,8 @@ export function cardReplyProblem(input: {
   readonly checksExplainBack?: boolean;
   /** The learner's last message answered the opening check. */
   readonly afterOpeningCheck?: boolean;
+  /** The card's own worked explanation, shown once the learner answers. */
+  readonly explanation?: string | undefined;
 }): string | undefined {
   // Explained cards already show their why, so a required why only repeats it (APP-190/196).
   const cardExplained = Boolean(input.answeredFeedback?.trim());
@@ -139,6 +141,19 @@ export function cardReplyProblem(input: {
   ];
   if (untaught.length > 0)
     return `This card uses ${untaught.join(", ")}, which no visible text has shown the learner yet (a picture's labels and your thinking don't count). Say what each stands for in reply, or list it in terms with its meaning, then call the card again.`;
+  // Walk r22 forces card 6: the explanation took a square root the lesson never showed.
+  const seenRaw = [
+    input.earlierText,
+    input.shownText,
+    input.answeredFeedback,
+    lead,
+    ...(input.terms ?? []).map((term) => term.term),
+  ].join("\n");
+  const operation = OPERATIONS.find(
+    ({ written }) => written.test(input.explanation ?? "") && !written.test(seenRaw),
+  );
+  if (operation !== undefined)
+    return `This card's explanation uses ${operation.name}, which no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach that step in words, in reply or with send_to_user, then call the card again.`;
   if (input.purpose !== undefined) return undefined;
   if (input.number !== undefined) {
     if (
@@ -166,6 +181,21 @@ export function cardReplyProblem(input: {
   if (input.shownBefore + input.reply.trim().length >= MIN_CARD_REPLY_CHARS) return undefined;
   return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : cardExplained ? "The card already shows right or wrong, its explanation and the wrong idea; don't repeat them." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If your earlier visible words already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it was taught only in a picture or your thinking, or not at all, teach it in words (any formula with each symbol explained) and why it holds, without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
 }
+
+// Each matches the operation's symbol and its name, so either form counts as shown.
+const OPERATIONS = [
+  { name: "a square root (√)", written: /√|\\sqrt(?![A-Za-z])|square[- ]roots?/iu },
+  {
+    name: "a logarithm (ln or log)",
+    written: /\\(?:ln|log)(?![A-Za-z])|(?<![A-Za-z])(?:ln|log)\s*\(|logarithm|natural log/iu,
+  },
+  {
+    name: "an inverse trig function (like sin⁻¹)",
+    written:
+      /arc(?:sin|cos|tan)|(?:sin|cos|tan)\s*(?:⁻¹|\^\s*\{?\s*[-−]\s*1\s*\}?)|inverse (?:sine|cosine|tangent)/iu,
+  },
+  { name: "an integral (∫)", written: /∫|\\int(?![A-Za-z])|integral/iu },
+];
 
 function numericAnswerAppears(
   shown: string,
@@ -382,6 +412,36 @@ export function explainBackRetestProblem(
   return before?.kind === "explain-back"
     ? "Not saved: their restatement follows your correction, so check the corrected idea with a new case (a question_card with number or blanks, applying it to a situation you haven't described) before saving."
     : undefined;
+}
+
+const plainWords = (text: string) =>
+  text
+    .toLocaleLowerCase()
+    .replace(/['’]/gu, "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/**
+ * Refuses saving an explain-back answer that repeats 10+ consecutive words of the tutor text shown
+ * just before it (walk r22 forces: the passing explanation copied the correction).
+ */
+export function explainBackCopyProblem(answer: string, recentText: string): string | undefined {
+  const [said, shown] = [plainWords(answer), plainWords(recentText)];
+  // Longest common run of words, one row of the table at a time.
+  let best = { end: 0, length: 0 };
+  let previous = new Array<number>(shown.length + 1).fill(0);
+  for (let i = 1; i <= said.length; i++) {
+    const row = new Array<number>(shown.length + 1).fill(0);
+    for (let j = 1; j <= shown.length; j++) {
+      if (said[i - 1] !== shown[j - 1]) continue;
+      row[j] = previous[j - 1]! + 1;
+      if (row[j]! > best.length) best = { end: i, length: row[j]! };
+    }
+    previous = row;
+  }
+  if (best.length < 10) return undefined;
+  const run = said.slice(best.end - best.length, best.end).join(" ");
+  return `Not saved: their explanation repeats your text above word for word ("${run}"), so it doesn't show they can explain it. Tell them it isn't saved yet, check the idea with a question_card with number or blanks on a new case, and ask for the explanation again later, after other work.`;
 }
 
 export interface QuestionCard {

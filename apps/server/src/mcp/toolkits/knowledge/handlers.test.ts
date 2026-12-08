@@ -229,6 +229,30 @@ it.effect("refuses an explain-back save until a verdict is visible", () =>
   }),
 );
 
+it.effect("refuses an explain-back save that copies the tutor text above it", () =>
+  Effect.gen(function* () {
+    const correction =
+      "A still block's friction is exactly as big as it needs to be to cancel the downhill part, and no bigger.";
+    const refusal = yield* Effect.exit(
+      markDone(
+        [card("eb1", 1, "explain-back")],
+        [
+          {
+            ...visibleTutorMessage(correction),
+            id: "correction",
+            createdAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
+          },
+          { ...explainBackAnswer("eb1"), text: `${correction}\n\n(card eb1)` },
+          visibleTutorMessage("That holds."),
+        ],
+      ),
+    ).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* TestClock.adjust("1 second");
+    const refused = yield* Fiber.join(refusal);
+    expect(Exit.isFailure(refused) && String(refused.cause)).toContain("word for word");
+  }),
+);
+
 it.effect("saves without a verdict when the last answer wasn't an explain-back", () =>
   Effect.gen(function* () {
     expect((yield* markDone([card("card-1", 1)], [answer("card-1")])).at(-1)?.result).toMatchObject(

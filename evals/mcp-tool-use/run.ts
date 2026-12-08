@@ -61,6 +61,7 @@ import {
   cardReplyProblem,
   EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
+  explainBackCopyProblem,
   foldCardReply,
   lessonCardAnswers,
   MAX_REPLY,
@@ -2662,15 +2663,21 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (
     isT3Name(call.name) &&
     name === "knowledge_map_mark_done" &&
-    sample.verdictPending &&
-    !sample.visibleSinceAnswer &&
+    withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
     parseCardAnswer(testCase.prompt)?.kind !== "skipped"
   ) {
     const answered = (testCase.setup.priorTurns ?? [])
       .flatMap((turn) => turn.toolCalls ?? [])
       .findLast((prior) => prior.tool === "question_card" || prior.tool === "quiz_card");
-    if (isRecord(answered?.input) && answered.input.purpose === "explain-back")
-      return failed(EXPLAIN_BACK_VERDICT_REQUIRED);
+    if (isRecord(answered?.input) && answered.input.purpose === "explain-back") {
+      const copied = explainBackCopyProblem(
+        withoutCardAnswerTag(testCase.prompt),
+        recentShownText(testCase),
+      );
+      if (copied !== undefined) return failed(copied);
+      if (sample.verdictPending && !sample.visibleSinceAnswer)
+        return failed(EXPLAIN_BACK_VERDICT_REQUIRED);
+    }
   }
   // T3 answers device calls from the world. A mock that is a T3 device error fails inside T3.
   const failure = deviceFailure(mock);
@@ -2865,6 +2872,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             : [],
         ),
         ...(question?.keyPoints === undefined ? {} : { keyPoints: question.keyPoints }),
+        explanation: quiz?.explanation ?? question?.explanation,
         freeTextCard:
           question !== undefined && question.number === undefined && question.blanks === undefined,
         earlierText: priorVisibleText,

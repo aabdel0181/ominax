@@ -15,6 +15,7 @@ import {
   withoutShownVerdictSentences,
   cardReplyProblem,
   explainBackClaimsProblem,
+  explainBackCopyProblem,
   explainBackRetestProblem,
   foldCardReply,
   MIN_CARD_REPLY_CHARS,
@@ -423,6 +424,25 @@ The full recipe for a block sliding down a ramp:
         quiz: { question: "Which symbol is the grip number?", wrongOptions: ["θ", "ρ"] },
       }),
     ).toBeUndefined();
+  });
+
+  it("refuses a card whose explanation uses an operation no visible text has taught (walk r22 forces)", () => {
+    const input = {
+      reply: `Now run the triangle backwards. The weight is 10 N and its into-ramp part is 8 N. ${"x".repeat(200)}`,
+      earlierText: String.raw`The two parts and the weight make a right triangle, so $c^2 = a^2 + b^2$, where $a^2$ means a times a.`,
+      question: "What is the downhill part, in newtons?",
+      number: { answer: 6, tolerance: 0.1 },
+      explanation: String.raw`$10^2 - 8^2 = 36$, so the downhill part is $\sqrt{36} = 6$ N.`,
+      shownBefore: 250,
+    };
+    expect(cardReplyProblem(input)).toMatch(/explanation uses a square root/u);
+    expect(
+      cardReplyProblem({
+        ...input,
+        earlierText: `${input.earlierText} To undo a square, take the square root: √36 = 6.`,
+      }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...input, explanation: "10 − 8 = 2" })).toBeUndefined();
   });
 
   it("a Source line that states the answer refuses the card", () => {
@@ -1082,6 +1102,24 @@ The full recipe for a block sliding down a ramp:
     expect(explainBackRetestProblem([eb("eb1"), open, eb("eb2")], answered, "eb2")).toMatch(
       /new case/u,
     );
+  });
+
+  it("refuses saving an explain-back that copies the tutor text above (walk r22 forces)", () => {
+    const correction = String.raw`**$\mu_s F_N$ is a ceiling, not the actual friction.** A still block's friction is exactly as big as it needs to be to cancel the downhill part, and no bigger. It only reaches $\mu_s F_N$ when the block is right on the edge of slipping.`;
+    expect(
+      explainBackCopyProblem(
+        "split the weight. mu_s FN is a ceiling, not the actual friction. a still blocks friction is exactly as big as it needs to be to cancel the downhill part, and no bigger. it only reaches mu_s FN when the block is right on the edge of slipping.",
+        correction,
+      ),
+    ).toMatch(
+      /word for word \("is a ceiling not the actual friction a still blocks friction is exactly as big as it needs to be to cancel the downhill part and no bigger it only reaches mu s"\)/u,
+    );
+    expect(
+      explainBackCopyProblem(
+        "mu_s FN is only the most friction can be. when the block stays still, friction matches the downhill part exactly, and it hits that maximum only right before the block slips.",
+        correction,
+      ),
+    ).toBeUndefined();
   });
 
   it.each([

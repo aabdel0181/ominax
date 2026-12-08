@@ -4,6 +4,7 @@ import {
   cardAnswerId,
   EXPLAIN_BACK_VERDICT_REQUIRED,
   explainBackClaimsProblem,
+  explainBackCopyProblem,
   explainBackRetestProblem,
   parseCardAnswer,
 } from "@t3tools/shared/quizCard";
@@ -106,7 +107,6 @@ const handlers = {
         const shown = yield* readShownTutor;
         if (
           shown?.answeredCardId === undefined ||
-          shown.visibleSinceAnswer ||
           parseCardAnswer(shown.answeredCardText ?? "")?.kind === "skipped"
         )
           return undefined;
@@ -119,7 +119,11 @@ const handlers = {
             item.id === shown.answeredCardId &&
             (item.input as { readonly purpose?: unknown } | null)?.purpose === "explain-back",
         );
-        return answeredCard === undefined ? undefined : EXPLAIN_BACK_VERDICT_REQUIRED;
+        if (answeredCard === undefined) return undefined;
+        return (
+          explainBackCopyProblem(shown.answeredCardText ?? "", shown.recentText) ??
+          (shown.visibleSinceAnswer ? undefined : EXPLAIN_BACK_VERDICT_REQUIRED)
+        );
       });
       const firstVerdictProblem = yield* explainBackVerdictProblem;
       const verdictProblem =
