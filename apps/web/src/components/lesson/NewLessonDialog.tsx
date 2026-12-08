@@ -1,18 +1,14 @@
 import {
   CommandId,
   DEFAULT_SERVER_SETTINGS,
-  type EnvironmentId,
-  type ProjectId,
   type ServerProviderModel,
   ThreadId,
   ModelSelection,
   ProviderInstanceId,
-  type ScopedProjectRef,
   supportsLessonProjects,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { createModelSelection } from "@t3tools/shared/model";
-import { create } from "zustand";
 import { useId, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { serverEnvironment } from "../../state/server";
@@ -21,7 +17,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
 import {
@@ -52,25 +48,7 @@ import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { TraitsPicker } from "../chat/TraitsPicker";
 import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "../settings/settingsLayout";
 import { randomUUID } from "../../lib/utils";
-
-type Request = {
-  projectRef: ScopedProjectRef;
-  inProject?: boolean;
-  source?: { threadId: string; excerpt: string };
-};
-const useLessonDialog = create<{ request: Request | null }>(() => ({ request: null }));
-// Opened from a project's thread or draft, the lesson defaults to that project.
-export function newLessonRequest(
-  open: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId } | null | undefined,
-  fallback: ScopedProjectRef | null,
-): Request | null {
-  if (open)
-    return { projectRef: scopeProjectRef(open.environmentId, open.projectId), inProject: true };
-  return fallback ? { projectRef: fallback } : null;
-}
-export function openNewLesson(request: Request) {
-  useLessonDialog.setState({ request });
-}
+import type { NewLessonRequest } from "./NewLessonDialogHost";
 
 const LESSON_MODEL_SCHEMA = Schema.NullOr(ModelSelection);
 
@@ -136,14 +114,13 @@ const historyOptions = [
   ["want-depth", "Know it, want depth", "Skip the basics"],
 ] as const;
 
-export function NewLessonDialogHost() {
-  const request = useLessonDialog((state) => state.request);
-  const close = () => useLessonDialog.setState({ request: null });
-  if (request === null) return null;
-  return <NewLessonDialog request={request} onClose={close} />;
-}
-
-function NewLessonDialog({ request, onClose }: { request: Request; onClose: () => void }) {
+export function NewLessonDialog({
+  request,
+  onClose,
+}: {
+  request: NewLessonRequest;
+  onClose: () => void;
+}) {
   const navigate = useNavigate();
   const createLesson = useAtomCommand(serverEnvironment.createLesson, { reportFailure: true });
   const [topic, setTopic] = useState(request.source?.excerpt ?? "");
