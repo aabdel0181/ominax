@@ -38,6 +38,15 @@ type NudgeMessage = Pick<
   "id" | "runId" | "role" | "text" | "createdBy" | "creationSource" | "createdAt"
 >;
 
+const isCard = (message: NudgeMessage) =>
+  message.role === "assistant" && message.id.endsWith(":reply");
+
+const latestLessonCard = (messages: ReadonlyArray<NudgeMessage>) =>
+  messages
+    .filter(isCard)
+    .toSorted((a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt))
+    .at(-1);
+
 /**
  * A lesson run the learner started ended with no card open and nothing else to answer. Runs
  * started by a server message, the nudge's own included, never qualify, so a lesson is nudged at
@@ -104,10 +113,19 @@ export function shouldNudgeLessonCard(input: {
     ),
   );
   const cardOpen = messages.some(
-    (message) =>
-      message.role === "assistant" &&
-      message.id.endsWith(":reply") &&
-      !answered.has(message.id.slice(0, -":reply".length)),
+    (message) => isCard(message) && !answered.has(message.id.slice(0, -":reply".length)),
+  );
+  const lastCard = latestLessonCard(messages);
+  // A save with no card since wrapped the lesson up, even a few turns back (walk r26 cw2).
+  const savedSinceLastCard = turnItems.some(
+    (item) =>
+      item.type === "dynamic_tool" &&
+      resolveT3McpToolId(item.toolName) === "knowledge_map_mark_done" &&
+      item.status === "completed" &&
+      !compactDynamicToolOutput(item.output)?.isError &&
+      (lastCard === undefined ||
+        DateTime.toEpochMillis(item.startedAt ?? item.updatedAt) >
+          DateTime.toEpochMillis(lastCard.createdAt)),
   );
   return (
     thread.lesson !== undefined &&
@@ -128,14 +146,7 @@ export function shouldNudgeLessonCard(input: {
         courseProblemSkippedCardId(item) !== undefined &&
         !compactDynamicToolOutput(item.output)?.isError,
     ) &&
-    !turnItems.some(
-      (item) =>
-        item.runId === completedRun.id &&
-        item.type === "dynamic_tool" &&
-        resolveT3McpToolId(item.toolName) === "knowledge_map_mark_done" &&
-        item.status === "completed" &&
-        !compactDynamicToolOutput(item.output)?.isError,
-    ) &&
+    !savedSinceLastCard &&
     !runs.some(
       (run) =>
         run.status === "queued" || ACTIVE_RUN_STATUSES.some((status) => status === run.status),
@@ -177,15 +188,17 @@ export const make = Effect.gen(function* () {
       if (thread?.lesson === undefined) return;
       // A learner who writes back at once needs no nudge, and would otherwise queue behind it.
       yield* Effect.sleep("5 seconds");
-      const records = yield* projections.getThreadRecords(
-        threadId,
-        ["runs", "messages", "turnItems"],
-        {
-          turnItemRunIds: [completedRun.id],
-          turnItemTypes: ["dynamic_tool"],
-        },
+      const records = yield* projections.getThreadRecords(threadId, ["runs", "messages"]);
+      const cardRun = records.runs.find(
+        (run) => run.id === latestLessonCard(records.messages)?.runId,
       );
-      if (!shouldNudgeLessonCard({ ...records, completedRun })) return;
+      const { turnItems } = yield* projections.getThreadRecords(threadId, ["turnItems"], {
+        turnItemRunIds: records.runs
+          .filter((run) => run.ordinal >= (cardRun?.ordinal ?? 0))
+          .map((run) => run.id),
+        turnItemTypes: ["dynamic_tool"],
+      });
+      if (!shouldNudgeLessonCard({ ...records, turnItems, completedRun })) return;
       yield* orchestrator.dispatch(lessonCardNudgeCommand(threadId, completedRun.id));
     },
     (effect, threadId) =>

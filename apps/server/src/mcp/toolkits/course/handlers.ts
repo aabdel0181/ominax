@@ -236,7 +236,14 @@ const handlers = {
         .pipe(Effect.mapError(fail));
       const { course: readCourse, index, unit: details, ...read } = unit;
       const from = readCourse.position?.unit ?? 0;
-      const ahead = thread.threadId === readCourse.lessonThreadId && input.unit > from;
+      const pset = readCourse.position?.pset;
+      // A later worked example of the set in progress is a look-ahead for a problem's method.
+      const lookAhead =
+        input.unit > from + 1 &&
+        pset !== undefined &&
+        readCourse.problemSets?.[pset - 1]?.workedExampleUnits?.includes(input.unit) === true;
+      const ahead =
+        thread.threadId === readCourse.lessonThreadId && input.unit > from && !lookAhead;
       const skipAsk = ahead ? yield* skippedUnitsProblem(readCourse, from, input.unit) : undefined;
       // D141: the learner decides skips, so a refused jump is read-only until they answer.
       const current =
