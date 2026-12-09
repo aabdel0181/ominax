@@ -184,17 +184,16 @@ it.effect("course progress asks before skipping taught units", () =>
       messages = [learner("I know units 2 and 3; skip ahead")];
       const allowedTyped = yield* invoke("course_update", { position: { unit: 4 } });
       expect(allowedTyped.at(-1)?.result).toMatchObject({ position: { unit: 4 } });
-      // Walk r26 phys: reading a set's later worked example dropped the set from the saved spot.
+      // Walk r26 phys: reading a later unit for a problem's method dropped the set from the saved spot.
       const inSet = { unit: 1, pset: 1, problem: "2a" };
-      course = {
-        ...course,
-        position: inSet,
-        problemSets: [{ title: "Set 1", hasSolution: false, workedExampleUnits: [2, 4] }],
-      };
+      course = { ...course, position: inSet };
       const lookAhead = yield* invoke("course_read", { unit: 4 });
-      expect(lookAhead.at(-1)?.result).toMatchObject({ position: inSet });
+      expect(lookAhead.at(-1)?.result).toMatchObject({
+        position: inSet,
+        message: expect.stringContaining("problem set 1"),
+      });
       const next = yield* invoke("course_read", { unit: 2 });
-      expect(next.at(-1)?.result).toMatchObject({ position: { unit: 2 } });
+      expect(next.at(-1)?.result).toHaveProperty("position", { unit: 2 });
       return update;
     }).pipe(
       Effect.provide(
