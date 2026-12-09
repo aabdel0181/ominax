@@ -540,7 +540,11 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const onOpenRelatedThreadStable = useStableCallback(onOpenRelatedThread);
   const childThreadInputs = useChildThreadInputs(activeThreadRef);
   // A side chat is answered in its lesson's panel, so its request opens there.
-  const onOpenChildThread = (threadId: ThreadId, threadEnvironmentId?: EnvironmentId) => {
+  const onOpenChildThread = (
+    threadId: ThreadId,
+    threadEnvironmentId?: EnvironmentId,
+    intent?: SideThreadOpenIntent,
+  ) => {
     const child = childThreadInputs.find((thread) => thread.id === threadId);
     return child !== undefined && isSideChatThread(child)
       ? openThreadTarget({
@@ -549,7 +553,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
           target: resolveThreadOpenTarget(child),
           currentThreadRef: activeThreadRef,
         })
-      : onOpenRelatedThread(threadId, threadEnvironmentId);
+      : onOpenRelatedThread(threadId, threadEnvironmentId, intent);
   };
   const onOpenChildThreadStable = useStableCallback(onOpenChildThread);
   const childInputNow = childInputNowItem(

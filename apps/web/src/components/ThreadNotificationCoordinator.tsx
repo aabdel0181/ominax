@@ -182,7 +182,14 @@ export function startThreadNotifications(
         thread,
         activeEnvironmentId: active.environmentId,
         activeThreadId: active.threadId,
-        documentActive: document.visibilityState === "visible" && document.hasFocus(),
+        // A popped-out lesson draws its side-chat panel in neither window.
+        documentActive:
+          document.visibilityState === "visible" &&
+          document.hasFocus() &&
+          !(
+            thread.sideChat &&
+            isThreadPoppedOut({ environmentId, threadId: thread.sideChat.lessonThreadId })
+          ),
       })
     )
       return;
