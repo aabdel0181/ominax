@@ -227,8 +227,22 @@ describe("shouldNudgeLessonCard", () => {
     expect(
       shouldNudgeLessonCard(input({ turnItems: [{ ...save, output: { isError: true } }] })),
     ).toBe(true);
+    // Walk r26 cw2: the save wrapped up, then an unrelated request's reply was nudged.
+    const earlierSave = { ...save, runId: RunId.make("earlier-run") };
+    expect(shouldNudgeLessonCard(input({ turnItems: [earlierSave] }))).toBe(false);
+    const laterCard = {
+      ...learnerMessage,
+      id: MessageId.make("card-2:reply"),
+      role: "assistant",
+      createdAt: DateTime.makeUnsafe("2026-12-03T00:00:10Z"),
+    } as const;
+    const answer = {
+      ...learnerMessage,
+      text: 'Quiz answer: "a", right.\n\n(card card-2)',
+      createdAt: DateTime.makeUnsafe("2026-12-03T00:00:20Z"),
+    } as const;
     expect(
-      shouldNudgeLessonCard(input({ turnItems: [{ ...save, runId: RunId.make("earlier-run") }] })),
+      shouldNudgeLessonCard(input({ messages: [laterCard, answer], turnItems: [earlierSave] })),
     ).toBe(true);
     expect(
       shouldNudgeLessonCard(input({ turnItems: [{ ...save, toolName: "knowledge_map_read" }] })),
