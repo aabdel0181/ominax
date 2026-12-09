@@ -109,29 +109,26 @@ const skippedUnitsProblem = Effect.fn("course.skippedUnitsProblem")(function* (
 ) {
   const skipped = to - from === 2 ? `unit ${from + 1}` : `units ${from + 1}–${to - 1}`;
   const ask = `moving to unit ${to} skips ${skipped}, which the learner hasn't said to skip. Ask first: one question_card with purpose opening-check, such as "Skip ${skipped} (what they cover)? Reply skip or keep.", with one line on why; then skip or teach unit ${from + 1} as they answer.`;
-  if (to <= from + 1 || course.units.slice(from, to - 1).every((unit) => !unit.hasText))
-    return undefined;
-  const latest = yield* readThread(undefined, ["messages"]).pipe(
-    Effect.map((result) =>
-      result.projection.messages
-        .filter((message) => message.role === "user" && message.creationSource !== "server")
-        .toSorted(
-          (a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt),
-        )
-        .at(-1),
-    ),
+  // OCW demo units have no transcript to teach from; own and caption-less YouTube courses have none at all.
+  const teachable = (unit: Course["units"][number]) =>
+    unit.hasText || course.kind === "ours" || course.kind === "youtube";
+  if (to <= from + 1 || !course.units.slice(from, to - 1).some(teachable)) return undefined;
+  const read = yield* readThread(undefined, ["messages"]).pipe(
     Effect.orElseSucceed(() => undefined),
   );
+  const latest = read?.projection.messages
+    .filter((message) => message.role === "user" && message.creationSource !== "server")
+    .toSorted((a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt))
+    .at(-1);
   const cardId = latest === undefined ? undefined : cardAnswerId(latest.text);
-  if (latest === undefined || cardId === undefined) return undefined;
+  if (read === undefined || latest === undefined || cardId === undefined) return undefined;
   const answer = withoutCardAnswerTag(latest.text);
-  if (parseCardAnswer(answer) === undefined && /\bskip/iu.test(answer)) return undefined;
-  const { caller, threads } = yield* loadCaller().pipe(
-    Effect.orElseSucceed(() => ({ caller: undefined, threads: undefined })),
-  );
-  if (caller === undefined || threads === undefined) return ask;
-  const result = yield* threads
-    .getTurnItem({ threadId: caller.id, itemId: TurnItemId.make(cardId) })
+  const parsed = parseCardAnswer(answer);
+  const said = parsed === undefined ? answer : parsed.kind === "quiz" ? (parsed.answer ?? "") : "";
+  if (new RegExp(`\\bskip|\\b${to}\\b`, "iu").test(said)) return undefined;
+  if (read.caller === undefined) return ask;
+  const result = yield* read.threads
+    .getTurnItem({ threadId: read.caller.id, itemId: TurnItemId.make(cardId) })
     .pipe(Effect.orElseSucceed(() => ({ item: null })));
   const item = result.item?.type === "dynamic_tool" ? result.item : undefined;
   const card = item === undefined ? undefined : lessonCardFromToolItem(item);
@@ -295,17 +292,15 @@ const handlers = {
           : undefined);
       const service = yield* CourseService.CourseService;
       const course = yield* getOwnedCourse(service, thread.threadId, input.courseId);
-      if (position !== undefined) {
-        const from = course.position?.unit ?? 0;
-        if (position.unit > from + 1) {
-          const skipAsk = yield* skippedUnitsProblem(course, from, position.unit);
-          if (skipAsk !== undefined)
-            return yield* new OrchestratorMcpFailure({
-              code: "invalid_request",
-              message: skipAsk[0]!.toUpperCase() + skipAsk.slice(1),
-            });
-        }
-      }
+      const skipAsk =
+        position === undefined
+          ? undefined
+          : yield* skippedUnitsProblem(course, course.position?.unit ?? 0, position.unit);
+      if (skipAsk !== undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: skipAsk[0]!.toUpperCase() + skipAsk.slice(1),
+        });
       const updated = yield* service
         .update({
           courseId: course.id,

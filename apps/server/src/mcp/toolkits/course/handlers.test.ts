@@ -94,7 +94,7 @@ it.effect("course progress asks before skipping taught units", () =>
     const threadId = ThreadId.make("lesson");
     const courseUnits = ["One", "Two", "Three", "Four"].map((title) => ({
       title,
-      hasText: true,
+      hasText: false,
       prepared: { plan: false, quiz: false },
     }));
     let course: Course = {
@@ -172,6 +172,10 @@ it.effect("course progress asks before skipping taught units", () =>
         message: expect.stringContaining("Read only"),
       });
       expect(update).not.toHaveBeenCalled();
+      messages = [learner("Unit 4, I know the rest\n\n(card card-1)")];
+      const named = yield* invoke("course_update", { position: { unit: 4 } });
+      expect(named.at(-1)?.result).toMatchObject({ position: { unit: 4 } });
+      course = { ...course, position: { unit: 1 } };
       cardQuestion = "Skip units 2–3 (1D position)? Reply skip or keep.";
       messages = [learner("keep\n\n(card card-1)")];
       const allowedCard = yield* invoke("course_update", { position: { unit: 4 } });
@@ -188,6 +192,6 @@ it.effect("course progress asks before skipping taught units", () =>
         ),
       ),
     );
-    expect(result).toHaveBeenCalledTimes(2);
+    expect(result).toHaveBeenCalledTimes(3);
   }),
 );
