@@ -17,6 +17,7 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
+import * as ProcessRunner from "../../../processRunner.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as CourseHandlers from "./handlers.ts";
 import { CourseToolkit } from "./tools.ts";
@@ -140,6 +141,7 @@ it.effect("course progress asks before skipping taught units", () =>
           Effect.succeed({ course, unit: course.units[unit - 1]!, index: unit - 1, text: "text" }),
         cachedConcepts: Effect.succeed([]),
       }),
+      Layer.mock(ProcessRunner.ProcessRunner)({}),
       Layer.mock(ThreadManagement.ThreadManagementService)({
         getThreadShell: () => Effect.succeed(shell),
         getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
