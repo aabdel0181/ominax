@@ -9370,7 +9370,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.usageLimitContinuationOfRunId === undefined
           ? {}
           : { usageLimitContinuationOfRunId: command.usageLimitContinuationOfRunId }),
-        ...(answeringBeside === undefined ? {} : { carriesCardAnswerOfRunId: answeringBeside.id }),
+        // Only the send that stopped it: a later one finds it still live, or the learner's Stop.
+        ...(queuedRunStop?.reason === RUN_STOPPED_FOR_CARD_ANSWERS_REASON
+          ? { carriesCardAnswerOfRunId: queuedRunStop.runId }
+          : {}),
         ...(continuedTaskId === undefined ? {} : { delegatedTaskId: continuedTaskId }),
         ...(freshContext ? { freshContext: true } : {}),
         ...output,

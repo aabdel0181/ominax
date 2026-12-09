@@ -1504,8 +1504,9 @@ export const layer: Layer.Layer<
       let resumeFellBack = false;
       // A stopped reply's answer never reached the provider, or reached Claude marked interrupted,
       // which the tutor read as withdrawn (APP-214b).
-      const carriedAnswers = carriedCardAnswerRuns(run, projection.runs).flatMap((source) =>
-        projection.messages.filter((candidate) => candidate.id === source.userMessageId),
+      const carriedAnswers = carriedCardAnswerRuns(resumeSource ?? run, projection.runs).flatMap(
+        (source) =>
+          projection.messages.filter((candidate) => candidate.id === source.userMessageId),
       );
       const cardNotedText = [
         ...(carriedAnswers.length === 0
