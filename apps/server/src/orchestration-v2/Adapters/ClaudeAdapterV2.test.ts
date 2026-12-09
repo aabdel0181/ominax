@@ -1315,6 +1315,8 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         assert.deepEqual(lessonOptions?.settingSources, ["project"]);
         assert.isTrue(lessonOptions?.strictMcpConfig);
         assert.equal(lessonOptions?.env?.ENABLE_CLAUDEAI_MCP_SERVERS, "false");
+        assert.equal(lessonOptions?.env?.CLAUDE_CODE_DISABLE_AUTO_MEMORY, "1");
+        assert.isUndefined(regularOptions?.env?.CLAUDE_CODE_DISABLE_AUTO_MEMORY);
         assert.isUndefined(regularOptions?.settingSources);
         assert.isUndefined(regularOptions?.strictMcpConfig);
       }),

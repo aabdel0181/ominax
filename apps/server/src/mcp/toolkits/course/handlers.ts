@@ -236,7 +236,11 @@ const handlers = {
         .pipe(Effect.mapError(fail));
       const { course: readCourse, index, unit: details, ...read } = unit;
       const from = readCourse.position?.unit ?? 0;
-      const ahead = thread.threadId === readCourse.lessonThreadId && input.unit > from;
+      const lesson = thread.threadId === readCourse.lessonThreadId;
+      const pset = readCourse.position?.pset;
+      // While a set is open, a read past the next unit looks up a problem's method (walk r26 phys).
+      const lookAhead = lesson && pset !== undefined && input.unit > from + 1;
+      const ahead = lesson && input.unit > from && !lookAhead;
       const skipAsk = ahead ? yield* skippedUnitsProblem(readCourse, from, input.unit) : undefined;
       // D141: the learner decides skips, so a refused jump is read-only until they answer.
       const current =
@@ -260,11 +264,15 @@ const handlers = {
             }
           : {}),
         ...read,
-        ...(skipAsk === undefined
-          ? {}
-          : {
+        ...(skipAsk !== undefined
+          ? {
               message: `Read only; the position didn't move. Fine for a look-ahead (such as a method a problem needs), but ${skipAsk}`,
-            }),
+            }
+          : lookAhead
+            ? {
+                message: `Read only; the position stays on problem set ${pset}. If the learner has finished it or moved on, save the new unit with course_update.`,
+              }
+            : {}),
         cachedConcepts,
       };
     }),
