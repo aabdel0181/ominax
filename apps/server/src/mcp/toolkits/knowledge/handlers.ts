@@ -38,20 +38,25 @@ const keyWords = (text: string) =>
 // The cited file, without what follows it: "STATE.md (D21: …)" or "spec.py:84" (walk r27).
 const CITED_FILE = /(?<![\w.-])\/?(?:[\w.-]+\/)*[\w-][\w.-]*\.[a-z][a-z\d]{1,4}(?![\w/-])/iu;
 const sourceKey = (source: string) =>
-  (CITED_FILE.exec(source)?.[0] ?? source.replace(/#.*$|:[\d,-]+$/u, ""))
+  // Cut: `source` has no length cap, and CITED_FILE backtracks once per path segment.
+  (CITED_FILE.exec(source.slice(0, 300))?.[0] ?? source.replace(/#.*$|:[\d,-]+$/u, ""))
     .split("/")
     .filter((segment) => segment !== "" && segment !== ".")
     .slice(-2)
     .join("/");
 const mentionsPath = (text: string, key: string) =>
   new RegExp(`(?:^|[\\s/'"\`=(~])${RegExp.escape(key)}(?:$|[\\s'"\`:),;])`, "u").test(text);
-// `cd ~/cw/circuit-world && cat README.md` reads circuit-world/README.md (walk r27).
+// `cd ~/cw/circuit-world && cat README.md` reads circuit-world/README.md (walk r27); the name
+// must stand alone there, as `cat ../other/README.md` is another file.
 const readsPath = (text: string, key: string) => {
   const slash = key.indexOf("/");
   return (
     mentionsPath(text, key) ||
     (slash > 0 &&
-      mentionsPath(text, key.slice(slash + 1)) &&
+      new RegExp(
+        `(?:^|[\\s'"\`=(])${RegExp.escape(key.slice(slash + 1))}(?:$|[\\s'"\`:),;])`,
+        "u",
+      ).test(text) &&
       new RegExp(
         `\\bcd\\s+[^\\s;&|]*?(?<![\\w.-])${RegExp.escape(key.slice(0, slash))}/?(?=$|[\\s;&|)'"])`,
         "u",
