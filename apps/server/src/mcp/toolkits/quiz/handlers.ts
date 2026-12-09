@@ -256,7 +256,7 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
     const loading = message.includes(REFERENCE_LOADING_MARKER);
     const ownWorking =
       /\bmy own work(?:ing|ed)?\b/iu.test(message) &&
-      !/checked against|no published solution/iu.test(message);
+      !/checked against (?!my own)|no published solution/iu.test(message);
     if (!loading && !ownWorking) return undefined;
     const caller =
       shell ??

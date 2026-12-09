@@ -185,7 +185,7 @@ export function cardReplyProblem(input: {
   if (
     named !== undefined &&
     input.purpose !== "opening-check" &&
-    !seenText.toLowerCase().includes(named.toLowerCase())
+    !seenText.toLowerCase().includes(named.replace(/^(?:a|an|the)\s+/iu, "").toLowerCase())
   )
     return `This card's explanation names "${named}", an idea no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach it in words first, in reply or with send_to_user, then call the card again.`;
   if (input.purpose !== undefined) return undefined;
@@ -268,19 +268,19 @@ const OPERATIONS: ReadonlyArray<{
     name: "subtracting an angle from 90° (complementary angles)",
     written:
       /(?<![\d.])90\s*(?:(?:°|\^\s*\{?\\circ\}?)\s*[-−–]|[-−–]\s*(?:\d+(?:\.\d+)?\s*(?:°|\^\s*\{?\\circ\}?)|\\(?:theta|alpha|beta|phi)\b|[θαβφ]))/u,
-    seen: /(?<![\d.])90\s*(?:°|\^\s*\{?\\circ\}?)\s*[-−–]|complementar/iu,
+    seen: /(?<![\d.])90\s*(?:°|\^\s*\{?\\circ\}?)?\s*(?:[-−–]|minus\b)|complementar/iu,
   },
   {
     name: "cancelling a common factor from a fraction's top and bottom",
     written:
-      /\b(?:top and bottom|numerator and denominator)\b[^.!?\n]{0,100}\bcancel|\bcancel[^.!?\n]{0,100}\b(?:top and bottom|numerator and denominator)\b/iu,
+      /\b(?:top and bottom|numerator and denominator)\b[^.!?;\n]{0,100}\bcancel|\bcancel[^.!?;\n]{0,100}\b(?:top and bottom|numerator and denominator)\b/iu,
     seen: /cancel|top and bottom|numerator and denominator/iu,
   },
 ];
 
 // "This is called by the grader" or "… called once per step" names no idea.
 const NAMED_IDEA =
-  /\b(?:this is (?:called|known as)|that(?:['’]s| is) called)\s+(\*\*)?(?!(?:by|from|when|once|twice|each|every|on|in|at|with|after|before)\b)([^\s.,;:)*]+(?: [^\s.,;:)*]+){0,5}?)\1?(?=[ \t]*(?:[.,;:)\n]|$))/iu;
+  /\b(?:this is (?:called|known as)|that(?:['’]s| is) called)\s+(\*\*)?(?!(?:\w+ly|whenever|during|inside|within|via|per|through|first|later|again|here|there|only|for|by|from|when|once|twice|each|every|on|in|at|with|after|before)\b)([^\s.,;:)*]+(?: [^\s.,;:)*]+){0,5}?)\1?(?=[ \t]*(?:[.,;:)\n]|$))/iu;
 
 // "a² = 36, and a = 6" takes a square root without writing one (walk r22 forces card 6).
 function takesSquareRoot(explanation: string) {

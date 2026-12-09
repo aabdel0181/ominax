@@ -213,7 +213,12 @@ describe("walk r25 lesson guards", () => {
         "On a flat surface $F_N$ points straight up: 90° from the ground. $F_N$ stays locked at a right angle to the surface, so when the surface tilts 25°, the arrow leans over by the same 25°. That leaves $90° - 25° = 65°$ between $F_N$ and the ground.",
     };
     expect(cardReplyProblem(card)).toMatch(/uses subtracting an angle from 90°/u);
-    for (const taught of ["The gap is 90° − 25°.", "The two angles are complementary."])
+    for (const taught of [
+      "The gap is 90° − 25°.",
+      "So the angle is 90 − θ.",
+      "It makes 90 minus θ with the ground.",
+      "The two angles are complementary.",
+    ])
       expect(
         cardReplyProblem({ ...card, earlierText: `${card.earlierText} ${taught}` }),
       ).toBeUndefined();
@@ -236,6 +241,13 @@ describe("walk r25 lesson guards", () => {
         earlierText: `${card.earlierText} A factor on both top and bottom cancels.`,
       }),
     ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...base,
+        explanation:
+          "The side pushes cancel; the top and bottom ones don't, so there is a net upward force.",
+      }),
+    ).toBeUndefined();
   });
 
   it("refuses an explanation naming an idea no visible text taught (cw2)", () => {
@@ -254,10 +266,21 @@ describe("walk r25 lesson guards", () => {
     expect(
       cardReplyProblem({ ...base, explanation: "That's called **the base rate**, and it's 2%." }),
     ).toMatch(/names "the base rate"/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        earlierText: "A base rate of 2% means 2 in 100.",
+        explanation: "That's called the base rate.",
+      }),
+    ).toBeUndefined();
     for (const explanation of [
       "This is called by the grader after each run.",
       "This is called once per step.",
       "That is called when the run ends.",
+      "This is called whenever a run finishes.",
+      "This is called recursively by the scheduler.",
+      "That is called during startup.",
+      "This is called via the MCP tool.",
     ])
       expect(cardReplyProblem({ ...base, explanation })).toBeUndefined();
   });

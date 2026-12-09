@@ -159,13 +159,14 @@ describe("send_to_user published-reference guard", () => {
     Effect.gen(function* () {
       const ownWorking =
         "**Mostly right, but one part is wrong.** MIT doesn't publish a solution for this set, so I'm grading against my own working.";
-      expect((yield* run([], { references: true, message: ownWorking })).at(-1)?.result).toEqual(
-        expect.objectContaining({
-          code: "invalid_request",
-          message:
-            "Problem set 1's published references are saved now, so this verdict needs them. Call course_problems with the problem set this verdict grades, check your grade against what it returns, then send the verdict again ending with its cite line.",
-        }),
-      );
+      for (const message of [ownWorking, "**Correct.** Checked against my own working."])
+        expect((yield* run([], { references: true, message })).at(-1)?.result).toEqual(
+          expect.objectContaining({
+            code: "invalid_request",
+            message:
+              "Problem set 1's published references are saved now, so this verdict needs them. Call course_problems with the problem set this verdict grades, check your grade against what it returns, then send the verdict again ending with its cite line.",
+          }),
+        );
       for (const message of [
         `${ownWorking} Checked against X.`,
         "Before the next card, check your own working on part (b).",
