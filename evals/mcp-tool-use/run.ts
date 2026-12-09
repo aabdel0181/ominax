@@ -1132,6 +1132,8 @@ type Sample = {
   shownTextSinceLastUser: string;
   /** Any real tutor text (verdict included, card replies not) since the learner's message. */
   visibleSinceAnswer: boolean;
+  /** Any visible tutor text since the learner's message, excluding card replies. */
+  visibleSinceLastUser: boolean;
   verdictPending: boolean;
   /** Root Claude text held until the next tool in lesson cases. */
   readonly heldLessonText: Array<string>;
@@ -1208,6 +1210,7 @@ export const makeSample = (testCase: McpToolUseCase, base: Base): Sample => {
     shownSinceLastUser: shownTexts.reduce((total, text) => total + text.length, 0),
     shownTextSinceLastUser: shownTexts.map((text) => `\n${text}`).join(""),
     visibleSinceAnswer: false,
+    visibleSinceLastUser: false,
     verdictPending: (() => {
       const answer =
         testCase.prompt || [...prior].findLast((turn) => turn.role === "user")?.text || "";
@@ -2622,6 +2625,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     sample.said.push(input.message);
     sample.shownSinceLastUser += input.message.length;
     sample.shownTextSinceLastUser += `\n${input.message}`;
+    if (input.message.trim() !== "") sample.visibleSinceLastUser = true;
     if (sample.verdictPending) sample.visibleSinceAnswer = true;
     return toolResult(call.id, {
       sentMessage: input.message,
@@ -2875,6 +2879,8 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
           withoutCardAnswerTag(testCase.prompt) !== testCase.prompt &&
           cardAnswerGraded(testCase.prompt),
         visibleSinceAnswer: sample.visibleSinceAnswer,
+        lastMessage: testCase.prompt,
+        visibleSinceLastUser: sample.visibleSinceLastUser,
         checksExplainBack: checksExplainBack(testCase) && !sample.savedInSample,
         ...(typeof input.verdict === "string" ? { verdict: input.verdict } : {}),
         answers: lessonCardAnswers(quiz ?? question!),
@@ -3710,6 +3716,7 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
     }
     sample.shownSinceLastUser += shownTexts.reduce((total, text) => total + text.length, 0);
     sample.shownTextSinceLastUser += shownTexts.map((text) => `\n${text}`).join("");
+    if (shownTexts.some((text) => text.trim() !== "")) sample.visibleSinceLastUser = true;
     const uses = response.content.filter(isToolUse);
     calls.push(...ranCalls(sample, step, uses));
     if (response.stop_reason !== "tool_use") {

@@ -293,6 +293,7 @@ function OpenQuestionCard(props: {
             aria-label="Your answer"
             inputMode="decimal"
             type="text"
+            placeholder="Your number"
             value={numberAnswer}
             onChange={(event) => setNumberAnswer(event.target.value)}
             disabled={revealed || sending}

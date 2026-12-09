@@ -28,6 +28,10 @@ export function cardReplyProblem(input: {
   /** The lesson's visible text before the learner's last message. */
   readonly earlierText?: string;
   readonly answeredCard?: boolean;
+  /** The learner's last message, used to catch unanswered free questions. */
+  readonly lastMessage?: string | undefined;
+  /** Whether any visible tutor text answered the learner since that message. */
+  readonly visibleSinceLastUser?: boolean | undefined;
   readonly cardGraded?: boolean;
   readonly visibleSinceAnswer?: boolean;
   readonly verdict?: string | undefined;
@@ -57,6 +61,16 @@ export function cardReplyProblem(input: {
     if (input.cardGraded)
       return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating the grade or the wrong idea, then call the card again.";
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
+  }
+  if (
+    !input.answeredCard &&
+    input.purpose !== "opening-check" &&
+    input.visibleSinceLastUser === false &&
+    !input.verdict?.trim() &&
+    /[?？؟]/u.test((input.lastMessage ?? "").replace(/(?:https?:\/\/|www\.)\S+/giu, ""))
+  ) {
+    const message = (input.lastMessage ?? "").slice(0, 120);
+    return `Their last message asks something ("${message}"), and nothing visible has answered it yet: they never see your thinking, and a card's lead doesn't answer it. Answer it first in visible text with send_to_user, then call the card again only if a card is still due.`;
   }
   // Opus at Extra High planned the first teaching in thinking and posted only a picture and a card (walk r19b).
   // With the verdict in its own field, the first visible message is teaching, not the verdict.
@@ -167,15 +181,16 @@ export function cardReplyProblem(input: {
   if (leadSteps !== null)
     return `This reply tells the learner how to work this case ("${leadSteps[0].replace(/^[.!?:\s]+/u, "")}"), so a right answer shows only that they followed it. Teach why the idea holds and what each quantity means, but don't list the steps that solve it or their order; give the case's facts and what to find, then call the card again.`;
   if (input.number !== undefined) {
-    if (
-      numericAnswerWithinTolerance(
-        shown,
-        input.previousText,
-        input.number.answer,
-        input.number.tolerance,
-      )
-    )
+    const copied = shownNumberGradedRight(
+      shown,
+      input.previousText,
+      input.number.answer,
+      input.number.tolerance,
+    );
+    if (copied?.stated)
       return "The answer is stated just above; pose a new case that needs a step the text above doesn't do.";
+    if (copied !== undefined)
+      return `The text above shows ${copied.written}, which this card's tolerance (±${input.number.tolerance}) grades right, so it can be copied. Set tolerance below ${Number(copied.gap.toPrecision(2))} (still wide enough for rounding), then call the card again.`;
     const shownEquations = new Set(
       generalEquations(`${input.shownText ?? ""}\n${input.earlierText ?? ""}`),
     );
@@ -234,7 +249,7 @@ const OPERATIONS: ReadonlyArray<{
   {
     name: "solving for an unknown by rearranging",
     written:
-      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang/iu,
+      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang|\b(?:divid|multipl|subtract|add|cancel)\w*[^.\n]{0,40}\bboth sides\b|\bboth sides\b[^.\n]{0,30}\b(?:by|cancel)/iu,
     seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
   },
 ];
@@ -342,17 +357,24 @@ function numericAnswerAppears(
   return statesAnswer(`${shown}\n${previousText ?? ""}`, answer);
 }
 
-function numericAnswerWithinTolerance(
+// A shown number the card would grade right. It states the answer when it matches to its own last
+// digit; otherwise the tolerance is too loose (walk r24 forces: g = 9.8 on a 10.05 ± 0.3 card).
+function shownNumberGradedRight(
   shown: string,
   previousText: string | undefined,
   answer: number,
   tolerance: number,
-): boolean {
+): { written: string; gap: number; stated: boolean } | undefined {
   const text = `${shown}\n${previousText ?? ""}`
     .replace(/[−–]/gu, "-")
     .replace(/(?<=\d)(?:,|\{,\})(?=\d{3}\b)/gu, "");
-  const numbers = text.match(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)?.map(Number) ?? [];
-  return numbers.some((number) => Math.abs(number - answer) <= Math.max(tolerance, 1e-9));
+  const graded = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)].flatMap(([written]) => {
+    const gap = Math.abs(Number(written) - answer);
+    if (gap > Math.max(tolerance, 1e-9)) return [];
+    const decimalPlaces = written.includes(".") ? written.length - written.indexOf(".") - 1 : 0;
+    return [{ written, gap, stated: gap <= 0.5 * 10 ** -decimalPlaces + 1e-9 }];
+  });
+  return graded.find((number) => number.stated) ?? graded[0];
 }
 
 // Subscripts and commands dropped, to tell a rule ($f = \mu F_N$) from a value ($R_1 = 10$).
@@ -478,7 +500,18 @@ export function hasUnrenderedPictureMath(html: string): boolean {
   if (/(?<![\p{L}\p{N}_])[a-z]_(?:[a-z0-9]{1,2}|\{[^{}]+\})(?![\p{L}\p{N}_])/iu.test(text))
     return true;
   return [...text.matchAll(/\$([^$]+)\$|\\\(([^]*?)(?:\\\)|$)|\\\[([^]*?)(?:\\\]|$)/gu)].some(
-    (match) => match.slice(1).some((content) => content !== undefined && /[\\_^{]/u.test(content)),
+    (match) => {
+      const dollar = match[1];
+      if (dollar !== undefined) {
+        if (/[\\_^{]/u.test(dollar)) return true;
+        const startsAndEnds = /^\S(?:[^$]*\S)?$/u.test(dollar);
+        // df$age, $PATH:$HOME and =B$1*$A2 are code, not maths.
+        const at = match.index ?? 0;
+        const [before, after] = [text[at - 1] ?? "", text[at + match[0].length] ?? ""];
+        if (startsAndEnds && !/[\p{L}\p{N}_]/u.test(before + after)) return true;
+      }
+      return match.slice(2).some((content) => content !== undefined && /[\\_^{]/u.test(content));
+    },
   );
 }
 

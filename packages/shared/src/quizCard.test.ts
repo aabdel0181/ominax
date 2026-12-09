@@ -140,6 +140,26 @@ describe("walk r23 lesson guards", () => {
     expect(
       cardReplyProblem({
         ...base,
+        explanation: String.raw`At the moment it starts to slide, static friction is at its limit and only just matches the downhill piece: \(\mu_s \, mg\cos 31° = mg\sin 31°\). The $mg$ is on both sides, so it cancels, which is why the mass doesn't matter: $\mu_s = \sin 31° \div \cos 31° = 0.515 \div 0.857 \approx 0.60$.`,
+      }),
+    ).toMatch(/uses solving for an unknown/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        explanation:
+          "The rope's tension is the same on both sides of the pulley, so each side holds 49 N.",
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...base,
+        earlierText: "To isolate a factor, divide both sides by m.",
+        explanation: String.raw`At the moment it starts to slide, static friction is at its limit and only just matches the downhill piece: $\mu_s \, mg\cos 31° = mg\sin 31°$. The $mg$ is on both sides, so it cancels, which is why the mass doesn't matter: $\mu_s = \sin 31° \div \cos 31° = 0.515 \div 0.857 \approx 0.60$.`,
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...base,
         reply: String.raw`If $t^2$ equals some number $c$, then $t$ is the **square root** of $c$, written $\sqrt{c}$.`,
         explanation: String.raw`So solve $1.25 - 5.0\,t^2 = 0$, which gives $t^2 = 0.25$ and $t = \sqrt{0.25} = 0.5$ s.`,
       }),
@@ -299,7 +319,12 @@ describe("quiz cards", () => {
       ["<p>locked_kept agent_view_sha256 QSPI_SS U202.56</p>", false],
       ["<p>x_abc ax_i x_i2a x_i_more</p>", false],
       ["<p>$5 and $10</p>", false],
-      ["<p>$x$</p>", false],
+      ["<p>$5, or $6 with tax</p>", false],
+      ["<p>df$age df$income</p>", false],
+      ["<text>PATH=$PATH:$HOME/bin, =B$1*$A2</text>", false],
+      ["<p>$x$</p>", true],
+      ["<p>1. Logits $z$</p>", true],
+      ["<p>Prompt: solve $2x + 1 = 7$</p>", true],
       [String.raw`<p data-label="$F_N$ \theta Q_S">Normal force</p>`, false],
       [String.raw`<style>.Q_S { content: '\theta $F_N$'; }</style><p>Force</p>`, false],
       [String.raw`<script>const label = '\theta $F_N$ Q_S';</script>`, false],
@@ -1183,6 +1208,59 @@ The full recipe for a block sliding down a ramp:
         shownBefore: 250,
       }),
     ).toMatch(/stated/u);
+  });
+
+  it("uses written precision when deciding whether a number gives away the answer", () => {
+    const reply =
+      "Use $g = 9.8\\ \\text{m/s}^2$, $\\sin 20° \\approx 0.342$ and $\\cos 20° \\approx 0.940$.";
+    const card = { reply, number: { answer: 10.05, tolerance: 0.3 }, shownBefore: 250 };
+    expect(cardReplyProblem(card)).toMatch(/shows 9\.8, which this card's tolerance \(±0\.3\)/u);
+    expect(
+      cardReplyProblem({ ...card, number: { answer: 10.05, tolerance: 0.2 } }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...card,
+        reply: "That is about 520 J.",
+        number: { answer: 523, tolerance: 10 },
+      }),
+    ).toMatch(/Set tolerance below 3\b/u);
+    expect(cardReplyProblem({ ...card, reply: "The result is about 10.1 N." })).toMatch(
+      /answer is stated/u,
+    );
+    expect(cardReplyProblem({ ...card, reply: "The result is 10.05 N." })).toMatch(
+      /answer is stated/u,
+    );
+  });
+
+  it("requires a visible answer to a learner's free question before another card", () => {
+    const card = {
+      reply: "Here is a fresh problem for you to try with the ideas from this lesson.",
+      freeTextCard: true,
+      lastMessage: "Where am I in the course?",
+      visibleSinceLastUser: false,
+      shownBefore: 250,
+    };
+    expect(cardReplyProblem(card)).toMatch(/last message asks something/u);
+    expect(cardReplyProblem({ ...card, visibleSinceLastUser: true })).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...card, answeredCard: true, visibleSinceAnswer: true }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...card, purpose: "opening-check" })).toBeUndefined();
+    expect(cardReplyProblem({ ...card, lastMessage: "Can you explain this?" })).toMatch(
+      /last message asks something/u,
+    );
+    expect(cardReplyProblem({ ...card, lastMessage: "No question here" })).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...card, verdict: "Right: it doubles, because F = ma." }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...card, lastMessage: "今どこですか？" })).toMatch(/asks something/u);
+    expect(
+      cardReplyProblem({ ...card, lastMessage: "Watched www.youtube.com/watch?v=abc" }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...card, lastMessage: "See https://example.com/?next=1" }),
+    ).toBeUndefined();
   });
   it.each([
     ["gets reward exactly 0.", "0", true],
