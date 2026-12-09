@@ -200,6 +200,49 @@ it.effect("refuses a claim the lesson hedged until its source is read after the 
   }),
 );
 
+it.effect("matches a cited source with a note after it, or read after a cd", () =>
+  Effect.gen(function* () {
+    const lesson = [
+      {
+        id: "read-1",
+        ordinal: 1,
+        type: "dynamic_tool",
+        toolName: "Read",
+        status: "completed",
+        input: { file_path: "/home/user/cw2-clone/STATE.md" },
+      },
+      ran(2, "cd ~/cw/circuit-world && git log --oneline -3 && cat README.md | head -120"),
+      card("eb1", 3, "explain-back"),
+    ];
+    const save = (
+      source: string,
+      items: ReadonlyArray<{ type: string; ordinal: number }> = lesson,
+    ) =>
+      markDone(
+        items,
+        [answer("eb1"), visibleTutorMessage("That holds.")],
+        [{ claim: "A run is stopped at 5 hours", holds: true, source }],
+      );
+
+    for (const source of [
+      "cw2-clone/STATE.md (D21: 18000 s, killed at 5 h counts as a fail)",
+      "~/cw/circuit-world/README.md",
+    ])
+      expect((yield* save(source)).at(-1)?.result).toMatchObject({ saved: "Temperature" });
+    const elsewhere = [
+      ran(1, "cd ~/cw/circuit-world && cat ../other/README.md"),
+      card("eb1", 2, "explain-back"),
+    ];
+    for (const [source, items] of [
+      ["~/cw/other/README.md", lesson],
+      ["~/cw/circuit-world/README.md", elsewhere],
+    ] as const)
+      expect(yield* Effect.flip(save(source, items))).toMatchObject({
+        message: expect.stringMatching(/never read/u),
+      });
+  }),
+);
+
 it.effect("refuses an explain-back save until a verdict is visible", () =>
   Effect.gen(function* () {
     const refusal = yield* Effect.exit(
