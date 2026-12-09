@@ -268,7 +268,7 @@ const OPERATIONS: ReadonlyArray<{
     name: "subtracting an angle from 90° (complementary angles)",
     written:
       /(?<![\d.])90\s*(?:(?:°|\^\s*\{?\\circ\}?)\s*[-−–]|[-−–]\s*(?:\d+(?:\.\d+)?\s*(?:°|\^\s*\{?\\circ\}?)|\\(?:theta|alpha|beta|phi)\b|[θαβφ]))/u,
-    seen: /(?<![\d.])90\s*(?:°|\^\s*\{?\\circ\}?)?\s*(?:[-−–]|minus\b)|complementar/iu,
+    seen: /(?<![\d.])90\s*(?:°|\^\s*\{?\\circ\}?)?\s*(?:[-−–]|minus\b)|complementar|\b(?:add|sum)s? (?:up )?to 90/iu,
   },
   {
     name: "cancelling a common factor from a fraction's top and bottom",

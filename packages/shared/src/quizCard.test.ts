@@ -217,6 +217,7 @@ describe("walk r25 lesson guards", () => {
       "The gap is 90° − 25°.",
       "So the angle is 90 − θ.",
       "It makes 90 minus θ with the ground.",
+      "The two pieces always add up to 90°.",
       "The two angles are complementary.",
     ])
       expect(
