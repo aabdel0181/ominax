@@ -7,7 +7,7 @@ const test = require("node:test");
 
 const script = join(process.cwd(), ".github/scripts/ominax-release-notes.sh");
 
-test("What's new takes PR body lines and folds the rest into one plain line", () => {
+test("What's new lists only PR body What's new lines, with no filler", () => {
   const root = mkdtempSync(join(tmpdir(), "ominax-notes-"));
   const repo = join(root, "repo");
   const bin = join(root, "bin");
@@ -38,8 +38,8 @@ test("What's new takes PR body lines and folds the rest into one plain line", ()
     git("commit", "--allow-empty", "-m", `Merge pull request #${pr} from o/b${pr}`, "-m", title);
   };
 
-  merge(1, "fix(release): notes move", "What's new: never shown");
-  assert.equal(notes()[0], "### What's new\n\n- Maintenance and build fixes.\n\n");
+  merge(1, "fix(release): notes move", "Moves the notes");
+  assert.equal(notes()[0], "### What's new\n\n\n");
 
   merge(
     2,
@@ -47,7 +47,7 @@ test("What's new takes PR body lines and folds the rest into one plain line", ()
     "Problem.\r\nWhat's new: Lessons ask before skipping units\r\n",
   );
   merge(3, "fix(lessons): card guards from walk r24", "No line here");
-  merge(4, "chore: sync with upstream t3code (2026-12-08)", "");
+  merge(4, "chore: sync with upstream t3code (2026-12-08)", "What's new: Pin threads to the top");
   merge(
     5,
     "fix(web): marks restyle",
@@ -58,8 +58,8 @@ test("What's new takes PR body lines and folds the rest into one plain line", ()
   const [whatsNew, details] = notes();
   assert.equal(
     whatsNew,
-    "### What's new\n\n- Smaller fixes and improvements\n- Lessons ask before skipping units\n" +
-      "- The latest changes from T3 Code\n- Scrolling long lessons is faster\n\n",
+    "### What's new\n\n- Lessons ask before skipping units\n- Pin threads to the top\n" +
+      "- Scrolling long lessons is faster\n\n",
   );
   assert.match(
     details,

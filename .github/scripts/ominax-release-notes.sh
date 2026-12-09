@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Prints a T3 Learn release's notes: "What's new" from each merged PR's body
-# `What's new:` lines since <since>, then every change and the install steps
-# under "Full changelog". The release job copies the part before <details>
-# into the updater manifests, so only learner-facing words belong there.
+# Prints a T3 Learn release's notes: "What's new" from the `What's new:` lines
+# in the bodies of PRs merged since <since>, then every change and the install
+# steps under "Full changelog". The release job copies the part before <details>
+# into the updater manifests. Only real features and bug fixes go in What's new
+# (med, 2026-12-09), so a PR without such a line adds nothing there.
 set -euo pipefail
 
 since="${1:?usage: ominax-release-notes.sh <previous release tag> <commit>}"
@@ -12,7 +13,6 @@ repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY must name the repo}"
 shas="$(git rev-list --reverse --first-parent "$since..$commit")"
 new=()
 all=()
-smaller=0
 while read -r sha; do
   [[ -n "$sha" ]] || continue
   subject="$(git log -1 --format=%s "$sha")"
@@ -24,40 +24,20 @@ while read -r sha; do
     [[ -n "$title" ]] || title="$subject"
   fi
   all+=("- $title${pr:+ (#$pr)}")
-  if [[ "$title" =~ sync\ with\ upstream ]]; then
-    new+=("- The latest changes from T3 Code")
-    continue
-  fi
-  if [[ "$title" =~ ^([a-z]+)(\(([^\)]*)\))?!?: ]]; then
-    type="${BASH_REMATCH[1]}"
-    scope="${BASH_REMATCH[3]}"
-    [[ "$type" =~ ^(chore|ci|build|test|tests|docs|refactor|style)$ ]] && continue
-    [[ "$scope" =~ ^(release|ci)$ ]] && continue
-  fi
+  [[ -n "$pr" ]] || continue
   # Bodies stay editable after merge, so only those of PRs by people with write access count.
-  body=""
-  if [[ -n "$pr" ]] && ! body="$(gh api "repos/$repo/pulls/$pr" \
+  if ! body="$(gh api "repos/$repo/pulls/$pr" \
     --jq 'select(.author_association | test("^(OWNER|MEMBER|COLLABORATOR)$")) | .body // ""')"; then
     body=""
-    echo "::warning::Could not read PR #$pr; its change shows as a smaller fix" >&2
+    echo "::warning::Could not read PR #$pr; its What's new lines are missing" >&2
   fi
   lines="$(tr -d '\r' <<<"$body" | sed -n "s/^[[:space:]]*What's new:[[:space:]]*\([^[:space:]].*\)/- \1/p")"
-  if [[ -n "$lines" ]]; then
-    mapfile -t -O "${#new[@]}" new <<<"$lines"
-  else
-    smaller=1
-  fi
+  [[ -z "$lines" ]] || mapfile -t -O "${#new[@]}" new <<<"$lines"
 done <<<"$shas"
-# First, because the update prompt lists a release's lines newest (last) first.
-((smaller)) && new=("- Smaller fixes and improvements" "${new[@]}")
 
 echo "### What's new"
 echo
-if ((${#new[@]})); then
-  printf '%s\n' "${new[@]}"
-else
-  echo "- Maintenance and build fixes."
-fi
+((${#new[@]})) && printf '%s\n' "${new[@]}"
 cat <<'EOF'
 
 <details>

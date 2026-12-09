@@ -468,8 +468,9 @@ jobs:
 
       # The generic update feed carries no release body, so the desktop update
       # prompt reads "What's new" from each manifest: this release plus the last
-      # 5 promoted ones (older bodies lack the section), newest first, so a
-      # skipped release's notes still show. JSON is valid YAML.
+      # 5 promoted ones (older bodies lack the section), newest published first (the
+      # API lists learn.10 after learn.9), so a skipped release's notes still show.
+      # JSON is valid YAML.
       - name: Add release notes to updater manifests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -480,7 +481,7 @@ jobs:
             jq -c --arg v "$VERSION" --rawfile body release-notes.md '
               def whats_new: split("<details>")[0] | sub("\\s+$"; "");
               [{version: $v, note: ($body | whats_new)}] +
-              ([.[] | select((.draft or .prerelease or .tag_name == "v" + $v) | not)
+              ([sort_by(.published_at) | reverse | .[] | select((.draft or .prerelease or .tag_name == "v" + $v) | not)
                     | select(.body // "" | startswith("### What'"'"'s new"))
                     | {version: (.tag_name | ltrimstr("v")), note: (.body | whats_new)}][:5])')"
           echo "$notes" | jq .
@@ -639,7 +640,7 @@ jobs:
             jq -c --arg v "$VERSION" --rawfile body ../release-notes.md '
               def whats_new: split("<details>")[0] | sub("\\s+$"; "");
               [{version: $v, note: ($body | whats_new)}] +
-              ([.[] | select((.draft or .prerelease or .tag_name == "v" + $v) | not)
+              ([sort_by(.published_at) | reverse | .[] | select((.draft or .prerelease or .tag_name == "v" + $v) | not)
                     | select(.body // "" | startswith("### What'"'"'s new"))
                     | {version: (.tag_name | ltrimstr("v")), note: (.body | whats_new)}][:5])')"
           echo "$notes" | jq .
