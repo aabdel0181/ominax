@@ -285,7 +285,7 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   readonly blankAnswers?: ReadonlyArray<string>;
   readonly keyPoints?: ReadonlyArray<string>;
   readonly freeTextCard?: boolean;
-  readonly number?: { readonly answer: number; readonly tolerance: number };
+  readonly number?: { readonly answer: number; readonly tolerance: number; readonly unit?: string };
   readonly quiz?: { readonly question: string; readonly wrongOptions: ReadonlyArray<string> };
   readonly question?: string;
   readonly terms?: ReadonlyArray<CardTerm>;
@@ -460,17 +460,6 @@ const skippedCardNotice = (shown: { readonly skippedCardId: string | undefined }
 // "10,000" is one number; split, its "000" matched "100,000" in a picture (walk r19b math).
 const withoutThousandsCommas = (text: string) => text.replace(/(?<=\d),(?=\d{3}(?!\d))/gu, "");
 
-const pictureAnswers = (
-  card: ReturnType<typeof readQuestionCard> | ReturnType<typeof readQuizCard>,
-) => {
-  if (card === undefined) return [];
-  const numbers =
-    withoutThousandsCommas(card.question)
-      .match(/-?(?:\d+(?:\.\d+)?|\.\d+)/gu)
-      ?.filter((number) => number.replace(/^-/u, "").length >= 2) ?? [];
-  return [...lessonCardAnswers(card), ...numbers];
-};
-
 const THEME_BOOTSTRAP_SCRIPT =
   /<script>\(function\(\)\{var s=document\.getElementById\("t3-theme"\)[\s\S]*?<\/script>/u;
 
@@ -518,7 +507,6 @@ const pictureNumberWithinTolerance = (text: string, answer: number, tolerance: n
 const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
   card: ReturnType<typeof readQuestionCard> | ReturnType<typeof readQuizCard>,
   runIdsSinceAnswer: ReadonlyArray<RunId> = [],
-  earlierText = "",
 ) {
   const context = yield* loadCaller();
   if (card === undefined || context.caller === undefined) return false;
@@ -597,26 +585,22 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     }
     const text = rendered ?? stripHtmlText(readable);
     const number = "number" in card ? card.number : undefined;
-    // A question number the lesson already stated, like a pass mark, isn't this case's (walk r20 cw2).
-    const known = (candidate: string) =>
-      !lessonCardAnswers(card).includes(candidate) && statesNumber(earlierText, candidate);
     // Single digits are axis ticks and step numbers far more often than the answer.
     const answer =
       (number === undefined
         ? undefined
         : pictureNumberWithinTolerance(text, number.answer, number.tolerance)) ??
-      pictureAnswers(card).find(
+      lessonCardAnswers(card).find(
         (candidate) =>
-          !known(candidate) &&
-          ((statesAnswer(readable, candidate) &&
+          (statesAnswer(readable, candidate) &&
             !(
               "wrongOptions" in card &&
               card.wrongOptions.every((wrong) => statesAnswer(readable, wrong.option))
             )) ||
-            ("keyPoints" in card &&
-              card.keyPoints?.includes(candidate) === true &&
-              answerIsRestated(text, candidate)) ||
-            (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate))),
+          ("keyPoints" in card &&
+            card.keyPoints?.includes(candidate) === true &&
+            answerIsRestated(text, candidate)) ||
+          (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate)),
       ) ??
       ("keyPoints" in card && card.keyPoints !== undefined
         ? keyPointFormula(text, card.question, card.keyPoints)
@@ -640,7 +624,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     if (answer !== undefined) {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
-        message: `This card is refused because an earlier picture shows its answer or one of its numbers ("${answer}"). Ask something the picture does not show.`,
+        message: `This card is refused because an earlier picture shows its answer ("${answer}"). Ask something the picture does not show.`,
       });
     }
   }
@@ -681,11 +665,7 @@ const handlers = {
           ...card.wrongOptions.flatMap((wrong) => [wrong.option, wrong.wrongIdea]),
         ],
       });
-      const picturesChecked = yield* checkEarlierPictures(
-        card,
-        shown?.runIdsSinceAnswer,
-        shown?.earlierText,
-      );
+      const picturesChecked = yield* checkEarlierPictures(card, shown?.runIdsSinceAnswer);
       return {
         quizCard: {
           ...card,
@@ -756,11 +736,7 @@ const handlers = {
         explanation: card.explanation,
         fields: [input.reply, input.verdict, card.question, card.explanation],
       });
-      const picturesChecked = yield* checkEarlierPictures(
-        card,
-        shown?.runIdsSinceAnswer,
-        shown?.earlierText,
-      );
+      const picturesChecked = yield* checkEarlierPictures(card, shown?.runIdsSinceAnswer);
       return {
         questionCard: {
           ...card,

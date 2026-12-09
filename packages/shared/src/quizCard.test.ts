@@ -87,6 +87,67 @@ describe("walk r23 lesson guards", () => {
     ).toBeUndefined();
   });
 
+  it("refuses format examples written in a keyPoint's symbols", () => {
+    const base = {
+      reply:
+        "Write your answer as formulas for each interval, in plain text if that's easier (e.g. `v0 - c*(t - t1)^2`).",
+      question: "Find the velocity.",
+      keyPoints: ["v_c(t) = v_0 - (c/2)(t - t_1)^2 for t_1 < t < t_2"],
+      shownBefore: 250,
+    };
+    expect(cardReplyProblem(base) ?? "").toMatch(/format example.*v0 - c\*\(t - t1\)\^2/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Give a formula (e.g. `k*(m+1)`) in plain text.",
+      }) ?? "",
+    ).not.toMatch(/format example/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Give the value (e.g. `2T`) in plain text.",
+      }) ?? "",
+    ).not.toMatch(/format example/u);
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Give a in terms of h and T only. Plain text is fine (e.g. `h/(2T^2)` style).",
+        keyPoints: ["a = h/(5T^2)"],
+      }),
+    ).toMatch(/format example.*h\/\(2T\^2\)/u);
+  });
+
+  // Walks r25 and r26 forces: the box divided by m; the lesson showed only F_net = m a.
+  it("refuses an explanation that divides out a product the lesson only multiplied", () => {
+    const base = {
+      reply: "A fresh force case.",
+      shownBefore: 250,
+      earlierText: String.raw`$$F_{\text{net}} = m\,a$$`,
+    };
+    for (const explanation of [
+      String.raw`6. $a = F_{\text{net}} / m = 12.9 / 4.0 \approx 3.21$ m/s².`,
+      String.raw`Acceleration: $a = F_{\text{net}} \div m \approx 7.2 \div 2.0 \approx 3.6$ m/s².`,
+      String.raw`Net force: $25.2 - 9.0 \approx 16.2$ N. Then $a = 16.2 / 4.0 \approx 4.05$ m/s².`,
+    ])
+      expect(cardReplyProblem({ ...base, explanation })).toMatch(
+        /gets a by dividing.*only inside F_net = m a.*like a = F_net\/m/u,
+      );
+    const explanation = String.raw`Then $a = 16.2 / 4.0 \approx 4.05$ m/s².`;
+    for (const shownText of [
+      String.raw`So $a = \frac{F_{\text{net}}}{m}$.`,
+      "Worked: $a = 12.9 / 4.0 \approx 3.2$ m/s².",
+      "To get a, you undo the times-mass.",
+    ])
+      expect(cardReplyProblem({ ...base, shownText, explanation }) ?? "").not.toMatch(/dividing/u);
+    expect(
+      cardReplyProblem({ ...base, earlierText: "$W = m g$", explanation: "$W = m g = 39.2$" }) ??
+        "",
+    ).not.toMatch(/dividing/u);
+    expect(cardReplyProblem({ ...base, purpose: "opening-check", explanation }) ?? "").not.toMatch(
+      /dividing/u,
+    );
+  });
+
   it("refuses a derivative, factoring or rearranging step no visible text taught", () => {
     const defined = String.raw`That limit is the **derivative** of $x$ with respect to $t$, written $dx/dt$. So velocity is the slope of the position–time graph at that instant, and you can get its component $v_x = dx/dt$ with the ordinary rules of differentiation.`;
     const card9 = {
@@ -648,6 +709,19 @@ The full recipe for a block sliding down a ramp:
         number: { answer: 0.2404, tolerance: 0.002 },
       }),
     ).toMatch(/answer is stated just above/u);
+  });
+
+  it("does not treat a percent as a plain-number answer", () => {
+    const base = {
+      reply: "Try a fresh case.",
+      shownBefore: 250,
+      shownText: "The earlier result was 0.988³⁰⁰ ≈ 2.6%.",
+      number: { answer: 2.64, tolerance: 0.06 },
+    };
+    expect(cardReplyProblem(base) ?? "").not.toMatch(/answer is stated just above/u);
+    expect(cardReplyProblem({ ...base, number: { ...base.number, unit: "%" } })).toMatch(
+      /answer is stated just above/u,
+    );
   });
 
   it("refuses card leads that give the case's solving steps", () => {
@@ -1942,6 +2016,25 @@ The full recipe for a block sliding down a ramp:
     expect(result).toContain("÷: divided by.");
   });
 
+  it("spaces an inline gloss before a following number", () => {
+    expect(
+      withTermMeanings({ reply: "The chance is ×2.72.", terms: [], around: "", answers: [] }),
+    ).toContain("× (multiplied by) 2.72");
+  });
+
+  it("puts nested meanings on their own gloss line", () => {
+    const result = withTermMeanings({
+      reply: "Training uses the update for that token.",
+      terms: [],
+      around: "",
+      answers: [],
+    });
+    expect(result).toContain(
+      "\n\nthe update: the training step that adjusts the model's internal numbers (its weights).",
+    );
+    expect(result).not.toContain("((");
+  });
+
   it("puts a gloss line after the paragraph that first uses the symbol", () => {
     expect(
       withTermMeanings({
@@ -2228,12 +2321,12 @@ The full recipe for a block sliding down a ramp:
       "distribution (the full list of chances, one for each possible outcome, adding up to 1)",
     );
     expect(first).toContain(
-      "the update (the training step that adjusts the model's internal numbers (its weights))",
+      "the update: the training step that adjusts the model's internal numbers (its weights).",
     );
     expect(fold(reply, first)).toBe(reply);
     for (const context of ["training", "rollouts", "rewards", "gradients", "weights"]) {
       expect(fold(`Consider ${context} after the update.`)).toContain(
-        "the update (the training step",
+        "the update: the training step",
       );
     }
     for (const reply of ["Check the power distribution network.", "Install the update."]) {
