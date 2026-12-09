@@ -66,7 +66,8 @@ export function cardReplyProblem(input: {
     !input.answeredCard &&
     input.purpose !== "opening-check" &&
     input.visibleSinceLastUser === false &&
-    (input.lastMessage ?? "").replace(/https?:\/\/\S+/giu, "").includes("?")
+    !input.verdict?.trim() &&
+    /[?？؟]/u.test((input.lastMessage ?? "").replace(/(?:https?:\/\/|www\.)\S+/giu, ""))
   ) {
     const message = (input.lastMessage ?? "").slice(0, 120);
     return `Their last message asks something ("${message}"), and nothing visible has answered it yet: they never see your thinking, and a card's lead doesn't answer it. Answer it first in visible text with send_to_user, then call the card again only if a card is still due.`;
@@ -180,15 +181,16 @@ export function cardReplyProblem(input: {
   if (leadSteps !== null)
     return `This reply tells the learner how to work this case ("${leadSteps[0].replace(/^[.!?:\s]+/u, "")}"), so a right answer shows only that they followed it. Teach why the idea holds and what each quantity means, but don't list the steps that solve it or their order; give the case's facts and what to find, then call the card again.`;
   if (input.number !== undefined) {
-    if (
-      numericAnswerWithinTolerance(
-        shown,
-        input.previousText,
-        input.number.answer,
-        input.number.tolerance,
-      )
-    )
+    const copied = shownNumberGradedRight(
+      shown,
+      input.previousText,
+      input.number.answer,
+      input.number.tolerance,
+    );
+    if (copied?.stated)
       return "The answer is stated just above; pose a new case that needs a step the text above doesn't do.";
+    if (copied !== undefined)
+      return `The text above shows ${copied.written}, which this card's tolerance (±${input.number.tolerance}) grades right, so it can be copied. Set tolerance below ${Number(copied.gap.toPrecision(2))} (still wide enough for rounding), then call the card again.`;
     const shownEquations = new Set(
       generalEquations(`${input.shownText ?? ""}\n${input.earlierText ?? ""}`),
     );
@@ -247,7 +249,7 @@ const OPERATIONS: ReadonlyArray<{
   {
     name: "solving for an unknown by rearranging",
     written:
-      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang|\bboth sides\b/iu,
+      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang|\b(?:divid|multipl|subtract|add|cancel)\w*[^.\n]{0,40}\bboth sides\b|\bboth sides\b[^.\n]{0,30}\b(?:by|cancel)/iu,
     seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
   },
 ];
@@ -355,22 +357,24 @@ function numericAnswerAppears(
   return statesAnswer(`${shown}\n${previousText ?? ""}`, answer);
 }
 
-function numericAnswerWithinTolerance(
+// A shown number the card would grade right. It states the answer when it matches to its own last
+// digit; otherwise the tolerance is too loose (walk r24 forces: g = 9.8 on a 10.05 ± 0.3 card).
+function shownNumberGradedRight(
   shown: string,
   previousText: string | undefined,
   answer: number,
   tolerance: number,
-): boolean {
+): { written: string; gap: number; stated: boolean } | undefined {
   const text = `${shown}\n${previousText ?? ""}`
     .replace(/[−–]/gu, "-")
     .replace(/(?<=\d)(?:,|\{,\})(?=\d{3}\b)/gu, "");
-  const numbers = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)];
-  return numbers.some(([written]) => {
-    const number = Number(written);
+  const graded = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)].flatMap(([written]) => {
+    const gap = Math.abs(Number(written) - answer);
+    if (gap > Math.max(tolerance, 1e-9)) return [];
     const decimalPlaces = written.includes(".") ? written.length - written.indexOf(".") - 1 : 0;
-    const halfUnit = 0.5 * 10 ** -decimalPlaces;
-    return Math.abs(number - answer) <= Math.min(Math.max(tolerance, 0), halfUnit) + 1e-9;
+    return [{ written, gap, stated: gap <= 0.5 * 10 ** -decimalPlaces + 1e-9 }];
   });
+  return graded.find((number) => number.stated) ?? graded[0];
 }
 
 // Subscripts and commands dropped, to tell a rule ($f = \mu F_N$) from a value ($R_1 = 10$).
@@ -501,8 +505,10 @@ export function hasUnrenderedPictureMath(html: string): boolean {
       if (dollar !== undefined) {
         if (/[\\_^{]/u.test(dollar)) return true;
         const startsAndEnds = /^\S(?:[^$]*\S)?$/u.test(dollar);
-        const closing = (match.index ?? 0) + match[0].length;
-        if (startsAndEnds && !/\d/u.test(text[closing] ?? "")) return true;
+        // df$age, $PATH:$HOME and =B$1*$A2 are code, not maths.
+        const at = match.index ?? 0;
+        const [before, after] = [text[at - 1] ?? "", text[at + match[0].length] ?? ""];
+        if (startsAndEnds && !/[\p{L}\p{N}_]/u.test(before + after)) return true;
       }
       return match.slice(2).some((content) => content !== undefined && /[\\_^{]/u.test(content));
     },
