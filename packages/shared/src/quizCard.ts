@@ -102,10 +102,41 @@ export function cardReplyProblem(input: {
   const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
   const shownFormula = keyPointFormula(shown, input.question ?? "", input.keyPoints ?? []);
   if (shownFormula !== undefined)
-    return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`k*(m+1)\`). Then call the card again.`;
-  const formatExample = keyPointFormatExample(lead, input.question ?? "", input.keyPoints ?? []);
+    return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; don't include a format example. If the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
+  const formatExample = keyPointFormatExample(
+    `${lead}\n${input.shownText ?? ""}`,
+    input.question ?? "",
+    input.keyPoints ?? [],
+  );
   if (formatExample !== undefined)
-    return `The format example "${formatExample}" is written in this answer's own symbols, so it shows the answer's shape. Drop it, or use letters the answer doesn't use (like \`k*(m+1)\`), then call the card again.`;
+    return `The format example "${formatExample}" shows the answer's shape. Drop it; if the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
+  const trendQuestion =
+    input.quiz !== undefined &&
+    /\b(?:what happens|how does|how do|what has happened)\b/iu.test(input.question ?? "") &&
+    /\b(?:as|when|if|tilt|steep|change|temperature|angle)\w*\b/iu.test(input.question ?? "");
+  const trendVisible = `${input.earlierText ?? ""}\n${input.shownText ?? ""}`;
+  const trendTaught =
+    /\b(?:as|when|if)\b[^.!?\n]{0,180}\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b|\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b[^.!?\n]{0,180}\b(?:as|when|if|angle|tilt|steep|theta|temperature|T)\b/iu.test(
+      trendVisible,
+    );
+  if (trendQuestion && !trendTaught && !/\b(?:predict(?:ion)?|guess)\b/iu.test(lead))
+    return "This prediction card asks how a quantity changes, but no visible text has taught that change. Teach the direction first, or say clearly that the learner should predict or guess, then call the card again.";
+  if (
+    input.quiz !== undefined &&
+    /\b(?:which|what)\s+(?:change|option|choice)\b/iu.test(input.question ?? "")
+  ) {
+    const wanted = new Set(coverageTokens(input.question ?? ""));
+    const copiedConclusion = (input.shownText ?? "").split(/\n+/u).find((line) => {
+      if (
+        !/^\s*>?\s*[-•]/u.test(line) ||
+        !/\b(?:too high|too low|best|change|wrong|right)\b/iu.test(line)
+      )
+        return false;
+      return coverageTokens(line).filter((token) => wanted.has(token)).length >= 5;
+    });
+    if (copiedConclusion !== undefined)
+      return "The question restates a conclusion from the bullet immediately above, so the learner can copy it. Ask a fresh changed case whose answer the visible text does not state, using only steps already taught.";
+  }
   if (
     input.checksExplainBack &&
     input.number === undefined &&
@@ -416,24 +447,17 @@ export function keyPointFormula(
   });
 }
 
-// One-letter symbols, digits allowed (v0, t_1); words like exp or style are not symbols.
-const formulaSymbols = (text: string) =>
-  new Set(
-    text
-      .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "($1)/($2)")
-      .replace(/\\[A-Za-z]+|[_{}$']/gu, "")
-      .match(/\p{L}[\p{L}\d]*/gu)
-      ?.filter((token) => /^\p{L}\d*$/u.test(token)),
-  );
-
-// Walk r26 phys: "(e.g. `h/(2T^2)` style)" gave a = h/(5T^2)'s shape with another coefficient.
+// Walk r27 phys: unrelated letters still gave a symbolic answer's shape away.
 function keyPointFormatExample(
   visible: string,
   question: string,
   keyPoints: ReadonlyArray<string>,
 ) {
   const asked = normalizeFormula(question);
-  const answers = keyPointAnswers(keyPoints).map(formulaSymbols);
+  if (
+    !keyPointAnswers(keyPoints).some((answer) => /\p{L}/u.test(answer) && /[-+*/^×÷]/u.test(answer))
+  )
+    return undefined;
   return [
     ...visible.matchAll(
       /\b(?:e\.g\.|for example|for instance|such as)[,:]?\s*(?:`([^`\n]+)`|((?:[^)\n.!?;`]|\.(?=\d))+))/giu,
@@ -441,12 +465,10 @@ function keyPointFormatExample(
   ]
     .map((match) => (match[1] ?? match[2])!.trim())
     .find((example) => {
-      const used = formulaSymbols(example);
       return (
         /[-+*/^×÷]/u.test(example) &&
-        used.size >= 2 &&
-        !asked.includes(normalizeFormula(example)) &&
-        answers.some((answer) => [...used].every((symbol) => answer.has(symbol)))
+        /\p{L}/u.test(example) &&
+        !asked.includes(normalizeFormula(example))
       );
     });
 }
@@ -1669,7 +1691,26 @@ export function withBareMathSymbols(text: string) {
     (_, symbol: string, subscript: string) =>
       `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
   );
-  return wrapped.replace(
+  const equations = wrapped.replace(
+    /(?<![\p{L}\p{N}_.])([[(]?\s*\d(?:[\d.,\s()[\]+\-−–×÷*/=≈]*\d)\s*[\])]?)(?![\p{L}\p{N}_])/gu,
+    (span) => {
+      const content = span.trim();
+      if (
+        !/[=≈]/u.test(content) ||
+        !/[+\-−×÷*/]/u.test(content) ||
+        (content.match(/[([]/gu)?.length ?? 0) !== (content.match(/[)\]]/gu)?.length ?? 0)
+      )
+        return span;
+      const leading = span.slice(0, span.indexOf(content));
+      const trailing = span.slice(span.indexOf(content) + content.length);
+      return `${leading}$${content
+        .replace(/\s*×\s*/gu, " \\times ")
+        .replace(/\s*÷\s*/gu, " \\div ")
+        .replace(/\s*≈\s*/gu, " \\approx ")
+        .replaceAll("−", "-")}$${trailing}`;
+    },
+  );
+  return equations.replace(
     /\u0000(\d+)\u0000/gu,
     (_, index: string) => protectedSpans[Number(index)]!,
   );
@@ -1725,6 +1766,8 @@ export function withTermMeanings(input: {
     const flags = names.some(caseless) ? "iu" : "u";
     const builtIn = symbols.some((symbol) => symbol.term === term);
     const text = builtIn ? originalProse : original;
+    if (!builtIn && !new RegExp(at, flags).test(asRead(`${input.around}\n${input.reply}`)))
+      continue;
     // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
     const meaningCoveredNearUse = () =>
       [...text.matchAll(new RegExp(at, `g${flags}`))].some((match) => {

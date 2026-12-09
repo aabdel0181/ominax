@@ -2811,6 +2811,9 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
             sample.shownTextSinceLastUser,
             valueText(input.verdict),
             valueText(input.question),
+            ...(keyed !== undefined && "wrongOptions" in keyed
+              ? [keyed.answer, ...keyed.wrongOptions.map((option) => option.option)]
+              : []),
           ].join("\n"),
           earlier: priorVisibleText,
           answers: keyed === undefined ? [] : lessonCardAnswers(keyed),

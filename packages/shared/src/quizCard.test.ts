@@ -87,7 +87,7 @@ describe("walk r23 lesson guards", () => {
     ).toBeUndefined();
   });
 
-  it("refuses format examples written in a keyPoint's symbols", () => {
+  it("refuses symbolic format examples even with renamed letters (walk r27 phys)", () => {
     const base = {
       reply:
         "Write your answer as formulas for each interval, in plain text if that's easier (e.g. `v0 - c*(t - t1)^2`).",
@@ -96,7 +96,31 @@ describe("walk r23 lesson guards", () => {
       shownBefore: 250,
     };
     expect(cardReplyProblem(base) ?? "").toMatch(/format example.*v0 - c\*\(t - t1\)\^2/u);
-    // Teaching already on screen can't be dropped; only the card's own lead is checked.
+    for (const example of ["k*(m+1)^3", "k/(3*m)", "k^2/(3*m)", "k+1"]) {
+      for (const marker of ["e.g.", "for example", "for instance", "such as"]) {
+        for (const written of [example, `\`${example}\``]) {
+          const reply = `Write in plain text, ${marker} ${written}.`;
+          expect(cardReplyProblem({ ...base, reply })).toMatch(/format example/u);
+          expect(cardReplyProblem({ ...base, verdict: reply, reply: "A fresh case." })).toMatch(
+            /format example/u,
+          );
+          expect(cardReplyProblem({ ...base, shownText: reply, reply: "A fresh case." })).toMatch(
+            /format example/u,
+          );
+        }
+      }
+    }
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Use e.g. `k+1`.",
+        question: "Why does k+1 have this form?",
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...base, reply: "Use e.g. `k+1`.", keyPoints: ["a = 3"] }),
+    ).toBeUndefined();
+    // Format examples in sent teaching can also reveal the answer's shape.
     expect(
       cardReplyProblem({
         ...base,
@@ -105,13 +129,13 @@ describe("walk r23 lesson guards", () => {
           "Friction subtracts from the push. For example, with no friction the acceleration is just F/m.",
         keyPoints: ["a = (F - f)/m"],
       }) ?? "",
-    ).not.toMatch(/format example/u);
+    ).toMatch(/format example/u);
     expect(
       cardReplyProblem({
         ...base,
         reply: "Give a formula (e.g. `k*(m+1)`) in plain text.",
       }) ?? "",
-    ).not.toMatch(/format example/u);
+    ).toMatch(/format example/u);
     expect(
       cardReplyProblem({
         ...base,
@@ -284,6 +308,75 @@ describe("walk r23 lesson guards", () => {
 
 describe("walk r25 lesson guards", () => {
   const base = { reply: "Set up a fresh case.", shownBefore: 250 };
+
+  it("does not gloss a hidden answer term absent from the card (walk r27 phys P2a)", () => {
+    const reply = "Sketch the velocity-time graph for the full motion.";
+    const term = {
+      term: "trapezoid",
+      meaning: "a four-sided shape with two parallel sides, here the flat top and the time axis",
+    };
+    expect(
+      withTermMeanings({
+        reply,
+        terms: [term],
+        around: "What shape does the graph make?",
+        answers: [],
+        earlier: "An earlier unit mentioned a trapezoid.",
+      }),
+    ).toBe(reply);
+    for (const around of ["Choose a trapezoid.", "Choose a quadrilateral."]) {
+      expect(
+        withTermMeanings({
+          reply,
+          terms: [{ ...term, term: "trapezoid (quadrilateral)" }],
+          around,
+          answers: [],
+        }),
+      ).toContain(term.meaning);
+    }
+  });
+
+  it("refuses an untaught trend and a copied conclusion (walk r26/r27)", () => {
+    const quiz = {
+      quiz: {
+        question: "As the ramp is tilted steeper, what happens to the two pieces?",
+        wrongOptions: ["same"],
+      },
+      question: "As the ramp is tilted steeper, what happens to the two pieces?",
+      answers: ["Along-the-slope piece grows; into-the-ramp piece shrinks"],
+      reply: "Now imagine the same block while someone slowly tilts the ramp steeper and steeper.",
+      shownBefore: 250,
+    };
+    expect(cardReplyProblem(quiz)).toMatch(/prediction card asks how a quantity changes/u);
+    expect(
+      cardReplyProblem({ ...quiz, reply: "Now make a prediction about the same block." }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...quiz,
+        reply: "Compare the two pieces after the tilt.",
+        shownText: "As theta grows, the along piece gets bigger and the into piece gets smaller.",
+      }),
+    ).toBeUndefined();
+    expect(
+      cardReplyProblem({
+        ...quiz,
+        question:
+          "You're running GRPO on a small model with 8 rollouts per prompt at T = 1.2. Which change fits this run best after rollouts start fine then pick up stray symbols?",
+        quiz: { question: "Which change fits this run best?", wrongOptions: ["raise T"] },
+        shownText: "> - Rollouts that start fine then derail: T is too high for this model.",
+      }),
+    ).toMatch(/restates a conclusion from the bullet/u);
+    expect(
+      cardReplyProblem({
+        ...quiz,
+        question:
+          "You're running GRPO on a small model with 8 rollouts per prompt at T = 1.2. Which change fits this run best after rollouts start fine then pick up stray symbols?",
+        quiz: { question: "Which change fits this run best?", wrongOptions: ["raise T"] },
+        shownText: "> - The run is noisy.",
+      }),
+    ).toBeUndefined();
+  });
 
   it("refuses a complementary-angle step no visible text taught (forces)", () => {
     const card = {
@@ -2319,6 +2412,27 @@ The full recipe for a block sliding down a ramp:
     expect(
       withTermMeanings({ reply: "The EXP column lists runs.", terms: [], around: "", answers: [] }),
     ).not.toContain("calculator button");
+  });
+
+  it("typesets bare numeric equations without taking units or protected text (walk r27)", () => {
+    for (const [plain, rendered] of [
+      ["100 − 40 = 60 m", "$100 - 40 = 60$ m"],
+      ["250 − 90 = 160 m", "$250 - 90 = 160$ m"],
+      ["(0.50 + 0.50 × 0.02 = 0.51)", String.raw`$(0.50 + 0.50 \times 0.02 = 0.51)$`],
+      ["2 ÷ 4 ≈ 0.5", String.raw`$2 \div 4 \approx 0.5$`],
+    ])
+      expect(withBareMathSymbols(plain!)).toBe(rendered);
+    for (const unchanged of [
+      "1 ÷ (exp(3.33) + 1) ≈ 0.034",
+      "2026-12-09",
+      "3-5",
+      "version 1.2.3",
+      "No equation: 3 + 5 metres.",
+      "$100 − 40 = 60$ m",
+      "`100 − 40 = 60` m",
+      "https://example.com/100-40=60",
+    ])
+      expect(withBareMathSymbols(unchanged)).toBe(unchanged);
   });
 
   it("wraps bare short subscripts without touching code, math, paths or snake case", () => {
