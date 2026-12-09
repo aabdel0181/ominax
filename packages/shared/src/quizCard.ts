@@ -10,10 +10,11 @@ export type CardPurpose = "opening-check" | "explain-back";
 const POINTS_BACK =
   /\bI (?:just|already) (?:gave|defined|showed|explained|described|covered)\b|\b(?:defined|given|shown|explained|covered) (?:just )?above\b/iu;
 
-// Walk r22: a card lead must not hand the learner its solving steps.
+// Walk r25: "a step the text doesn't do" alone read as "hold a step back" and gave untaught cards.
 const STATED_ABOVE =
   "The answer is stated just above, so it can be copied. Ask about the taught idea on a changed case (other numbers or another situation) whose answer isn't written above. Use only steps the visible text has taught; don't hold one back to make the card new.";
 
+// Walk r22: a card lead must not hand the learner its solving steps.
 const CARD_LEAD_STEPS =
   /\byou(?:['’]ll| will)?(?: also)? need (?:(?:\d+|one|two|three|a few|one more|an extra) steps?\b|both\b|everything\b|to (?:combine|choose|pick|split|work out which|figure out which)\b|the [^.!?]{1,60}? first\b)|\bto answer\b[^.!?]{0,20}\byou(?:['’]ll| will)? need\b|(?:^|[.!?:]\s+)first,? (?:decide|work out|find|figure out|check|compute|calculate|split|pick)\b|(?:^|[.!?:]\s+)(?:work out|find|figure out|compute|calculate|decide)\b[^.!?]*\bthen\b|\bfirst (?:decide|work out|find|figure out|check|compute|calculate|split|pick)\b[^.!?]*\bthen\b|\b(?:one|an?) (?:more|extra) steps?\b|\b(?:work|do|solve|answer) (?:it|this(?: one)?) the same way\b/iu;
 
