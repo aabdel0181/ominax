@@ -89,7 +89,10 @@ import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
-import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
+import {
+  carriedCardAnswerRuns,
+  unsentManualContinuationSource,
+} from "@t3tools/shared/orchestrationV2ManualContinuation";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import {
   ContextHandoffBackgroundWorkError,
@@ -1499,7 +1502,17 @@ export const layer: Layer.Layer<
       });
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
-      const cardNotedText = withCardGradeNote(providerMessage.text);
+      // A stopped reply's answer never reached the provider, or reached Claude marked interrupted,
+      // which the tutor read as withdrawn (APP-214b).
+      const carriedAnswers = carriedCardAnswerRuns(run, projection.runs).flatMap((source) =>
+        projection.messages.filter((candidate) => candidate.id === source.userMessageId),
+      );
+      const cardNotedText = [
+        ...(carriedAnswers.length === 0
+          ? []
+          : ["The learner answered these cards before your reply; answer each in this one reply."]),
+        ...[...carriedAnswers, providerMessage].map((answer) => withCardGradeNote(answer.text)),
+      ].join("\n\n");
       const messageText = withMessageSenderNote(
         providerMessage,
         projectComposerContextForProvider({

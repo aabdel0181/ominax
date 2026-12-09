@@ -11,7 +11,10 @@ import * as Digest from "effect/crypto/Digest";
 import * as Stream from "effect/Stream";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { makeThreadFind } from "./ThreadFind.ts";
-import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
+import {
+  carriedCardAnswerRuns,
+  unsentManualContinuationSource,
+} from "@t3tools/shared/orchestrationV2ManualContinuation";
 import { truncatedCommandNotificationPrefix } from "@t3tools/shared/toolActivity";
 import type {
   OrchestrationV2ThreadLinkMetadata,
@@ -6695,8 +6698,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               attempts,
               providerTurns,
             });
-            const messageIds = [run, unsentSource].flatMap((source) =>
-              source === undefined ? [] : [source.userMessageId],
+            const messageIds = [run, unsentSource, ...carriedCardAnswerRuns(run, runs)].flatMap(
+              (source) => (source === undefined ? [] : [source.userMessageId]),
             );
             // Earlier slash command turns defer context too; isSlashCommandMessage narrows the match.
             const messages = yield* sql<PayloadRow>`

@@ -3523,7 +3523,14 @@ it.effect.each([true, false])(
           {
             steered,
             interrupted: interrupted.length,
-            started: started.map((turn) => turn.message.text.split("\n").at(-1)),
+            // regression: APP-214b the rerun sent only the second answer; the first reached the
+            // provider only as interrupted history, which the tutor read as withdrawn
+            started: started.map((turn) =>
+              turn.message.text
+                .split("User message:\n")
+                .at(-1)
+                ?.match(/\(card [^)]+\)/gu),
+            ),
             queued: runs.filter((run) => run.status === "queued").map((run) => run.userMessageId),
             // Clients hide this stop by its reason.
             stopReasons: turnItems.flatMap((item) =>
@@ -3534,8 +3541,8 @@ it.effect.each([true, false])(
             steered: [],
             interrupted: providerStarted ? 1 : 0,
             started: providerStarted
-              ? ["(card card-check)", "(card card-goal)"]
-              : ["(card card-goal)"],
+              ? [["(card card-check)"], ["(card card-check)", "(card card-goal)"]]
+              : [["(card card-check)", "(card card-goal)"]],
             queued: [MessageId.make("message:card-later")],
             stopReasons: [RUN_STOPPED_FOR_CARD_ANSWERS_REASON],
           },
