@@ -270,7 +270,7 @@ const handlers = {
             }
           : lookAhead
             ? {
-                message: `Read only; the position stays on problem set ${pset}, which is in progress. When the learner moves on, save the new unit with course_update.`,
+                message: `Read only; the position stays on problem set ${pset}. If the learner has finished it or moved on, save the new unit with course_update.`,
               }
             : {}),
         cachedConcepts,
