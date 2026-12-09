@@ -35,15 +35,29 @@ const keyWords = (text: string) =>
       (w) => w.length >= 4 && !STOPWORDS.has(w),
     ),
   );
+// The cited file, without what follows it: "STATE.md (D21: …)" or "spec.py:84" (walk r27).
+const CITED_FILE = /(?<![\w.-])\/?(?:[\w.-]+\/)*[\w-][\w.-]*\.[a-z][a-z\d]{1,4}(?![\w/-])/iu;
 const sourceKey = (source: string) =>
-  source
-    .replace(/#.*$|:[\d,-]+$/u, "")
+  (CITED_FILE.exec(source)?.[0] ?? source.replace(/#.*$|:[\d,-]+$/u, ""))
     .split("/")
     .filter((segment) => segment !== "" && segment !== ".")
     .slice(-2)
     .join("/");
 const mentionsPath = (text: string, key: string) =>
   new RegExp(`(?:^|[\\s/'"\`=(~])${RegExp.escape(key)}(?:$|[\\s'"\`:),;])`, "u").test(text);
+// `cd ~/cw/circuit-world && cat README.md` reads circuit-world/README.md (walk r27).
+const readsPath = (text: string, key: string) => {
+  const slash = key.indexOf("/");
+  return (
+    mentionsPath(text, key) ||
+    (slash > 0 &&
+      mentionsPath(text, key.slice(slash + 1)) &&
+      new RegExp(
+        `\\bcd\\s+[^\\s;&|]*?(?<![\\w.-])${RegExp.escape(key.slice(0, slash))}/?(?=$|[\\s;&|)'"])`,
+        "u",
+      ).test(text))
+  );
+};
 
 type LessonLine = { readonly kind: "said" | "read"; readonly text: string };
 
@@ -61,7 +75,7 @@ function uncheckedClaimProblem(
       key !== undefined &&
       key.length > 0 &&
       lines.some(
-        (line, index) => index > from && line.kind === "read" && mentionsPath(line.text, key),
+        (line, index) => index > from && line.kind === "read" && readsPath(line.text, key),
       );
     if (key !== undefined && !readAt(-1)) {
       return `Not saved: the claim "${claim}" cites ${source}, which this lesson never read. Read it, check the claim against it, and save again.`;
