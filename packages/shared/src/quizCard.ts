@@ -189,7 +189,7 @@ export function cardReplyProblem(input: {
       ? undefined
       : divisionFromProduct(worked, seenText);
   if (divided !== undefined)
-    return `This card's explanation gets ${divided.unknown} by dividing (${divided.step.trim()}), but the visible text shows ${divided.unknown} only inside ${divided.product}. Show that step where the learner sees it (like ${divided.unknown} = ${divided.top}/${divided.bottom}), in reply or with send_to_user, then call the card again.`;
+    return `This card's explanation gets ${divided.unknown} by dividing (${divided.step.trim()}), but the visible text shows ${divided.unknown} only inside ${divided.product}. Show just that step where the learner sees it (like ${divided.unknown} = ${divided.top}/${divided.bottom}, without restating ${divided.product}), in reply or with send_to_user, then call the card again.`;
   // Walk r25 cw2: "This is called regression to the mean." named an idea only the explanation taught.
   const named = NAMED_IDEA.exec(input.explanation ?? "")?.[2]?.trim();
   if (
@@ -426,7 +426,7 @@ const formulaSymbols = (text: string) =>
   );
 
 // Walk r26 phys: "(e.g. `h/(2T^2)` style)" gave a = h/(5T^2)'s shape with another coefficient.
-export function keyPointFormatExample(
+function keyPointFormatExample(
   visible: string,
   question: string,
   keyPoints: ReadonlyArray<string>,

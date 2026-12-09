@@ -135,7 +135,7 @@ describe("walk r23 lesson guards", () => {
     const explanation = String.raw`Then $a = 16.2 / 4.0 \approx 4.05$ m/s².`;
     for (const shownText of [
       String.raw`So $a = \frac{F_{\text{net}}}{m}$.`,
-      "Worked: $a = 12.9 / 4.0 \approx 3.2$ m/s².",
+      "Worked: $a = 12.9 / 4.0 ≈ 3.2$ m/s².",
       "To get a, you undo the times-mass.",
     ])
       expect(cardReplyProblem({ ...base, shownText, explanation }) ?? "").not.toMatch(/dividing/u);
