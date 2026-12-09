@@ -122,9 +122,8 @@ const skippedUnitsProblem = Effect.fn("course.skippedUnitsProblem")(function* (
     ),
     Effect.orElseSucceed(() => undefined),
   );
-  if (latest === undefined) return ask;
-  const cardId = cardAnswerId(latest.text);
-  if (cardId === undefined) return undefined;
+  const cardId = latest === undefined ? undefined : cardAnswerId(latest.text);
+  if (latest === undefined || cardId === undefined) return undefined;
   const answer = withoutCardAnswerTag(latest.text);
   if (parseCardAnswer(answer) === undefined && /\bskip/iu.test(answer)) return undefined;
   const { caller, threads } = yield* loadCaller().pipe(
