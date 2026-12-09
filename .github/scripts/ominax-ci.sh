@@ -177,8 +177,8 @@ s/^      - name: Require client wire measurements$/&\
           name: client-wire-benchmark-results\
           path: ${{ runner.temp }}/client-wire-benchmark
 }
-# The resumable release publish of the fork has its own node test (REL-107).
-s#^(        run: node --test .*\.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs#
+# The release publish (REL-107) and release notes (REL-117) of the fork have their own node tests.
+s#^(        run: node --test .*\.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs .github/scripts/ominax-release-notes.test.cjs#
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -254,8 +254,8 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Electron fetch retry not applied"
 [[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 4 ]] ||
   fail "upload retries not applied"
-[[ $(count 'workflow-credentials.test.cjs .github/scripts/ominax-publish-release.test.cjs$') -eq 1 ]] ||
-  fail "publish test not added to the script tests"
+[[ $(count 'ominax-publish-release.test.cjs .github/scripts/ominax-release-notes.test.cjs$') -eq 1 ]] ||
+  fail "release script tests not added to the script tests"
 [[ $(count '^            /.github/actions/retry-upload-artifact/$') -eq 1 ]] ||
   fail "retry action missing from the changes checkout"
 [[ $(count '^        id: transfer$') -eq 1 && $(count '^      - name: Retry requiring transfer measurements$') -eq 1 &&
