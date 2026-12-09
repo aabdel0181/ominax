@@ -40,7 +40,7 @@ const terms = Schema.Array(
   });
 const purpose = Schema.Literals(["opening-check", "explain-back"]).annotate({
   description:
-    "Set only for the lesson's opening check of what the learner knows, or when asking them to explain a topic back before it is saved to their map; then the reply may be one framing sentence.",
+    "Set only for the lesson's opening check of what the learner knows or whether to skip course units, or when asking them to explain a topic back before it is saved to their map; then the reply may be one framing sentence.",
 });
 
 export const QuizCardInput = Schema.Struct({

@@ -7,6 +7,8 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as DateTime from "effect/DateTime";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
@@ -15,6 +17,7 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
+import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as CourseHandlers from "./handlers.ts";
 import { CourseToolkit } from "./tools.ts";
 
@@ -82,5 +85,107 @@ it.effect("course_prepare from a lesson records its prep thread before creating 
     );
     expect(result.at(-1)?.result).toMatchObject({ started: true, units: [1] });
     expect(create).toHaveBeenCalledOnce();
+  }),
+);
+
+it.effect("course progress asks before skipping taught units", () =>
+  Effect.gen(function* () {
+    const threadId = ThreadId.make("lesson");
+    const courseUnits = ["One", "Two", "Three", "Four"].map((title) => ({
+      title,
+      hasText: true,
+      prepared: { plan: false, quiz: false },
+    }));
+    let course: Course = {
+      id: "test-course",
+      kind: "ours",
+      title: "Course",
+      lessonThreadId: threadId,
+      createdAt: "2026-01-01T00:00:00Z",
+      units: courseUnits,
+      position: { unit: 1 },
+      prepThreadIds: [],
+    };
+    const update = vi.fn((input: { position?: { unit: number } }) =>
+      Effect.sync(() => {
+        course = {
+          ...course,
+          ...(input.position === undefined ? {} : { position: input.position }),
+        };
+        return course;
+      }),
+    );
+    const learner = (text: string) => ({
+      id: `message-${text.slice(0, 4)}`,
+      role: "user",
+      text,
+      creationSource: "user",
+      createdAt: DateTime.makeUnsafe("2026-01-01T00:00:01Z"),
+    });
+    let messages = [learner("The answer\n\n(card card-1)")];
+    let cardQuestion = "What is position?";
+    const cardItem = {
+      type: "dynamic_tool",
+      toolName: "question_card",
+      get output() {
+        return { questionCard: { question: cardQuestion } };
+      },
+    };
+    const shell = McpToolAccessTestkit.liveThreadShell(threadId);
+    const dependencies = Layer.mergeAll(
+      Layer.mock(CourseService.CourseService)({
+        get: () => Effect.succeed(course),
+        update,
+        readUnit: ({ unit }: { unit: number }) =>
+          Effect.succeed({ course, unit: course.units[unit - 1]!, index: unit - 1, text: "text" }),
+        cachedConcepts: Effect.succeed([]),
+      }),
+      Layer.mock(ThreadManagement.ThreadManagementService)({
+        getThreadShell: () => Effect.succeed(shell),
+        getProjectThreadRecords: () => Effect.succeed({ messages, turnItems: [] } as never),
+        getTurnItem: () => Effect.succeed({ item: cardItem } as never),
+      }),
+      Layer.succeed(McpInvocationContext.McpInvocationContext, {
+        environmentId: EnvironmentId.make("test"),
+        requestNamespace: "test",
+        thread: {
+          threadId,
+          providerSessionId: "test",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        capabilities: new Set(["orchestration" as const]),
+        issuedAt: 0,
+      }),
+    );
+    const result = yield* Effect.gen(function* () {
+      const toolkit = yield* CourseToolkit;
+      const invoke = (name: "course_read" | "course_update", input: object) =>
+        toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
+      const blocked = yield* Effect.exit(invoke("course_update", { position: { unit: 4 } }));
+      expect(Exit.isFailure(blocked) && String(blocked.cause)).toContain("units 2–3");
+      const readAhead = yield* invoke("course_read", { unit: 4 });
+      expect(readAhead.at(-1)?.result).toMatchObject({
+        unit: "4. Four",
+        message: expect.stringContaining("Read only"),
+      });
+      expect(update).not.toHaveBeenCalled();
+      cardQuestion = "Skip units 2–3 (1D position)? Reply skip or keep.";
+      messages = [learner("keep\n\n(card card-1)")];
+      const allowedCard = yield* invoke("course_update", { position: { unit: 4 } });
+      expect(allowedCard.at(-1)?.result).toMatchObject({ position: { unit: 4 } });
+      course = { ...course, position: { unit: 1 } };
+      messages = [learner("I know units 2 and 3; skip ahead")];
+      const allowedTyped = yield* invoke("course_update", { position: { unit: 4 } });
+      expect(allowedTyped.at(-1)?.result).toMatchObject({ position: { unit: 4 } });
+      return update;
+    }).pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(CourseHandlers.layer).pipe(
+          Layer.provideMerge(dependencies),
+        ),
+      ),
+    );
+    expect(result).toHaveBeenCalledTimes(2);
   }),
 );

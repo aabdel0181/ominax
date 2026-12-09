@@ -1,4 +1,4 @@
-import { type Course, OrchestratorMcpFailure, type ThreadId } from "@t3tools/contracts";
+import { type Course, OrchestratorMcpFailure, TurnItemId, type ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -16,7 +16,13 @@ import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
 import { makePrepBrief } from "./prepBrief.ts";
 import { COURSE_PROGRESS_NOTE } from "./tools.ts";
 import { loadCaller, readThread } from "../../threadAccess.ts";
-import { openLessonCardItemId } from "@t3tools/shared/quizCard";
+import {
+  cardAnswerId,
+  parseCardAnswer,
+  withoutCardAnswerTag,
+  openLessonCardItemId,
+} from "@t3tools/shared/quizCard";
+import { lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
 import { CourseReferenceToolkit, CourseToolkit } from "./tools.ts";
 
 const isCourseIngestError = Schema.is(CourseIngestError);
@@ -96,6 +102,43 @@ const getOwnedCourse = Effect.fn("course.getOwnedCourse")(function* (
   if (caller?.sideChat?.lessonThreadId === course.lessonThreadId) return course;
   return yield* courseOwnershipFailure();
 });
+const skippedUnitsProblem = Effect.fn("course.skippedUnitsProblem")(function* (
+  course: Course,
+  from: number,
+  to: number,
+) {
+  const skipped = to - from === 2 ? `unit ${from + 1}` : `units ${from + 1}–${to - 1}`;
+  const ask = `moving to unit ${to} skips ${skipped}, which the learner hasn't said to skip. Ask first: one question_card with purpose opening-check, such as "Skip ${skipped} (what they cover)? Reply skip or keep.", with one line on why; then skip or teach unit ${from + 1} as they answer.`;
+  if (to <= from + 1 || course.units.slice(from, to - 1).every((unit) => !unit.hasText))
+    return undefined;
+  const latest = yield* readThread(undefined, ["messages"]).pipe(
+    Effect.map((result) =>
+      result.projection.messages
+        .filter((message) => message.role === "user" && message.creationSource !== "server")
+        .toSorted(
+          (a, b) => DateTime.toEpochMillis(a.createdAt) - DateTime.toEpochMillis(b.createdAt),
+        )
+        .at(-1),
+    ),
+    Effect.orElseSucceed(() => undefined),
+  );
+  if (latest === undefined) return ask;
+  const cardId = cardAnswerId(latest.text);
+  if (cardId === undefined) return undefined;
+  const answer = withoutCardAnswerTag(latest.text);
+  if (parseCardAnswer(answer) === undefined && /\bskip/iu.test(answer)) return undefined;
+  const { caller, threads } = yield* loadCaller().pipe(
+    Effect.orElseSucceed(() => ({ caller: undefined, threads: undefined })),
+  );
+  if (caller === undefined || threads === undefined) return ask;
+  const result = yield* threads
+    .getTurnItem({ threadId: caller.id, itemId: TurnItemId.make(cardId) })
+    .pipe(Effect.orElseSucceed(() => ({ item: null })));
+  const item = result.item?.type === "dynamic_tool" ? result.item : undefined;
+  const card = item === undefined ? undefined : lessonCardFromToolItem(item);
+  return card !== undefined && /\bskip/iu.test(card.question) ? undefined : ask;
+});
+
 const courseReferenceFetchHandler = McpToolAccess.readsAsCaller(
   (input: Tool.Parameters<typeof CourseReferenceToolkit.tools.course_reference_fetch>) =>
     Effect.gen(function* () {
@@ -196,10 +239,12 @@ const handlers = {
         .readUnit({ courseId: course.id, unit: input.unit, ...(at === undefined ? {} : { at }) })
         .pipe(Effect.mapError(fail));
       const { course: readCourse, index, unit: details, ...read } = unit;
-      // Reading ahead moves the lesson on; a recap of an earlier unit or a re-read keeps the saved spot.
+      const from = readCourse.position?.unit ?? 0;
+      const ahead = thread.threadId === readCourse.lessonThreadId && input.unit > from;
+      const skipAsk = ahead ? yield* skippedUnitsProblem(readCourse, from, input.unit) : undefined;
+      // D141: the learner decides skips, so a refused jump is read-only until they answer.
       const current =
-        thread.threadId === readCourse.lessonThreadId &&
-        input.unit > (readCourse.position?.unit ?? 0)
+        ahead && skipAsk === undefined
           ? yield* service
               .update({
                 courseId: readCourse.id,
@@ -219,6 +264,11 @@ const handlers = {
             }
           : {}),
         ...read,
+        ...(skipAsk === undefined
+          ? {}
+          : {
+              message: `Read only; the position didn't move. Fine for a look-ahead (such as a method a problem needs), but ${skipAsk}`,
+            }),
         cachedConcepts,
       };
     }),
@@ -246,6 +296,17 @@ const handlers = {
           : undefined);
       const service = yield* CourseService.CourseService;
       const course = yield* getOwnedCourse(service, thread.threadId, input.courseId);
+      if (position !== undefined) {
+        const from = course.position?.unit ?? 0;
+        if (position.unit > from + 1) {
+          const skipAsk = yield* skippedUnitsProblem(course, from, position.unit);
+          if (skipAsk !== undefined)
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: skipAsk[0]!.toUpperCase() + skipAsk.slice(1),
+            });
+        }
+      }
       const updated = yield* service
         .update({
           courseId: course.id,
