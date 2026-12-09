@@ -11,6 +11,9 @@ const POINTS_BACK =
   /\bI (?:just|already) (?:gave|defined|showed|explained|described|covered)\b|\b(?:defined|given|shown|explained|covered) (?:just )?above\b/iu;
 
 // Walk r22: a card lead must not hand the learner its solving steps.
+const STATED_ABOVE =
+  "The answer is stated just above, so it can be copied. Ask about the taught idea on a changed case (other numbers or another situation) whose answer isn't written above. Use only steps the visible text has taught; don't hold one back to make the card new.";
+
 const CARD_LEAD_STEPS =
   /\byou(?:['’]ll| will)?(?: also)? need (?:(?:\d+|one|two|three|a few|one more|an extra) steps?\b|both\b|everything\b|to (?:combine|choose|pick|split|work out which|figure out which)\b|the [^.!?]{1,60}? first\b)|\bto answer\b[^.!?]{0,20}\byou(?:['’]ll| will)? need\b|(?:^|[.!?:]\s+)first,? (?:decide|work out|find|figure out|check|compute|calculate|split|pick)\b|(?:^|[.!?:]\s+)(?:work out|find|figure out|compute|calculate|decide)\b[^.!?]*\bthen\b|\bfirst (?:decide|work out|find|figure out|check|compute|calculate|split|pick)\b[^.!?]*\bthen\b|\b(?:one|an?) (?:more|extra) steps?\b|\b(?:work|do|solve|answer) (?:it|this(?: one)?) the same way\b/iu;
 
@@ -104,7 +107,7 @@ export function cardReplyProblem(input: {
     input.number === undefined &&
     (input.blankAnswers?.length ?? 0) === 0
   )
-    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it; a free-text answer or a quiz pick can be matched against it. Check it with a question_card with number or blanks on a new case whose answer needs a step your correction doesn't do. If their explanation was right, save it with knowledge_map_mark_done first.";
+    return "Their last answer was an explain-back you didn't save, so this card checks your correction, which is printed right above it; a free-text answer or a quiz pick can be matched against it. Check it with a question_card with number or blanks on a new case (other numbers or another situation) whose answer isn't printed above, using only steps already taught. If their explanation was right, save it with knowledge_map_mark_done first.";
   // A number may come from the message before the learner's answer; a named idea only from this turn.
   const answerAppears = answers.some((answer) =>
     /\d/u.test(answer)
@@ -115,7 +118,7 @@ export function cardReplyProblem(input: {
   if (answerAppears || answers.some((answer) => answerIsRestated(shown, answer)))
     return input.purpose === "explain-back"
       ? "What this explain-back asks for is already on screen above it. Ask for it on a fresh screen (a later turn), or check one new case first."
-      : "The answer is stated just above; pose a new case that needs a step the text above doesn't do.";
+      : STATED_ABOVE;
   // Walk r21 forces: the points sat in the previous card's lead, before the learner's last answer.
   const recent = `${shown}\n${input.recentText ?? ""}`;
   if (
@@ -135,9 +138,9 @@ export function cardReplyProblem(input: {
         numericAnswerAppears(shown, input.previousText, number),
       )
     )
-      return "This quiz only asks which case gets which outcome, and the text above states each outcome. Ask about one case whose outcome needs a step the text doesn't do.";
+      return "This quiz only asks which case gets which outcome, and the text above states each outcome. Ask about one case whose outcome the text doesn't state, worked out with steps already taught.";
     if (leadPicksOption(shown, input.quiz.question, answers[0], input.quiz.wrongOptions))
-      return "The text right above this card points to its right option and to none of the others, so it can be picked by matching words. Teach the idea without pointing at one option, or ask a case that needs a step the text doesn't do.";
+      return "The text right above this card points to its right option and to none of the others, so it can be picked by matching words. Teach the idea without pointing at one option, or ask about a changed case whose answer the text doesn't state, using only steps already taught.";
   }
   // A symbol taught only in a picture's labels (walk r19 forces μ). Ω has a built-in gloss; μF is
   // micro. Wrong options may name symbols the lesson never used.
@@ -176,6 +179,14 @@ export function cardReplyProblem(input: {
   );
   if (operation !== undefined && input.purpose !== "opening-check")
     return `This card's explanation uses ${operation.name}, which no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach that step in words, in reply or with send_to_user, then call the card again.`;
+  // Walk r25 cw2: "This is called regression to the mean." named an idea only the explanation taught.
+  const named = NAMED_IDEA.exec(input.explanation ?? "")?.[2]?.trim();
+  if (
+    named !== undefined &&
+    input.purpose !== "opening-check" &&
+    !seenText.toLowerCase().includes(named.toLowerCase())
+  )
+    return `This card's explanation names "${named}", an idea no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach it in words first, in reply or with send_to_user, then call the card again.`;
   if (input.purpose !== undefined) return undefined;
   const leadSteps = CARD_LEAD_STEPS.exec(input.reply);
   if (leadSteps !== null)
@@ -187,8 +198,7 @@ export function cardReplyProblem(input: {
       input.number.answer,
       input.number.tolerance,
     );
-    if (copied?.stated)
-      return "The answer is stated just above; pose a new case that needs a step the text above doesn't do.";
+    if (copied?.stated) return STATED_ABOVE;
     if (copied !== undefined)
       return `The text above shows ${copied.written}, which this card's tolerance (±${input.number.tolerance}) grades right, so it can be copied. Set tolerance below ${Number(copied.gap.toPrecision(2))} (still wide enough for rounding), then call the card again.`;
     const shownEquations = new Set(
@@ -252,7 +262,24 @@ const OPERATIONS: ReadonlyArray<{
       /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang|\b(?:divid|multipl|subtract|add|cancel)\w*[^.\n]{0,40}\bboth sides\b|\bboth sides\b[^.\n]{0,30}\b(?:by|cancel)/iu,
     seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
   },
+  // Walk r25: forces' "90° - 25° = 65°" and math's softmax "top and bottom … it cancels".
+  {
+    name: "subtracting an angle from 90° (complementary angles)",
+    written:
+      /(?<![\d.])90\s*(?:(?:°|\^\s*\{?\\circ\}?)\s*[-−–]|[-−–]\s*(?:\d+(?:\.\d+)?\s*(?:°|\^\s*\{?\\circ\}?)|\\(?:theta|alpha|beta|phi)\b|[θαβφ]))/u,
+    seen: /(?<![\d.])90\s*(?:°|\^\s*\{?\\circ\}?)\s*[-−–]|complementar/iu,
+  },
+  {
+    name: "cancelling a common factor from a fraction's top and bottom",
+    written:
+      /\b(?:top and bottom|numerator and denominator)\b[^.!?\n]{0,100}\bcancel|\bcancel[^.!?\n]{0,100}\b(?:top and bottom|numerator and denominator)\b/iu,
+    seen: /cancel|top and bottom|numerator and denominator/iu,
+  },
 ];
+
+// "This is called by the grader" or "… called once per step" names no idea.
+const NAMED_IDEA =
+  /\b(?:this is (?:called|known as)|that(?:['’]s| is) called)\s+(\*\*)?(?!(?:by|from|when|once|twice|each|every|on|in|at|with|after|before)\b)([^\s.,;:)*]+(?: [^\s.,;:)*]+){0,5}?)\1?(?=[ \t]*(?:[.,;:)\n]|$))/iu;
 
 // "a² = 36, and a = 6" takes a square root without writing one (walk r22 forces card 6).
 function takesSquareRoot(explanation: string) {
@@ -306,12 +333,18 @@ const normalizeFormula = (value: string) =>
     .replace(/\\(?:left|right)\b/gu, "")
     .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "$1/$2")
     .replace(/[−–]/gu, "-")
+    .replace(/²/gu, "^2")
+    .replace(/³/gu, "^3")
     .replace(/\\(?:cdot|times)\b|\\[,;:!]|[×·*]/gu, "")
     .replace(/[\s$`_{}()]/gu, "");
 
 // Walk r23 phys card 17: the lead's plain-text format example was the keyPoint's formula.
 // A formula the question itself shows is what the card asks about, not its answer.
-function keyPointFormula(visible: string, question: string, keyPoints: ReadonlyArray<string>) {
+export function keyPointFormula(
+  visible: string,
+  question: string,
+  keyPoints: ReadonlyArray<string>,
+) {
   const [shown, asked] = [normalizeFormula(visible), normalizeFormula(question)];
   return keyPoints
     .flatMap((point) => point.split(/[=≈]/u).slice(1))

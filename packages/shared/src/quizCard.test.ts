@@ -22,6 +22,7 @@ import {
   explainBackCopyProblem,
   explainBackRetestProblem,
   foldCardReply,
+  keyPointFormula,
   MIN_CARD_REPLY_CHARS,
   blankAnswerRight,
   regradedCardAnswer,
@@ -197,6 +198,72 @@ describe("walk r23 lesson guards", () => {
       partialSourceClaimProblem(paths, commandReads("sed -n 1,70p myvalidation/CHECKLIST.md")),
     ).toBeUndefined();
     expect(claimCitedPaths("The gate reads `validation/CHECKLIST.md`.")).toEqual([]);
+  });
+});
+
+describe("walk r25 lesson guards", () => {
+  const base = { reply: "Set up a fresh case.", shownBefore: 250 };
+
+  it("refuses a complementary-angle step no visible text taught (forces)", () => {
+    const card = {
+      ...base,
+      earlierText:
+        "A surface always pushes out of itself, at a right angle (90°) to its own surface.",
+      explanation:
+        "On a flat surface $F_N$ points straight up: 90° from the ground. $F_N$ stays locked at a right angle to the surface, so when the surface tilts 25°, the arrow leans over by the same 25°. That leaves $90° - 25° = 65°$ between $F_N$ and the ground.",
+    };
+    expect(cardReplyProblem(card)).toMatch(/uses subtracting an angle from 90°/u);
+    for (const taught of ["The gap is 90° − 25°.", "The two angles are complementary."])
+      expect(
+        cardReplyProblem({ ...card, earlierText: `${card.earlierText} ${taught}` }),
+      ).toBeUndefined();
+    for (const explanation of [String.raw`The angle is $90^\circ - \theta$.`, "90 − 25° = 65°"])
+      expect(cardReplyProblem({ ...base, explanation })).toMatch(/complementary/u);
+    expect(cardReplyProblem({ ...base, explanation: "90 - 60 = 30 s left." })).toBeUndefined();
+  });
+
+  it("refuses cancelling a common factor no visible text taught (math)", () => {
+    const card = {
+      ...base,
+      earlierText: "Softmax divides each token's exp by the sum of all the exps.",
+      explanation:
+        "Adding 10 to a logit multiplies its exp by $e^{10}$ (about 22,000). Every token's exp gets that same factor, so the top and bottom of the softmax fraction are both multiplied by it, and it cancels.",
+    };
+    expect(cardReplyProblem(card)).toMatch(/uses cancelling a common factor/u);
+    expect(
+      cardReplyProblem({
+        ...card,
+        earlierText: `${card.earlierText} A factor on both top and bottom cancels.`,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("refuses an explanation naming an idea no visible text taught (cw2)", () => {
+    const card = {
+      ...base,
+      explanation:
+        "Each count is long-run rate plus luck. The rules kept tasks where the counts were low … Fresh runs don't carry that luck, so on average the kept tasks' counts drift up toward the models' true rates. This is called regression to the mean. It doesn't mean every task goes up, only the average.",
+    };
+    expect(cardReplyProblem(card)).toBe(
+      `This card's explanation names "regression to the mean", an idea no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach it in words first, in reply or with send_to_user, then call the card again.`,
+    );
+    expect(
+      cardReplyProblem({ ...card, earlierText: "That drift is Regression to the Mean." }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...card, purpose: "opening-check" })).toBeUndefined();
+    expect(
+      cardReplyProblem({ ...base, explanation: "That's called **the base rate**, and it's 2%." }),
+    ).toMatch(/names "the base rate"/u);
+    for (const explanation of [
+      "This is called by the grader after each run.",
+      "This is called once per step.",
+      "That is called when the run ends.",
+    ])
+      expect(cardReplyProblem({ ...base, explanation })).toBeUndefined();
+  });
+
+  it("matches a keyPoint formula written with ² (phys)", () => {
+    expect(keyPointFormula("So a = h/(5T²) here.", "Find a.", ["a = h/(5T^2)"])).toBe("h/(5T^2)");
   });
 });
 
@@ -1009,7 +1076,7 @@ The full recipe for a block sliding down a ramp:
         shownBefore: 0,
       }),
     ).toBe(
-      "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+      "The answer is stated just above, so it can be copied. Ask about the taught idea on a changed case (other numbers or another situation) whose answer isn't written above. Use only steps the visible text has taught; don't hold one back to make the card new.",
     );
     expect(
       cardReplyProblem({
@@ -1019,7 +1086,7 @@ The full recipe for a block sliding down a ramp:
         shownBefore: 0,
       }),
     ).toBe(
-      "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+      "The answer is stated just above, so it can be copied. Ask about the taught idea on a changed case (other numbers or another situation) whose answer isn't written above. Use only steps the visible text has taught; don't hold one back to make the card new.",
     );
     expect(
       cardReplyProblem({ reply: "The answer is A.", answers: ["A"], shownBefore: 0 }),
@@ -1031,7 +1098,7 @@ The full recipe for a block sliding down a ramp:
         shownBefore: 0,
       }),
     ).toBe(
-      "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+      "The answer is stated just above, so it can be copied. Ask about the taught idea on a changed case (other numbers or another situation) whose answer isn't written above. Use only steps the visible text has taught; don't hold one back to make the card new.",
     );
     expect(
       cardReplyProblem({
