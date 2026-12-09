@@ -28,7 +28,7 @@ export function cardReplyProblem(input: {
   readonly shownText?: string;
   /** The last few shown tutor messages before the learner's last message. */
   readonly recentText?: string;
-  readonly number?: { readonly answer: number; readonly tolerance: number };
+  readonly number?: { readonly answer: number; readonly tolerance: number; readonly unit?: string };
   /** The lesson's visible text before the learner's last message. */
   readonly earlierText?: string;
   readonly answeredCard?: boolean;
@@ -103,6 +103,9 @@ export function cardReplyProblem(input: {
   const shownFormula = keyPointFormula(shown, input.question ?? "", input.keyPoints ?? []);
   if (shownFormula !== undefined)
     return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`k*(m+1)\`). Then call the card again.`;
+  const formatExample = keyPointFormatExample(lead, input.question ?? "", input.keyPoints ?? []);
+  if (formatExample !== undefined)
+    return `The format example "${formatExample}" is written in this answer's own symbols, so it shows the answer's shape. Drop it, or use letters the answer doesn't use (like \`k*(m+1)\`), then call the card again.`;
   if (
     input.checksExplainBack &&
     input.number === undefined &&
@@ -180,6 +183,13 @@ export function cardReplyProblem(input: {
   );
   if (operation !== undefined && input.purpose !== "opening-check")
     return `This card's explanation uses ${operation.name}, which no visible text has taught the learner yet (a picture's labels and your thinking don't count). Teach that step in words, in reply or with send_to_user, then call the card again.`;
+  // Walks r18, r25 and r26 forces: only F_net = m a was shown, and the card's own box divided by m.
+  const divided =
+    input.purpose === "opening-check" || REARRANGING_SHOWN.test(seenText)
+      ? undefined
+      : divisionFromProduct(worked, seenText);
+  if (divided !== undefined)
+    return `This card's explanation gets ${divided.unknown} by dividing (${divided.step.trim()}), but the visible text shows ${divided.unknown} only inside ${divided.product}. Show just that step where the learner sees it (like ${divided.unknown} = ${divided.top}/${divided.bottom}, without restating ${divided.product}), in reply or with send_to_user, then call the card again.`;
   // Walk r25 cw2: "This is called regression to the mean." named an idea only the explanation taught.
   const named = NAMED_IDEA.exec(input.explanation ?? "")?.[2]?.trim();
   if (
@@ -198,6 +208,7 @@ export function cardReplyProblem(input: {
       input.previousText,
       input.number.answer,
       input.number.tolerance,
+      `${input.number.unit ?? ""} ${input.question ?? ""}`,
     );
     if (copied?.stated) return STATED_ABOVE;
     if (copied !== undefined)
@@ -218,6 +229,9 @@ export function cardReplyProblem(input: {
   if (input.shownBefore + input.reply.trim().length >= MIN_CARD_REPLY_CHARS) return undefined;
   return `The learner sees only real message text and this reply; thinking, plans, and anything you wrote while thinking are summarized away and never shown. ${input.visibleSinceAnswer ? "If your text above already gave your verdict on their answer, don't repeat it; if not, give it as visible text before the card." : cardExplained ? "The card already shows right or wrong, its explanation and the wrong idea; don't repeat them." : input.cardGraded ? "The card already shows right or wrong; start with why without repeating the grade or the wrong idea." : "Give any verdict as visible text before the card."} This card was refused because too little visible text since their last answer teaches or sets it up (the verdict doesn't count). If your earlier visible words already taught the idea, don't restate it: in reply, set up the new case in at least ${MIN_CARD_REPLY_CHARS - input.shownBefore} characters (the situation, what is given, how it differs from the last one), with no formula or solving steps. If it was taught only in a picture or your thinking, or not at all, teach it in words (any formula with each symbol explained) and why it holds, without working this case. Then call the card again. If this card is the opening check or an explain-back request, set purpose instead.`;
 }
+
+const REARRANGING_SHOWN =
+  /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu;
 
 // Each matches the operation's symbol and its name, so either form counts as shown. Prose like "the
 // run log (…)" isn't a logarithm in an explanation, but any log or ln in earlier text counts as shown.
@@ -261,7 +275,7 @@ const OPERATIONS: ReadonlyArray<{
     name: "solving for an unknown by rearranging",
     written:
       /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang|\b(?:divid|multipl|subtract|add|cancel)\w*[^.\n]{0,40}\bboth sides\b|\bboth sides\b[^.\n]{0,30}\b(?:by|cancel)/iu,
-    seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
+    seen: REARRANGING_SHOWN,
   },
   // Walk r25: forces' "90° - 25° = 65°" and math's softmax "top and bottom … it cancels".
   {
@@ -296,6 +310,41 @@ function takesSquareRoot(explanation: string) {
       return numbers.some((n) => n !== r && Math.abs(n - r * r) <= 0.01 * r * r);
     });
   });
+}
+
+const SYMBOL = String.raw`\p{L}(?:_[\p{L}\d]+)?`;
+const TERM = String.raw`(?:${SYMBOL}|\d+(?:\.\d+)?|\([^()\n]{1,40}\))`;
+// F_{\text{net}} = m\,a reads as "F_net = m a"; ÷ and \frac read as /.
+const asDivisions = (text: string) =>
+  asRead(text.replace(/\\(?:text|mathrm)\s*\{([^{}]*)\}/gu, "$1"))
+    .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "$1/$2")
+    .replace(/\\div(?![A-Za-z])|÷/gu, "/")
+    .replace(/\\[,;!]|\\cdot(?![A-Za-z])|[·×*]/gu, " ")
+    .replace(/[${}]/gu, " ")
+    .replace(/\s+(?:divided by|over)\s+/giu, " / ")
+    .replace(/\bequals\b/giu, "=");
+
+/** A symbol the explanation gets by dividing, when visible text shows it only multiplied. */
+function divisionFromProduct(worked: string, seen: string) {
+  const shown = asDivisions(seen);
+  for (const [step, unknown] of asDivisions(worked).matchAll(
+    new RegExp(`(?<![\\p{L}\\d_\\\\])(${SYMBOL})\\s*[=≈]\\s*${TERM}\\s*/\\s*${TERM}`, "gu"),
+  )) {
+    if (new RegExp(`(?<![\\p{L}\\d_\\\\])${unknown}\\s*[=≈]\\s*${TERM}\\s*/`, "u").test(shown))
+      continue;
+    const products = [
+      ...shown.matchAll(
+        new RegExp(
+          `(?<![\\p{L}\\d_])(${SYMBOL})\\s*=\\s*(?:(${SYMBOL})\\s*${unknown}|${unknown}\\s*(${SYMBOL}))(?![\\p{L}\\d_])`,
+          "gu",
+        ),
+      ),
+    ].map((match) => ({ product: match[0], top: match[1]!, bottom: (match[2] ?? match[3])! }));
+    // m in both W = m g and F_net = m a: which one the division undoes can't be told.
+    if (new Set(products.map(({ top, bottom }) => `${top}/${bottom}`)).size === 1)
+      return { step, unknown: unknown!, ...products[0]! };
+  }
+  return undefined;
 }
 
 const CLAIM_WORD = /\b(?:never|nothing|none|only|always)\b/iu;
@@ -339,6 +388,14 @@ const normalizeFormula = (value: string) =>
     .replace(/\\(?:cdot|times)\b|\\[,;:!]|[×·*]/gu, "")
     .replace(/[\s$`_{}()]/gu, "");
 
+// A keyPoint's right-hand sides, cut before trailing prose ("for t_1 < t < t_2").
+const keyPointAnswers = (keyPoints: ReadonlyArray<string>) =>
+  keyPoints
+    .flatMap((point) => point.split(/[=≈]/u).slice(1))
+    .map((rhs) =>
+      rhs.split(/[,;]|[.!?…](?=\s|$)|\b(?:for|when|where|so|and|which|because|if)\b/iu)[0]!.trim(),
+    );
+
 // Walk r23 phys card 17: the lead's plain-text format example was the keyPoint's formula.
 // A formula the question itself shows is what the card asks about, not its answer.
 export function keyPointFormula(
@@ -347,19 +404,49 @@ export function keyPointFormula(
   keyPoints: ReadonlyArray<string>,
 ) {
   const [shown, asked] = [normalizeFormula(visible), normalizeFormula(question)];
-  return keyPoints
-    .flatMap((point) => point.split(/[=≈]/u).slice(1))
-    .map((rhs) =>
-      rhs.split(/[,;]|[.!?…](?=\s|$)|\b(?:for|when|where|so|and|which|because|if)\b/iu)[0]!.trim(),
-    )
-    .find((rhs) => {
-      const formula = normalizeFormula(rhs);
+  return keyPointAnswers(keyPoints).find((rhs) => {
+    const formula = normalizeFormula(rhs);
+    return (
+      formula.length >= 5 &&
+      /\p{L}/u.test(formula) &&
+      /[-+/^]/u.test(formula) &&
+      shown.includes(formula) &&
+      !asked.includes(formula)
+    );
+  });
+}
+
+// One-letter symbols, digits allowed (v0, t_1); words like exp or style are not symbols.
+const formulaSymbols = (text: string) =>
+  new Set(
+    text
+      .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "($1)/($2)")
+      .replace(/\\[A-Za-z]+|[_{}$']/gu, "")
+      .match(/\p{L}[\p{L}\d]*/gu)
+      ?.filter((token) => /^\p{L}\d*$/u.test(token)),
+  );
+
+// Walk r26 phys: "(e.g. `h/(2T^2)` style)" gave a = h/(5T^2)'s shape with another coefficient.
+function keyPointFormatExample(
+  visible: string,
+  question: string,
+  keyPoints: ReadonlyArray<string>,
+) {
+  const asked = normalizeFormula(question);
+  const answers = keyPointAnswers(keyPoints).map(formulaSymbols);
+  return [
+    ...visible.matchAll(
+      /\b(?:e\.g\.|for example|for instance|such as)[,:]?\s*(?:`([^`\n]+)`|((?:[^)\n.!?;`]|\.(?=\d))+))/giu,
+    ),
+  ]
+    .map((match) => (match[1] ?? match[2])!.trim())
+    .find((example) => {
+      const used = formulaSymbols(example);
       return (
-        formula.length >= 5 &&
-        /\p{L}/u.test(formula) &&
-        /[-+/^]/u.test(formula) &&
-        shown.includes(formula) &&
-        !asked.includes(formula)
+        /[-+*/^×÷]/u.test(example) &&
+        used.size >= 2 &&
+        !asked.includes(normalizeFormula(example)) &&
+        answers.some((answer) => [...used].every((symbol) => answer.has(symbol)))
       );
     });
 }
@@ -398,11 +485,16 @@ function shownNumberGradedRight(
   previousText: string | undefined,
   answer: number,
   tolerance: number,
+  /** The card's unit and question: a percent written there makes shown percents count. */
+  asked: string,
 ): { written: string; gap: number; stated: boolean } | undefined {
   const text = `${shown}\n${previousText ?? ""}`
     .replace(/[−–]/gu, "-")
     .replace(/(?<=\d)(?:,|\{,\})(?=\d{3}\b)/gu, "");
-  const graded = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)].flatMap(([written]) => {
+  const percentUnit = /%|percent/iu.test(asked);
+  const graded = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)].flatMap((match) => {
+    const written = match[0]!;
+    if (!percentUnit && /^\s*\\?%/u.test(text.slice(match.index! + written.length))) return [];
     const gap = Math.abs(Number(written) - answer);
     if (gap > Math.max(tolerance, 1e-9)) return [];
     const decimalPlaces = written.includes(".") ? written.length - written.indexOf(".") - 1 : 0;
@@ -1672,6 +1764,7 @@ export function withTermMeanings(input: {
         2 !==
         0 ||
       before.split("(").length > before.split(")").length ||
+      plain.includes("(") ||
       /^\s*\(/u.test(input.reply.slice(end)) ||
       /^['’]s?(?!\p{L})/u.test(input.reply.slice(end)) ||
       term === "→"
@@ -1689,7 +1782,10 @@ export function withTermMeanings(input: {
       continue;
     }
     if (insertions.some((insertion) => insertion.at === end)) continue;
-    insertions.push({ at: end, text: ` (${plain})` });
+    insertions.push({
+      at: end,
+      text: ` (${plain})${/^[\p{L}\p{N}]/u.test(input.reply.slice(end)) ? " " : ""}`,
+    });
   }
   for (const insertion of insertions.sort((left, right) => right.at - left.at)) {
     reply = `${reply.slice(0, insertion.at)}${insertion.text}${reply.slice(insertion.at)}`;
