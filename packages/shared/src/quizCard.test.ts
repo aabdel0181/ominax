@@ -96,6 +96,16 @@ describe("walk r23 lesson guards", () => {
       shownBefore: 250,
     };
     expect(cardReplyProblem(base) ?? "").toMatch(/format example.*v0 - c\*\(t - t1\)\^2/u);
+    // Teaching already on screen can't be dropped; only the card's own lead is checked.
+    expect(
+      cardReplyProblem({
+        ...base,
+        reply: "Now a case with friction.",
+        shownText:
+          "Friction subtracts from the push. For example, with no friction the acceleration is just F/m.",
+        keyPoints: ["a = (F - f)/m"],
+      }) ?? "",
+    ).not.toMatch(/format example/u);
     expect(
       cardReplyProblem({
         ...base,
@@ -128,6 +138,7 @@ describe("walk r23 lesson guards", () => {
       String.raw`6. $a = F_{\text{net}} / m = 12.9 / 4.0 \approx 3.21$ m/s².`,
       String.raw`Acceleration: $a = F_{\text{net}} \div m \approx 7.2 \div 2.0 \approx 3.6$ m/s².`,
       String.raw`Net force: $25.2 - 9.0 \approx 16.2$ N. Then $a = 16.2 / 4.0 \approx 4.05$ m/s².`,
+      String.raw`Then $a \approx (25.2 - 9.0) / 4.0 \approx 4.05$ m/s².`,
     ])
       expect(cardReplyProblem({ ...base, explanation })).toMatch(
         /gets a by dividing.*only inside F_net = m a.*like a = F_net\/m/u,
@@ -137,6 +148,7 @@ describe("walk r23 lesson guards", () => {
       String.raw`So $a = \frac{F_{\text{net}}}{m}$.`,
       "Worked: $a = 12.9 / 4.0 ≈ 3.2$ m/s².",
       "To get a, you undo the times-mass.",
+      "So a equals F_net divided by m.",
     ])
       expect(cardReplyProblem({ ...base, shownText, explanation }) ?? "").not.toMatch(/dividing/u);
     expect(
@@ -146,6 +158,14 @@ describe("walk r23 lesson guards", () => {
     expect(cardReplyProblem({ ...base, purpose: "opening-check", explanation }) ?? "").not.toMatch(
       /dividing/u,
     );
+    // m sits in two shown products, so which one "m = 50 / 10" undoes can't be told.
+    const mass = String.raw`Mass: $m = 50 / 10 = 5$ kg.`;
+    expect(
+      cardReplyProblem({ ...base, shownText: String.raw`$W = m\,g$`, explanation: mass }) ?? "",
+    ).not.toMatch(/dividing/u);
+    expect(
+      cardReplyProblem({ ...base, earlierText: String.raw`$W = m\,g$`, explanation: mass }),
+    ).toMatch(/gets m by dividing.*like m = W\/g/u);
   });
 
   it("refuses a derivative, factoring or rearranging step no visible text taught", () => {
@@ -720,6 +740,9 @@ The full recipe for a block sliding down a ramp:
     };
     expect(cardReplyProblem(base) ?? "").not.toMatch(/answer is stated just above/u);
     expect(cardReplyProblem({ ...base, number: { ...base.number, unit: "%" } })).toMatch(
+      /answer is stated just above/u,
+    );
+    expect(cardReplyProblem({ ...base, question: "What percent of rollouts are clean?" })).toMatch(
       /answer is stated just above/u,
     );
   });

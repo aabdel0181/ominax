@@ -103,7 +103,7 @@ export function cardReplyProblem(input: {
   const shownFormula = keyPointFormula(shown, input.question ?? "", input.keyPoints ?? []);
   if (shownFormula !== undefined)
     return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`k*(m+1)\`). Then call the card again.`;
-  const formatExample = keyPointFormatExample(shown, input.question ?? "", input.keyPoints ?? []);
+  const formatExample = keyPointFormatExample(lead, input.question ?? "", input.keyPoints ?? []);
   if (formatExample !== undefined)
     return `The format example "${formatExample}" is written in this answer's own symbols, so it shows the answer's shape. Drop it, or use letters the answer doesn't use (like \`k*(m+1)\`), then call the card again.`;
   if (
@@ -208,7 +208,7 @@ export function cardReplyProblem(input: {
       input.previousText,
       input.number.answer,
       input.number.tolerance,
-      input.number.unit,
+      `${input.number.unit ?? ""} ${input.question ?? ""}`,
     );
     if (copied?.stated) return STATED_ABOVE;
     if (copied !== undefined)
@@ -313,35 +313,36 @@ function takesSquareRoot(explanation: string) {
 }
 
 const SYMBOL = String.raw`\p{L}(?:_[\p{L}\d]+)?`;
-const TERM = String.raw`(?:${SYMBOL}|\d+(?:\.\d+)?)`;
+const TERM = String.raw`(?:${SYMBOL}|\d+(?:\.\d+)?|\([^()\n]{1,40}\))`;
 // F_{\text{net}} = m\,a reads as "F_net = m a"; ÷ and \frac read as /.
 const asDivisions = (text: string) =>
   asRead(text.replace(/\\(?:text|mathrm)\s*\{([^{}]*)\}/gu, "$1"))
     .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "$1/$2")
     .replace(/\\div(?![A-Za-z])|÷/gu, "/")
     .replace(/\\[,;!]|\\cdot(?![A-Za-z])|[·×*]/gu, " ")
-    .replace(/[${}]/gu, " ");
+    .replace(/[${}]/gu, " ")
+    .replace(/\s+(?:divided by|over)\s+/giu, " / ")
+    .replace(/\bequals\b/giu, "=");
 
 /** A symbol the explanation gets by dividing, when visible text shows it only multiplied. */
 function divisionFromProduct(worked: string, seen: string) {
   const shown = asDivisions(seen);
   for (const [step, unknown] of asDivisions(worked).matchAll(
-    new RegExp(`(?<![\\p{L}\\d_\\\\])(${SYMBOL})\\s*=\\s*${TERM}\\s*/\\s*${TERM}`, "gu"),
+    new RegExp(`(?<![\\p{L}\\d_\\\\])(${SYMBOL})\\s*[=≈]\\s*${TERM}\\s*/\\s*${TERM}`, "gu"),
   )) {
-    if (new RegExp(`(?<![\\p{L}\\d_\\\\])${unknown}\\s*=\\s*${TERM}\\s*/`, "u").test(shown))
+    if (new RegExp(`(?<![\\p{L}\\d_\\\\])${unknown}\\s*[=≈]\\s*${TERM}\\s*/`, "u").test(shown))
       continue;
-    const product = new RegExp(
-      `(?<![\\p{L}\\d_])(${SYMBOL})\\s*=\\s*(?:(${SYMBOL})\\s*${unknown}|${unknown}\\s*(${SYMBOL}))(?![\\p{L}\\d_])`,
-      "u",
-    ).exec(shown);
-    if (product !== null)
-      return {
-        step,
-        unknown: unknown!,
-        product: product[0],
-        top: product[1]!,
-        bottom: (product[2] ?? product[3])!,
-      };
+    const products = [
+      ...shown.matchAll(
+        new RegExp(
+          `(?<![\\p{L}\\d_])(${SYMBOL})\\s*=\\s*(?:(${SYMBOL})\\s*${unknown}|${unknown}\\s*(${SYMBOL}))(?![\\p{L}\\d_])`,
+          "gu",
+        ),
+      ),
+    ].map((match) => ({ product: match[0], top: match[1]!, bottom: (match[2] ?? match[3])! }));
+    // m in both W = m g and F_net = m a: which one the division undoes can't be told.
+    if (new Set(products.map(({ top, bottom }) => `${top}/${bottom}`)).size === 1)
+      return { step, unknown: unknown!, ...products[0]! };
   }
   return undefined;
 }
@@ -484,12 +485,13 @@ function shownNumberGradedRight(
   previousText: string | undefined,
   answer: number,
   tolerance: number,
-  unit?: string,
+  /** The card's unit and question: a percent written there makes shown percents count. */
+  asked: string,
 ): { written: string; gap: number; stated: boolean } | undefined {
   const text = `${shown}\n${previousText ?? ""}`
     .replace(/[−–]/gu, "-")
     .replace(/(?<=\d)(?:,|\{,\})(?=\d{3}\b)/gu, "");
-  const percentUnit = /%|percent/iu.test(unit ?? "");
+  const percentUnit = /%|percent/iu.test(asked);
   const graded = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)].flatMap((match) => {
     const written = match[0]!;
     if (!percentUnit && /^\s*\\?%/u.test(text.slice(match.index! + written.length))) return [];
