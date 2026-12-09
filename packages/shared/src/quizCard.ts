@@ -28,6 +28,10 @@ export function cardReplyProblem(input: {
   /** The lesson's visible text before the learner's last message. */
   readonly earlierText?: string;
   readonly answeredCard?: boolean;
+  /** The learner's last message, used to catch unanswered free questions. */
+  readonly lastMessage?: string | undefined;
+  /** Whether any visible tutor text answered the learner since that message. */
+  readonly visibleSinceLastUser?: boolean | undefined;
   readonly cardGraded?: boolean;
   readonly visibleSinceAnswer?: boolean;
   readonly verdict?: string | undefined;
@@ -57,6 +61,15 @@ export function cardReplyProblem(input: {
     if (input.cardGraded)
       return "The card already shows right or wrong. In verdict, explain why in a line or two without repeating the grade or the wrong idea, then call the card again.";
     return "The learner's last message answered a card, and no verdict on it is visible; they never see your thinking. Put your verdict on that answer (right or wrong, and why, in a line or two) in verdict, then call the card again.";
+  }
+  if (
+    !input.answeredCard &&
+    input.purpose !== "opening-check" &&
+    input.visibleSinceLastUser === false &&
+    (input.lastMessage ?? "").replace(/https?:\/\/\S+/giu, "").includes("?")
+  ) {
+    const message = (input.lastMessage ?? "").slice(0, 120);
+    return `Their last message asks something ("${message}"), and nothing visible has answered it yet: they never see your thinking, and a card's lead doesn't answer it. Answer it first in visible text with send_to_user, then call the card again only if a card is still due.`;
   }
   // Opus at Extra High planned the first teaching in thinking and posted only a picture and a card (walk r19b).
   // With the verdict in its own field, the first visible message is teaching, not the verdict.
@@ -234,7 +247,7 @@ const OPERATIONS: ReadonlyArray<{
   {
     name: "solving for an unknown by rearranging",
     written:
-      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang/iu,
+      /work(?:ing)? backwards|\bsolv(?:e|ing)\b[^\n.]{0,30}?\bfor\s+\$?[A-Za-z](?![\w-])|rearrang|\bboth sides\b/iu,
     seen: /rearrang|both sides|\bundo|subtract[^\n]{0,35}?then divide|divide[^\n]{0,35}?then subtract/iu,
   },
 ];
@@ -351,8 +364,13 @@ function numericAnswerWithinTolerance(
   const text = `${shown}\n${previousText ?? ""}`
     .replace(/[−–]/gu, "-")
     .replace(/(?<=\d)(?:,|\{,\})(?=\d{3}\b)/gu, "");
-  const numbers = text.match(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)?.map(Number) ?? [];
-  return numbers.some((number) => Math.abs(number - answer) <= Math.max(tolerance, 1e-9));
+  const numbers = [...text.matchAll(/-?(?:\d+\.\d+|\d{3,}|\.\d+)/gu)];
+  return numbers.some(([written]) => {
+    const number = Number(written);
+    const decimalPlaces = written.includes(".") ? written.length - written.indexOf(".") - 1 : 0;
+    const halfUnit = 0.5 * 10 ** -decimalPlaces;
+    return Math.abs(number - answer) <= Math.min(Math.max(tolerance, 0), halfUnit) + 1e-9;
+  });
 }
 
 // Subscripts and commands dropped, to tell a rule ($f = \mu F_N$) from a value ($R_1 = 10$).
@@ -478,7 +496,16 @@ export function hasUnrenderedPictureMath(html: string): boolean {
   if (/(?<![\p{L}\p{N}_])[a-z]_(?:[a-z0-9]{1,2}|\{[^{}]+\})(?![\p{L}\p{N}_])/iu.test(text))
     return true;
   return [...text.matchAll(/\$([^$]+)\$|\\\(([^]*?)(?:\\\)|$)|\\\[([^]*?)(?:\\\]|$)/gu)].some(
-    (match) => match.slice(1).some((content) => content !== undefined && /[\\_^{]/u.test(content)),
+    (match) => {
+      const dollar = match[1];
+      if (dollar !== undefined) {
+        if (/[\\_^{]/u.test(dollar)) return true;
+        const startsAndEnds = /^\S(?:[^$]*\S)?$/u.test(dollar);
+        const closing = (match.index ?? 0) + match[0].length;
+        if (startsAndEnds && !/\d/u.test(text[closing] ?? "")) return true;
+      }
+      return match.slice(2).some((content) => content !== undefined && /[\\_^{]/u.test(content));
+    },
   );
 }
 

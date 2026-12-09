@@ -360,6 +360,8 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
       previousText: shown.previousText,
       recentText: shown.recentText,
       answeredCard: shown.answeredCard,
+      lastMessage: shown.answeredCardText,
+      visibleSinceLastUser: shown.visibleSinceLastUser,
       cardGraded: shown.answeredCard && cardAnswerGraded(shown.answeredCardText ?? ""),
       visibleSinceAnswer: shown.visibleSinceAnswer,
       checksExplainBack,
