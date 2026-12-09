@@ -582,7 +582,8 @@ jobs:
     name: Add macOS build to release
     needs: [preflight, desktop_mac_arm64, desktop_mac_x64]
     runs-on: ominax-linux-x64-release
-    timeout-minutes: 15
+    # ~1.3 GB of Mac files take 20-40 min on the box's Wi-Fi uplink (REL-108, REL-116).
+    timeout-minutes: 90
     permissions:
       contents: write
     env:
@@ -646,5 +647,10 @@ jobs:
           { grep -vE ' \*?((OminaX|T3-Learn)-.*\.(dmg|zip)|t3-.*-darwin-.*\.tar\.gz)$' ../prev/SHA256SUMS || true
             sha256sum *.dmg *.zip t3-*.tar.gz; } > SHA256SUMS
           cat SHA256SUMS
-          gh release upload "$TAG" --clobber *.dmg *.zip *.blockmap t3-*.tar.gz latest-mac.yml SHA256SUMS
+          # The release is live: the updater's zips go up before latest-mac.yml names them, and
+          # install.sh's SHA256SUMS goes last.
+          gh release upload "$TAG" --clobber *.zip *.zip.blockmap
+          gh release upload "$TAG" --clobber latest-mac.yml
+          gh release upload "$TAG" --clobber *.dmg *.dmg.blockmap t3-*.tar.gz
+          gh release upload "$TAG" --clobber SHA256SUMS
           gh release edit "$TAG" --notes-file ../release-notes.md
