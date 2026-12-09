@@ -9,6 +9,7 @@ import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import { msg } from "gt-i18n";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { openDevFrontend, type ProxySource } from "../electron/FrontendServer.ts";
@@ -169,9 +170,7 @@ const make = Effect.gen(function* () {
       if (!next) {
         return "server" in input
           ? m(
-              msg(
-                "Enter the root URL of a running T3 Code development server on this device, your LAN or your tailnet.",
-              ),
+              msg`Enter the root URL of a running ${{ app: T3_LEARN_PRODUCT_NAME }} development server on this device, your LAN or your tailnet.`,
             )
           : m(msg("Enter the full path to a build folder containing index.html."));
       }

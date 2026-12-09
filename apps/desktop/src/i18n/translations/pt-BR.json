@@ -1,7 +1,11 @@
 {
   "9b7f54e5cd7a2a77": ["O ", ["app"], " não conseguiu iniciar"],
   "eb7a98801da6a8d7": "Este T3 home não está disponível",
-  "64e0499bb84f2dbc": "Digite a URL raiz de um servidor de desenvolvimento do T3 Code ativo neste dispositivo, na sua rede local ou na sua tailnet.",
+  "db6cb872dddab08e": [
+    "Digite a URL raiz de um servidor de desenvolvimento do ",
+    ["app"],
+    " ativo neste dispositivo, na sua rede local ou na sua tailnet."
+  ],
   "be9c862bf6362cf6": "Digite o caminho completo de uma pasta de compilação com index.html.",
   "2fcf62b16083c240": "Não foi possível salvar a preferência da interface",
   "e65bbe9fcd576a10": "OK",
@@ -291,7 +295,11 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Interface personalizada",
-  "a2177e063575e325": "O T3 Code carregará esta interface ao iniciar. Você pode voltar à anterior em Exibir.",
+  "5b3851cab65966a2": [
+    "O ",
+    ["app"],
+    " carregará esta interface ao iniciar. Você pode voltar à anterior em Exibir."
+  ],
   "8186594f19285dea": "URL do servidor de desenvolvimento ou pasta de compilação",
   "d0e24bc088b596e9": "Procurar…",
   "823f1de841139edb": "Use apenas código em que você confia.",

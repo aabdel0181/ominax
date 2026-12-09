@@ -1,7 +1,11 @@
 {
   "9b7f54e5cd7a2a77": ["Échec du démarrage de ", ["app"]],
   "eb7a98801da6a8d7": "Ce home T3 n’est pas disponible",
-  "64e0499bb84f2dbc": "Saisissez l’URL racine d’un serveur de développement T3 Code actif sur cet appareil, votre réseau local ou votre tailnet.",
+  "db6cb872dddab08e": [
+    "Saisissez l’URL racine d’un serveur de développement ",
+    ["app"],
+    " actif sur cet appareil, votre réseau local ou votre tailnet."
+  ],
   "be9c862bf6362cf6": "Saisissez le chemin complet du dossier de compilation contenant index.html.",
   "2fcf62b16083c240": "Impossible d’enregistrer le choix de l’interface",
   "e65bbe9fcd576a10": "OK",
@@ -296,7 +300,10 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Interface personnalisée",
-  "a2177e063575e325": "T3 Code chargera cette interface au démarrage. Revenez à l’originale via Affichage.",
+  "5b3851cab65966a2": [
+    ["app"],
+    " chargera cette interface au démarrage. Revenez à l’originale via Affichage."
+  ],
   "8186594f19285dea": "URL du serveur de développement ou dossier de compilation",
   "d0e24bc088b596e9": "Parcourir…",
   "823f1de841139edb": "N’utilisez que du code de confiance.",

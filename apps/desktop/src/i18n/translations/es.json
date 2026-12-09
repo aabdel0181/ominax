@@ -1,7 +1,11 @@
 {
   "9b7f54e5cd7a2a77": [["app"], " no pudo iniciarse"],
   "eb7a98801da6a8d7": "Este directorio de T3 no está disponible",
-  "64e0499bb84f2dbc": "Introduce la URL raíz de un servidor de desarrollo de T3 Code activo en este dispositivo, en tu LAN o en tu tailnet.",
+  "db6cb872dddab08e": [
+    "Introduce la URL raíz de un servidor de desarrollo de ",
+    ["app"],
+    " activo en este dispositivo, en tu LAN o en tu tailnet."
+  ],
   "be9c862bf6362cf6": "Introduce la ruta completa de una carpeta de compilación que contenga index.html.",
   "2fcf62b16083c240": "No se pudo guardar la preferencia de interfaz",
   "e65bbe9fcd576a10": "Aceptar",
@@ -289,7 +293,10 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Interfaz personalizada",
-  "a2177e063575e325": "T3 Code cargará esta interfaz al iniciarse. Puedes volver a la anterior desde Ver.",
+  "5b3851cab65966a2": [
+    ["app"],
+    " cargará esta interfaz al iniciarse. Puedes volver a la anterior desde Ver."
+  ],
   "8186594f19285dea": "URL del servidor de desarrollo o carpeta de compilación",
   "d0e24bc088b596e9": "Explorar…",
   "823f1de841139edb": "Usa solo código de confianza.",

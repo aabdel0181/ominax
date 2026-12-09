@@ -1,7 +1,11 @@
 {
   "9b7f54e5cd7a2a77": [["app"], " failed to start"],
   "eb7a98801da6a8d7": "This T3 home is unavailable",
-  "64e0499bb84f2dbc": "Enter the root URL of a running T3 Code development server on this device, your LAN or your tailnet.",
+  "db6cb872dddab08e": [
+    "Enter the root URL of a running ",
+    ["app"],
+    " development server on this device, your LAN or your tailnet."
+  ],
   "be9c862bf6362cf6": "Enter the full path to a build folder containing index.html.",
   "2fcf62b16083c240": "Could not save the frontend preference",
   "e65bbe9fcd576a10": "OK",
@@ -281,7 +285,10 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Custom frontend",
-  "a2177e063575e325": "T3 Code will load this frontend at startup. Switch back anytime from View.",
+  "5b3851cab65966a2": [
+    ["app"],
+    " will load this frontend at startup. Switch back anytime from View."
+  ],
   "8186594f19285dea": "Development server URL or build folder",
   "d0e24bc088b596e9": "Browse…",
   "823f1de841139edb": "Only use code you trust.",

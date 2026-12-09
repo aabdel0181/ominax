@@ -1,7 +1,11 @@
 {
   "9b7f54e5cd7a2a77": ["Nie udało się uruchomić ", ["app"]],
   "eb7a98801da6a8d7": "Ten katalog domowy T3 jest niedostępny",
-  "64e0499bb84f2dbc": "Podaj główny adres URL działającego serwera deweloperskiego T3 Code na tym urządzeniu, w sieci LAN lub w sieci Tailscale.",
+  "db6cb872dddab08e": [
+    "Podaj główny adres URL działającego serwera deweloperskiego ",
+    ["app"],
+    " na tym urządzeniu, w sieci LAN lub w sieci Tailscale."
+  ],
   "be9c862bf6362cf6": "Podaj pełną ścieżkę do folderu kompilacji z plikiem index.html.",
   "2fcf62b16083c240": "Nie udało się zapisać wyboru interfejsu",
   "e65bbe9fcd576a10": "OK",
@@ -286,7 +290,10 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Własny interfejs",
-  "a2177e063575e325": "T3 Code wczyta ten interfejs przy uruchomieniu. W każdej chwili możesz wrócić do wbudowanego interfejsu w menu Widok.",
+  "5b3851cab65966a2": [
+    ["app"],
+    " wczyta ten interfejs przy uruchomieniu. W każdej chwili możesz wrócić do wbudowanego interfejsu w menu Widok."
+  ],
   "8186594f19285dea": "Adres URL serwera deweloperskiego lub folder kompilacji",
   "d0e24bc088b596e9": "Przeglądaj…",
   "823f1de841139edb": "Używaj tylko zaufanego kodu.",
