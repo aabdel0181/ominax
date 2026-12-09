@@ -4,6 +4,21 @@ import {
   type OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts";
 
+/** Earlier card-answer runs, oldest first, whose stopped replies this run answers for. A completed one already replied. */
+export function carriedCardAnswerRuns(
+  run: Pick<OrchestrationV2Run, "carriesCardAnswerOfRunId"> | undefined,
+  runs: ReadonlyArray<OrchestrationV2Run>,
+) {
+  const carried: Array<OrchestrationV2Run> = [];
+  let source = runs.find((candidate) => candidate.id === run?.carriesCardAnswerOfRunId);
+  while (source !== undefined && source.status !== "completed" && !carried.includes(source)) {
+    carried.unshift(source);
+    const next = source.carriesCardAnswerOfRunId;
+    source = runs.find((candidate) => candidate.id === next);
+  }
+  return carried;
+}
+
 export function unsentManualContinuationSource(
   run: Pick<OrchestrationV2Run, "manualContinuationOfRunId"> | undefined,
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "attempts" | "providerTurns">,

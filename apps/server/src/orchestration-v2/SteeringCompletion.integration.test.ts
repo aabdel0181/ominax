@@ -3498,6 +3498,7 @@ it.effect.each([true, false])(
           events: [
             posted("card-check", "run:opening"),
             posted("card-goal", "run:opening"),
+            posted("card-third", "run:opening"),
             posted("card-later", "run:later"),
           ],
         });
@@ -3516,6 +3517,8 @@ it.effect.each([true, false])(
           });
         yield* send("card-later");
         yield* send("card-goal");
+        // Sent while the first run is still stopping: card-goal's run already carries its answer.
+        yield* send("card-third");
         yield* worker.drain();
 
         const { runs, turnItems } = yield* orchestrator.getThreadProjection(threadId);
@@ -3523,8 +3526,18 @@ it.effect.each([true, false])(
           {
             steered,
             interrupted: interrupted.length,
-            started: started.map((turn) => turn.message.text.split("\n").at(-1)),
+            // regression: APP-214b the rerun sent only the second answer; the first reached the
+            // provider only as interrupted history, which the tutor read as withdrawn
+            started: started.map((turn) =>
+              turn.message.text
+                .split("User message:\n")
+                .at(-1)
+                ?.match(/\(card [^)]+\)/gu),
+            ),
             queued: runs.filter((run) => run.status === "queued").map((run) => run.userMessageId),
+            carriers: runs.flatMap((run) =>
+              run.carriesCardAnswerOfRunId === undefined ? [] : [run.userMessageId],
+            ),
             // Clients hide this stop by its reason.
             stopReasons: turnItems.flatMap((item) =>
               item.type === "run_interrupt_result" ? [item.message] : [],
@@ -3533,11 +3546,28 @@ it.effect.each([true, false])(
           {
             steered: [],
             interrupted: providerStarted ? 1 : 0,
-            started: providerStarted
-              ? ["(card card-check)", "(card card-goal)"]
-              : ["(card card-goal)"],
-            queued: [MessageId.make("message:card-later")],
-            stopReasons: [RUN_STOPPED_FOR_CARD_ANSWERS_REASON],
+            // Started: the first run was still stopping, so card-third waits its turn.
+            // Not started: card-goal's run hadn't started either, so card-third carries both.
+            ...(providerStarted
+              ? {
+                  started: [["(card card-check)"], ["(card card-check)", "(card card-goal)"]],
+                  queued: ["message:card-later", "message:card-third"].map((id) =>
+                    MessageId.make(id),
+                  ),
+                  carriers: [MessageId.make("message:card-goal")],
+                  stopReasons: [RUN_STOPPED_FOR_CARD_ANSWERS_REASON],
+                }
+              : {
+                  started: [["(card card-check)", "(card card-goal)", "(card card-third)"]],
+                  queued: [MessageId.make("message:card-later")],
+                  carriers: ["message:card-goal", "message:card-third"].map((id) =>
+                    MessageId.make(id),
+                  ),
+                  stopReasons: [
+                    RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
+                    RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
+                  ],
+                }),
           },
         );
       }).pipe(Effect.provide(layer));
