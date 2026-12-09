@@ -2581,8 +2581,13 @@ export function claudeQueryEnvironment(
   }
   return {
     ...(lessonTurn
-      ? // claude.ai connectors are the user's own MCP servers too (APP-137).
-        { ...withLessonGitNetworkBlocked(environment), ENABLE_CLAUDEAI_MCP_SERVERS: "false" }
+      ? // claude.ai connectors are the user's own MCP servers too (APP-137). Auto-memory writes
+        // outside the lesson folder get refused, and the tutor narrated it (walk r26).
+        {
+          ...withLessonGitNetworkBlocked(environment),
+          ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+          CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+        }
       : environment),
     ...(promptCacheTtl === undefined ? {} : { CLAUDE_CODE_PROMPT_CACHE_TTL: promptCacheTtl }),
     ...(blockingMcpConnect ? { MCP_CONNECTION_NONBLOCKING: "0" } : {}),
