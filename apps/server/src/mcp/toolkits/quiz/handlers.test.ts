@@ -749,7 +749,7 @@ it.effect("refuses thin teaching after a verdict and picture without repeating i
     expect(refused.at(-1)?.result).toMatchObject({
       code: "invalid_request",
       message:
-        "The answer is stated just above; pose a new case that needs a step the text above doesn't do.",
+        "The answer is stated just above, so it can be copied. Ask about the taught idea on a changed case (other numbers or another situation) whose answer isn't written above. Use only steps the visible text has taught; don't hold one back to make the card new.",
     });
 
     const accepted = yield* toolkit
@@ -1629,6 +1629,8 @@ it.effect.each([
     input: { html: "<p>Regrade or re-run the failed check now.</p>" },
     refused: false,
   },
+  // Walk r25 phys: a picture label showed a keyPoint's formula.
+  { status: "completed", input: { html: "<p>Drop: a = h/(5T²)</p>" }, refused: true },
 ] as const)(
   "checks free-text cards against pictures from every run since the answer ($status)",
   ({ status, input, refused }) => {
@@ -1674,7 +1676,7 @@ it.effect.each([
       reply: "x".repeat(250),
       source: "",
       question: "Explain the result.",
-      keyPoints: ["Regrade or re-run the failed check now."],
+      keyPoints: ["Regrade or re-run the failed check now.", "The drop gives a = h/(5T^2)."],
     };
     return Effect.gen(function* () {
       const toolkit = yield* QuizToolkit;
@@ -2163,23 +2165,39 @@ it.effect("refuses a card verdict that says the saved pset reference is still lo
   } satisfies Course;
   return Effect.gen(function* () {
     const toolkit = yield* QuizToolkit;
-    const result = yield* toolkit
-      .handle("question_card", {
-        terms: [],
-        verdict: "Not yet: the sign of b is flipped. Reference still loading.",
-        reply: "x".repeat(250),
-        source: "",
-        question: "What is v at t = 2 s?",
-        number: { answer: 4, tolerance: 0 },
-        explanation: "Differentiate x(t), then put in t = 2 s.",
-      })
-      .pipe(Stream.unwrap, Stream.runCollect);
-    expect(result.at(-1)?.result).toMatchObject({
+    const send = (verdict: string) =>
+      toolkit
+        .handle("question_card", {
+          terms: [],
+          verdict,
+          reply: "x".repeat(250),
+          source: "",
+          question: "What is v at t = 2 s?",
+          number: { answer: 4, tolerance: 0 },
+          explanation: "Differentiate x(t), then put in t = 2 s.",
+        })
+        .pipe(
+          Stream.unwrap,
+          Stream.runCollect,
+          Effect.map((result) => result.at(-1)?.result),
+        );
+    expect(
+      yield* send("Not yet: the sign of b is flipped. Reference still loading."),
+    ).toMatchObject({
       code: "invalid_request",
       message: expect.stringMatching(
         /^The lesson is on problem set 1, whose published reference is saved now/u,
       ),
     });
+    // Walk r25 phys: graded "against my own working" with no cite line.
+    const ownWorking = "Not yet: the sign of b is flipped. I'm grading against my own working.";
+    expect(yield* send(ownWorking)).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringMatching(/^Problem set 1's published references are saved now/u),
+    });
+    expect(
+      yield* QuizHandlers.referenceStillLoadingProblem(`${ownWorking} Checked against Published.`),
+    ).toBeUndefined();
   }).pipe(
     Effect.provide(
       Layer.mergeAll(

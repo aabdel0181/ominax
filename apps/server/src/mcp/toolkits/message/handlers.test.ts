@@ -154,6 +154,29 @@ describe("send_to_user published-reference guard", () => {
     }),
   );
 
+  // Walk r25 phys: a verdict graded "against my own working" after the references were saved.
+  it.effect("refuses a verdict graded against my own working, unless it cites", () =>
+    Effect.gen(function* () {
+      const ownWorking =
+        "**Mostly right, but one part is wrong.** MIT doesn't publish a solution for this set, so I'm grading against my own working.";
+      for (const message of [ownWorking, "**Correct.** Checked against my own working."])
+        expect((yield* run([], { references: true, message })).at(-1)?.result).toEqual(
+          expect.objectContaining({
+            code: "invalid_request",
+            message:
+              "Problem set 1's published references are saved now, so this verdict needs them. Call course_problems with the problem set this verdict grades, check your grade against what it returns, then send the verdict again ending with its cite line.",
+          }),
+        );
+      for (const message of [
+        `${ownWorking} Checked against X.`,
+        "Before the next card, check your own working on part (b).",
+      ])
+        expect((yield* run([], { references: true, message })).at(-1)?.result).toMatchObject({
+          sentMessage: expect.stringContaining("own working"),
+        });
+    }),
+  );
+
   it.effect("sends the marker from a non-lesson thread", () =>
     Effect.gen(function* () {
       const result = yield* run([], { lesson: false, references: true, message: loading });

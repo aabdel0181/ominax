@@ -15,6 +15,7 @@ import {
   cardReplyProblem,
   foldCardReply,
   type CardTerm,
+  keyPointFormula,
   parseCardAnswer,
   quizCardProblem,
   readQuestionCard,
@@ -248,10 +249,15 @@ export const partialSourceClaim = Effect.fn("quiz.partialSourceClaim")(function*
 
 const REFERENCE_LOADING_MARKER = "Reference still loading";
 
-// Walk r21 phys: a verdict said the reference hadn't loaded 5 min after it was saved.
+// Walk r21 phys: a verdict said the reference hadn't loaded 5 min after it was saved. Walk r25
+// phys: one graded "against my own working" with no cite line after the references were saved.
 export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadingProblem")(
   function* (message: string, shell?: OrchestrationV2ThreadShell) {
-    if (!message.includes(REFERENCE_LOADING_MARKER)) return undefined;
+    const loading = message.includes(REFERENCE_LOADING_MARKER);
+    const ownWorking =
+      /\bmy own work(?:ing|ed)?\b/iu.test(message) &&
+      !/checked against (?!my own)|no published solution/iu.test(message);
+    if (!loading && !ownWorking) return undefined;
     const caller =
       shell ??
       (yield* loadCaller().pipe(Effect.orElseSucceed(() => ({ caller: undefined })))).caller;
@@ -265,6 +271,8 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
     const pset = course?.position?.pset;
     if (pset === undefined || course?.problemSets?.[pset - 1]?.references === undefined)
       return undefined;
+    if (!loading)
+      return `Problem set ${pset}'s published references are saved now, so this verdict needs them. Call course_problems with the problem set this verdict grades, check your grade against what it returns, then send the verdict again ending with its cite line.`;
     return `The lesson is on problem set ${pset}, whose published reference is saved now, so this verdict is out of date. Call course_problems with the problem set this verdict grades, grade against its reference, then send the verdict again ending with its cite line.`;
   },
 );
@@ -609,7 +617,10 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
               card.keyPoints?.includes(candidate) === true &&
               answerIsRestated(text, candidate)) ||
             (candidate.replace(/^-/u, "").length >= 2 && statesNumber(text, candidate))),
-      );
+      ) ??
+      ("keyPoints" in card && card.keyPoints !== undefined
+        ? keyPointFormula(text, card.question, card.keyPoints)
+        : undefined);
     // Too short to refuse on (ticks, step numbers, symbols), but not proven absent either. A bare
     // digit is an axis tick; only "= 1" or "≈ 1" may state it (walk r20 phys).
     if (
