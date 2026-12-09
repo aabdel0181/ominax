@@ -46,6 +46,7 @@ import {
 import { createPortal } from "react-dom";
 import { MessageCircleQuestionIcon } from "lucide-react";
 import { Button } from "../ui/button";
+import { usePortalContainer } from "../ui/portal-container";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { AskInSideChatButton } from "../chat/AssistantSelectionToolbar";
 import { isElectron } from "~/env";
@@ -388,6 +389,7 @@ export function HtmlRenderDocument({
     overlay: HTMLElement | null;
   }>();
   const textRequestId = useRef<string | null>(null);
+  const portalContainer = usePortalContainer();
   useImperativeHandle(ref, () => ({
     askInSideChat: () => {
       textRequestId.current = randomUUID();
@@ -508,7 +510,7 @@ export function HtmlRenderDocument({
       setSelection(undefined);
       return;
     }
-    if (document.activeElement !== frame) return;
+    if (frame.ownerDocument.activeElement !== frame) return;
     const key = readHtmlRenderKeyDown(event.data);
     // Escape does not grant transient user activation.
     if (key?.key === "Escape") {
@@ -517,7 +519,8 @@ export function HtmlRenderDocument({
       else if (expandedImage === null) props.onUnhandledEscape?.();
       return;
     }
-    if (navigator.userActivation?.isActive === false) return;
+    const view = frame.ownerDocument.defaultView ?? window;
+    if (view.navigator.userActivation?.isActive === false) return;
     if (selected !== undefined) {
       if (!props.onAskInSideChat) {
         setSelection(undefined);
@@ -533,14 +536,12 @@ export function HtmlRenderDocument({
       setSelection({
         text: selected.text,
         x:
-          Math.max(
-            8,
-            Math.min(frameRect.left + selected.rect.x * scaleX, window.innerWidth - 220),
-          ) - (overlayRect?.left ?? 0),
+          Math.max(8, Math.min(frameRect.left + selected.rect.x * scaleX, view.innerWidth - 220)) -
+          (overlayRect?.left ?? 0),
         y:
           Math.max(
             8,
-            Math.min(frameRect.top + selected.rect.y * scaleY - 32, window.innerHeight - 40),
+            Math.min(frameRect.top + selected.rect.y * scaleY - 32, view.innerHeight - 40),
           ) - (overlayRect?.top ?? 0),
         overlay,
       });
@@ -555,7 +556,7 @@ export function HtmlRenderDocument({
     if (key !== undefined) {
       if (isShortcut(key)) {
         frame.dispatchEvent(
-          new KeyboardEvent("keydown", { ...key, bubbles: true, cancelable: true }),
+          new view.KeyboardEvent("keydown", { ...key, view, bubbles: true, cancelable: true }),
         );
       }
       return;
@@ -573,16 +574,18 @@ export function HtmlRenderDocument({
     const onMessage = (event: MessageEvent) => {
       if (event.source === frame.contentWindow) onFrameMessage(frame, event);
     };
+    // A frame in a thread pop-out posts to the pop-out's window.
+    const view = frame.ownerDocument.defaultView ?? window;
     const dismiss = () => setSelection(undefined);
-    window.addEventListener("message", onMessage);
-    window.addEventListener("focus", dismiss);
-    window.addEventListener("scroll", dismiss, true);
-    window.addEventListener("resize", dismiss);
+    view.addEventListener("message", onMessage);
+    view.addEventListener("focus", dismiss);
+    view.addEventListener("scroll", dismiss, true);
+    view.addEventListener("resize", dismiss);
     return () => {
-      window.removeEventListener("message", onMessage);
-      window.removeEventListener("focus", dismiss);
-      window.removeEventListener("scroll", dismiss, true);
-      window.removeEventListener("resize", dismiss);
+      view.removeEventListener("message", onMessage);
+      view.removeEventListener("focus", dismiss);
+      view.removeEventListener("scroll", dismiss, true);
+      view.removeEventListener("resize", dismiss);
     };
   }, [frameRef]);
   const tooLong = (selection?.text.length ?? 0) > SIDE_CHAT_EXCERPT_MAX_CHARS;
@@ -615,7 +618,7 @@ export function HtmlRenderDocument({
                 }}
               />
             </div>,
-            selection.overlay ?? document.body,
+            selection.overlay ?? portalContainer ?? document.body,
           )
         : null}
       <iframe
@@ -632,7 +635,10 @@ export function HtmlRenderDocument({
           setSelection(undefined);
           const frame = event.currentTarget;
           // A navigation can leave the frame element focused while keys still go to the old document.
-          if (props.onUnhandledEscape !== undefined && document.activeElement === frame) {
+          if (
+            props.onUnhandledEscape !== undefined &&
+            frame.ownerDocument.activeElement === frame
+          ) {
             frame.contentWindow?.focus();
           }
           // Covers a theme change that landed while the page was loading.

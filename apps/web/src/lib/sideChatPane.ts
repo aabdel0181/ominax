@@ -15,6 +15,7 @@ import type { useNavigate } from "@tanstack/react-router";
 
 import { getClientSettings } from "../hooks/useSettings";
 import { linkedThreadRouteParams } from "../linkedThreadSurface";
+import { isElementOfAnyWindow } from "./ownerWindow";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { readThreadShell } from "../state/entities";
 
@@ -24,7 +25,7 @@ import { readThreadShell } from "../state/entities";
  */
 export function isInSideChatPane(target: EventTarget | null): boolean {
   return (
-    target instanceof Element &&
+    isElementOfAnyWindow(target) &&
     target.closest("[data-side-chat-pane], [data-side-chat-panel]") !== null
   );
 }
