@@ -70,6 +70,7 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
     case "files":
     case "pull-requests":
     case "thread-map":
+    case "subagents":
       return surface.id === surface.kind;
     case "lesson-side-chat":
       return normalizeSideChatSurface(surface) !== null;
