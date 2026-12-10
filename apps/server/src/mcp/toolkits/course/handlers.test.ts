@@ -210,7 +210,7 @@ it.effect("course progress asks before skipping taught units", () =>
   }),
 );
 
-it.effect("a lesson plan made mid-lesson starts at current and shows the learner's place", () =>
+it.effect("a lesson plan is numbered by unit and section and shows the learner's place", () =>
   Effect.gen(function* () {
     const threadId = ThreadId.make("lesson");
     let course: Course | undefined;
@@ -259,7 +259,7 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
         issuedAt: 0,
       }),
     );
-    const [added, moved, long] = yield* Effect.gen(function* () {
+    const [added, long] = yield* Effect.gen(function* () {
       const toolkit = yield* CourseToolkit;
       const invoke = (name: "course_add" | "course_update", input: object) =>
         toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
@@ -273,12 +273,11 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
         },
         { unit: "Chaining", sections: [{ title: "Base to camera", needs: [] }] },
       ];
-      const added = yield* invoke("course_add", { title: "Robotics", plan, current: "1.2" });
-      // The plan's own next unit needs no skip card, and the app shows the plan again.
-      const moved = yield* invoke("course_update", { position: { unit: 3 } });
+      const added = yield* invoke("course_add", { title: "Robotics", plan });
       const lectures = Array.from({ length: 60 }, (_, index) => `Lecture ${index + 1}`);
-      const long = yield* invoke("course_add", { title: "Talks", units: lectures, current: 30 });
-      return [added.at(-1)?.result, moved.at(-1)?.result, long.at(-1)?.result] as const;
+      yield* invoke("course_add", { title: "Talks", units: lectures });
+      const long = yield* invoke("course_update", { position: { unit: 30 } });
+      return [added.at(-1)?.result, long.at(-1)?.result] as const;
     }).pipe(
       Effect.provide(
         McpToolAccess.HandlersLayer.layer(CourseHandlers.layer).pipe(
@@ -286,13 +285,9 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
         ),
       ),
     );
-    expect(added).toMatchObject({ position: { unit: 2 } });
     // med (2026-12-10): units with numbered sections, so notes can be headed 1.1, 1.2, 2.1.
     expect((added as { lessonPlan: string }).lessonPlan).toBe(
-      "**Lesson plan: Robotics** (you are on 1.2)\n\n**Unit 1: Frames**\n\n- 1.1 Where a point is\n- **1.2 Poses** ← you are here\n\n**Unit 2: Chaining**\n\n- 2.1 Base to camera",
-    );
-    expect((moved as { lessonPlan: string }).lessonPlan).toContain(
-      "**2.1 Base to camera** ← you are here",
+      "**Lesson plan: Robotics** (you are on 1.1)\n\n**Unit 1: Frames**\n\n- **1.1 Where a point is** ← you are here\n- 1.2 Poses\n\n**Unit 2: Chaining**\n\n- 2.1 Base to camera",
     );
     // Every lecture of a caption-less YouTube course is a unit; the plan shows 40 near the learner.
     const longPlan = (long as { lessonPlan: string }).lessonPlan.split("\n");
@@ -328,7 +323,7 @@ it("a lesson plan's needs must come earlier or be known", () => {
   ]);
 });
 
-it.effect("a plan unit waits until the learner passes a card in each unit it needs", () =>
+it.effect("a lesson plan moves on only after a passed card in the section it leaves", () =>
   Effect.gen(function* () {
     const threadId = ThreadId.make("lesson");
     let course: Course = {
@@ -341,6 +336,7 @@ it.effect("a plan unit waits until the learner passes a card in each unit it nee
         {
           title: "Vectors",
           section: "Maths",
+          needs: [],
           hasText: false,
           prepared: { plan: false, quiz: false },
         },
@@ -404,7 +400,7 @@ it.effect("a plan unit waits until the learner passes a card in each unit it nee
         );
       // An answer from before the position reached unit 1 doesn't count toward it.
       const early = yield* move(2);
-      expect(Exit.isFailure(early) && String(early.cause)).toContain("1.1 Vectors first");
+      expect(Exit.isFailure(early) && String(early.cause)).toContain("Teach 1.1 Vectors from zero");
       expect(course.position?.unit).toBe(1);
       messages = [...messages, answer(20, "I don't know.")];
       expect(Exit.isFailure(yield* move(2))).toBe(true);

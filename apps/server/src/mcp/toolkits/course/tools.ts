@@ -22,7 +22,7 @@ const CourseToolResult = Schema.Struct({
 
 const CourseAddTool = Tool.make("course_add", {
   description:
-    "Add a course from an OCW/YouTube URL or absolute PDF path, or create an own course from unit titles, or a lesson plan from plan (units, each with sections numbered 1.1, 1.2…). Each plan section lists the ideas it needs: each an earlier section, a What you know topic, or a known idea (with the learner's own words from an answer as evidence). current is the section (such as 2.1) the lesson is on when a plan is made mid-lesson. Links it to this lesson.",
+    "Add a course from an OCW/YouTube URL or absolute PDF path, or create an own course from unit titles, or a lesson plan from plan (units, each with sections numbered 1.1, 1.2…). Each plan section lists the ideas it needs: each an earlier section, a What you know topic, or a known idea (quoting the learner's words from an opening-check answer). Links it to this lesson.",
   parameters: Schema.Struct({
     source: Schema.optional(Schema.String),
     title: Schema.optional(Schema.String),
@@ -40,7 +40,6 @@ const CourseAddTool = Tool.make("course_add", {
     known: Schema.optional(
       Schema.Array(Schema.Struct({ idea: Schema.String, evidence: Schema.String })),
     ),
-    current: Schema.optional(Schema.Union([Schema.Int, Schema.String])),
   }),
   success: CourseToolResult,
   failure: OrchestratorMcpFailure,

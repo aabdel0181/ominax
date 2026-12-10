@@ -210,10 +210,13 @@ const cardPassed = (text: string) => {
     (answer.kind === "blanks" && answer.answers.every((blank) => blank.grade === "right"))
   );
 };
-// Leaving a plan unit after passing one of its cards marks it taught; a unit waits for its needs.
+// A lesson plan (sections listing their needs) moves forward only through sections the learner
+// passed a card in, so a learner skip or a dropped need can't jump a prerequisite (APP-220).
+const isPlan = (course: Course) =>
+  course.kind === "ours" && course.units.every((unit) => unit.needs !== undefined);
 const planMove = Effect.fn("course.planMove")(function* (course: Course, to: number) {
   const from = course.position?.unit ?? 1;
-  if (to === from || !course.units.some((unit) => unit.needs?.length)) return {};
+  if (to <= from || !isPlan(course)) return {};
   const since = DateTime.toEpochMillis(
     DateTime.makeUnsafe(course.position?.since ?? course.createdAt),
   );
@@ -222,12 +225,14 @@ const planMove = Effect.fn("course.planMove")(function* (course: Course, to: num
   );
   const taught =
     passed && !course.taught?.includes(from) ? [...(course.taught ?? []), from] : course.taught;
-  const missing = (course.units[to - 1]?.needs ?? []).filter((need) => !taught?.includes(need));
-  if (missing.length === 0) return taught === course.taught ? {} : { taught };
+  const untaught = Array.from({ length: to - from }, (_, index) => from + index).filter(
+    (unit) => !taught?.includes(unit),
+  );
+  if (untaught.length === 0) return taught === course.taught ? {} : { taught };
   const numbers = planNumbers(course.units);
-  const names = missing.map((need) => `${numbers[need - 1]} ${course.units[need - 1]?.title}`);
+  const first = `${numbers[untaught[0]! - 1]} ${course.units[untaught[0]! - 1]?.title}`;
   return {
-    problem: `${numbers[to - 1]} needs ${names.join(", ")} first, and the learner hasn't passed a card there yet. Teach ${numbers[missing[0]! - 1]} from zero (words, a picture, then a card) and move on once they pass it.`,
+    problem: `The plan moves on only once the learner has passed a card in each section on the way, and ${untaught.map((unit) => numbers[unit - 1]).join(", ")} ${untaught.length === 1 ? "has" : "have"} none yet. Teach ${first} from zero (words, a picture, then a card), or check it with one card if they've already seen it, and move on once they pass.`,
   };
 });
 // The position's since marks when it reached its unit; card answers after it count toward that unit.
@@ -383,45 +388,9 @@ const handlers = {
             needs: graph.needs[index]!,
           }));
         }
-        // current is a plan number ("2.1") or a unit's place in the list.
-        const current =
-          input.current === undefined
-            ? undefined
-            : typeof input.current === "number"
-              ? input.current
-              : planNumbers(units).indexOf(input.current.trim()) + 1;
-        if (current !== undefined && (current < 1 || current > units.length))
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message: "current must name one of the plan's sections, such as 2.1",
-          });
-        // Sections before current count as untaught, so current can't pass one a later section needs.
-        const skippedNeeds =
-          current === undefined
-            ? []
-            : [...new Set(units.slice(current - 1).flatMap((unit) => unit.needs ?? []))]
-                .filter((need) => need < current)
-                .toSorted((a, b) => a - b);
-        if (skippedNeeds.length > 0) {
-          const numbers = planNumbers(units);
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message: `Plan not saved. current ${numbers[current! - 1]} skips ${skippedNeeds.map((need) => numbers[need - 1]).join(", ")}, which later sections need and this plan hasn't taught. Put ideas the learner has shown they know in known, with their words, and set current to the first section still to teach.`,
-          });
-        }
-        const added = yield* service
+        const course = yield* service
           .add({ lessonThreadId: thread.threadId, title: input.title, units, known })
           .pipe(Effect.mapError(fail));
-        // A plan made mid-lesson starts where the lesson is, not at a skip the learner never asked for.
-        const course =
-          current === undefined
-            ? added
-            : yield* service
-                .update({
-                  courseId: added.id,
-                  position: { unit: current, since: DateTime.formatIso(yield* DateTime.now) },
-                })
-                .pipe(Effect.mapError(fail));
         return {
           ...course,
           ...(course.kind === "ours" ? { lessonPlan: lessonPlan(course) } : {}),
@@ -487,8 +456,11 @@ const handlers = {
       // While a set is open, a read past the next unit looks up a problem's method (walk r26 phys).
       const lookAhead = lesson && pset !== undefined && input.unit > from + 1;
       const ahead = lesson && input.unit > from && !lookAhead;
-      const skipAsk = ahead ? yield* skippedUnitsProblem(readCourse, from, input.unit) : undefined;
-      const move = ahead && skipAsk === undefined ? yield* planMove(readCourse, input.unit) : {};
+      const move = ahead ? yield* planMove(readCourse, input.unit) : {};
+      const skipAsk =
+        ahead && !isPlan(readCourse)
+          ? yield* skippedUnitsProblem(readCourse, from, input.unit)
+          : undefined;
       // D141: the learner decides skips, so a refused jump is read-only until they answer.
       const current =
         ahead && skipAsk === undefined && move.problem === undefined
@@ -553,20 +525,20 @@ const handlers = {
           : undefined);
       const service = yield* CourseService.CourseService;
       const course = yield* getOwnedCourse(service, thread.threadId, input.courseId);
+      const move = position === undefined ? {} : yield* planMove(course, position.unit);
+      if (move.problem !== undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: move.problem,
+        });
       const skipAsk =
-        position === undefined
+        position === undefined || isPlan(course)
           ? undefined
           : yield* skippedUnitsProblem(course, course.position?.unit ?? 0, position.unit);
       if (skipAsk !== undefined)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
           message: skipAsk[0]!.toUpperCase() + skipAsk.slice(1),
-        });
-      const move = position === undefined ? {} : yield* planMove(course, position.unit);
-      if (move.problem !== undefined)
-        return yield* new OrchestratorMcpFailure({
-          code: "invalid_request",
-          message: move.problem,
         });
       const updated = yield* service
         .update({
