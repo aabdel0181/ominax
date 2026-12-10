@@ -19,6 +19,7 @@ const permissionsAtom = environmentAtomList(
   "web-knowledge-map-permissions",
   serverEnvironment.removeKnowledge.permissionAtom,
 );
+const STATUS_LABELS = { explained: "Explained", practised: "Practised", shaky: "Shaky" };
 export function KnowledgeMapSection() {
   const searchableSetting = useSearchableSetting();
   const { connectedEnvironments } = useSettingsScope();
@@ -53,8 +54,8 @@ export function KnowledgeMapSection() {
           serverScoped
           description={
             maps.every((query) => query._tag === "Success" && query.value.length === 0)
-              ? 'Nothing yet. In any lesson, say "mark <topic> done" and explain it back.'
-              : "Topics you explained back in a lesson. Lessons start from here."
+              ? 'Nothing yet. Pass a question in a lesson plan, or say "mark <topic> done" in a lesson and explain it back.'
+              : "Topics you practised (passed a question on) or explained back in a lesson. Lessons start from here."
           }
         />
         {maps.flatMap((query, index) =>
@@ -71,7 +72,7 @@ export function KnowledgeMapSection() {
                 key={`${ids[index]}-${entry.topic}`}
                 title={entry.topic}
                 serverScoped
-                description={`${entry.explanation} · ${new Date(entry.doneAt).toLocaleDateString()}`}
+                description={`${STATUS_LABELS[entry.status ?? "explained"]} · ${entry.explanation} · ${new Date(entry.doneAt).toLocaleDateString()}`}
                 status={
                   <Link
                     to="/$environmentId/$threadId"

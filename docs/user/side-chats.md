@@ -26,7 +26,7 @@ Open **Settings → Threads → Side chats** to choose the model for new side ch
 
 ## What you know
 
-OminaX keeps a per-environment map of topics you have explained back correctly. In a lesson, say `mark X done` and explain the topic in your own words. Review or remove entries in Settings → Threads → What you know. Mobile does not show this map yet.
+OminaX keeps a per-environment map of what you know. Passing a question in a part of a lesson plan saves that part as practised; a miss after that marks it shaky; saying `mark X done` in a lesson and explaining it in your own words saves it as explained. New lesson plans skip what you've explained, check what you've practised with one question, and teach shaky topics again. Review or remove entries in Settings → Threads → What you know. Mobile does not show this map yet.
 
 The agent grades your explanation against its own full answer and says plainly what is missing; it saves only an explanation that holds. When you start a topic that isn't on the map, it asks one quick question first to find where to begin.
 

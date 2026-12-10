@@ -201,15 +201,32 @@ const learnerMessages = Effect.gen(function* () {
   );
 });
 // A card counts toward its unit once answered right, or answered at all when it's free text.
-const cardPassed = (text: string) => {
-  if (cardAnswerId(text) === undefined) return false;
+const cardGrade = (text: string) => {
+  if (cardAnswerId(text) === undefined) return undefined;
   const answer = parseCardAnswer(withoutCardAnswerTag(text));
-  return (
-    answer === undefined ||
-    ((answer.kind === "quiz" || answer.kind === "number") && answer.grade === "right") ||
-    (answer.kind === "blanks" && answer.answers.every((blank) => blank.grade === "right"))
-  );
+  if (answer === undefined) return "pass";
+  if (answer.kind === "quiz" || answer.kind === "number")
+    return answer.grade === "right" ? "pass" : answer.grade === "wrong" ? "wrong" : undefined;
+  if (answer.kind === "blanks")
+    return answer.answers.every((blank) => blank.grade === "right") ? "pass" : "wrong";
+  return undefined;
 };
+const cardPassed = (text: string) => cardGrade(text) === "pass";
+const planTopic = (title: string) => title.split(":")[0]!.trim().slice(0, 120);
+const savePractised = Effect.fn("course.savePractised")(function* (
+  threadId: ThreadId,
+  practised:
+    | {
+        readonly topic: string;
+        readonly explanation: string;
+        readonly status: "practised" | "shaky";
+      }
+    | undefined,
+) {
+  const map = yield* Effect.serviceOption(KnowledgeMap.KnowledgeMap);
+  if (practised === undefined || Option.isNone(map)) return;
+  yield* map.value.practise({ ...practised, threadId }).pipe(Effect.ignore);
+});
 // A lesson plan (sections listing their needs) moves forward only through sections the learner
 // passed a card in, so a learner skip or a dropped need can't jump a prerequisite (APP-220).
 const isPlan = (course: Course) =>
@@ -221,16 +238,37 @@ const planMove = Effect.fn("course.planMove")(function* (course: Course, to: num
   const since = DateTime.toEpochMillis(
     DateTime.makeUnsafe(course.position?.since ?? course.createdAt),
   );
-  const passed = (yield* learnerMessages).some(
-    (message) => DateTime.toEpochMillis(message.createdAt) > since && cardPassed(message.text),
+  const grades = (yield* learnerMessages).flatMap((message) =>
+    DateTime.toEpochMillis(message.createdAt) > since ? [cardGrade(message.text)] : [],
   );
+  const passed = grades.includes("pass");
   const taught =
     passed && !course.taught?.includes(from) ? [...(course.taught ?? []), from] : course.taught;
   const untaught = Array.from({ length: to - from }, (_, index) => from + index).filter(
     (unit) => !taught?.includes(unit),
   );
-  if (untaught.length === 0) return taught === course.taught ? {} : { taught };
   const numbers = planNumbers(course.units);
+  // The section left goes into What you know: practised, or shaky when a miss came after its pass
+  // (or on a revisit of a section already taught).
+  const left = course.units[from - 1];
+  const missed = grades.slice(passed ? grades.lastIndexOf("pass") : 0).includes("wrong");
+  const practised =
+    left !== undefined && (passed || missed)
+      ? {
+          topic: planTopic(left.title),
+          explanation:
+            `${missed ? "Missed" : "Passed"} a card in ${numbers[from - 1]} ${left.title}`.slice(
+              0,
+              600,
+            ),
+          status: missed ? ("shaky" as const) : ("practised" as const),
+        }
+      : undefined;
+  if (untaught.length === 0)
+    return {
+      ...(taught === course.taught ? {} : { taught }),
+      ...(practised === undefined ? {} : { practised }),
+    };
   const first = `${numbers[untaught[0]! - 1]} ${course.units[untaught[0]! - 1]?.title}`;
   return {
     problem: `The plan moves on only once the learner has passed a card in each section on the way, and ${untaught.map((unit) => numbers[unit - 1]).join(", ")} ${untaught.length === 1 ? "has" : "have"} none yet. Teach ${first} from zero (words, a picture, then a card), or check it with one card if they've already seen it, and move on once they pass.`,
@@ -369,14 +407,34 @@ const handlers = {
             return words.split(" ").length < 3 || !said.some((text) => text.includes(words));
           });
           const map = yield* Effect.serviceOption(KnowledgeMap.KnowledgeMap);
-          const topics = Option.isNone(map)
+          const entries = Option.isNone(map)
             ? []
-            : (yield* map.value.list.pipe(Effect.orElseSucceed(() => []))).map(
-                (entry) => entry.topic,
-              );
+            : yield* map.value.list.pipe(Effect.orElseSucceed(() => []));
+          // Practised and shaky topics still get a section (a check card, or teaching again).
+          const topics = entries.flatMap((entry) =>
+            entry.status === undefined ? [entry.topic] : [],
+          );
           const graph = planNeeds(sections, [...topics, ...known.map((idea) => idea.idea)]);
+          // Backfill: ideas the learner already passed a card on go into What you know as practised.
+          const practised = (input.practised ?? []).map((idea) => ({
+            ...idea,
+            passed: (read?.projection.messages ?? []).some((message) => {
+              const card = message.role === "user" ? cardAnswerId(message.text) : undefined;
+              return (
+                card !== undefined &&
+                (card === idea.card || card.endsWith(`:native-item:${idea.card}`)) &&
+                cardPassed(message.text)
+              );
+            }),
+          }));
+          const unpassed = practised.filter((idea) => !idea.passed);
           const problems = [
             ...graph.problems,
+            ...(unpassed.length > 0
+              ? [
+                  `practised needs a card the learner passed in this lesson, by the id in their answer's (card …) tag; not found or not passed for: ${unpassed.map((idea) => idea.idea).join(", ")}`,
+                ]
+              : []),
             ...(unproven.length > 0
               ? [
                   `known needs the learner's own words from an opening-check answer (3+ words, copied) for: ${unproven.map((idea) => idea.idea).join(", ")}; teach those ideas as sections instead`,
@@ -386,7 +444,13 @@ const handlers = {
           if (problems.length > 0)
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
-              message: `Plan not saved. ${problems.join(". ")}.${topics.length > 0 ? ` What you know has: ${topics.slice(0, 30).join("; ")}.` : " What you know is empty."}`,
+              message: `Plan not saved. ${problems.join(". ")}.${topics.length > 0 ? ` Explained in What you know: ${topics.slice(0, 30).join("; ")}.` : " Nothing in What you know is explained yet."}`,
+            });
+          for (const idea of practised)
+            yield* savePractised(thread.threadId, {
+              topic: planTopic(idea.idea),
+              explanation: `Passed a card on it before this lesson had a plan`,
+              status: "practised",
             });
           units = sections.map((section, index) => ({
             title: section.title,
@@ -479,7 +543,10 @@ const handlers = {
                 }),
                 ...(move.taught === undefined ? {} : { taught: move.taught }),
               })
-              .pipe(Effect.mapError(fail))
+              .pipe(
+                Effect.mapError(fail),
+                Effect.tap(() => savePractised(readCourse.lessonThreadId, move.practised)),
+              )
           : readCourse;
       // The clip decision happens on this read ("L4 23:10"), so it needs the cache too.
       return {
@@ -558,7 +625,10 @@ const handlers = {
           ...(input.pset === undefined ? {} : { pset: input.pset }),
           ...(input.references === undefined ? {} : { references: input.references }),
         })
-        .pipe(Effect.mapError(fail));
+        .pipe(
+          Effect.mapError(fail),
+          Effect.tap(() => savePractised(course.lessonThreadId, move.practised)),
+        );
       return {
         courseId: updated.id,
         ...(updated.position ? { position: updated.position } : {}),
