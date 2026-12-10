@@ -27,7 +27,7 @@ export type CourseAddInput =
   | {
       readonly lessonThreadId: ThreadId;
       readonly title: string;
-      readonly units: ReadonlyArray<string>;
+      readonly units: ReadonlyArray<string | { readonly title: string; readonly section?: string }>;
     };
 
 export interface CourseReadUnit {
@@ -364,7 +364,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
             kind: "ours",
             title: input.title,
             source: "",
-            units: input.units.map((title) => ({ title })),
+            units: input.units.map((unit) => (typeof unit === "string" ? { title: unit } : unit)),
           };
     const title = source.title.trim();
     return yield* locked(

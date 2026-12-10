@@ -224,8 +224,8 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
               title: "title" in input ? input.title : "",
               lessonThreadId: threadId,
               createdAt: "2026-01-01T00:00:00Z",
-              units: ("units" in input ? input.units : []).map((title) => ({
-                title,
+              units: ("units" in input ? input.units : []).map((unit) => ({
+                ...(typeof unit === "string" ? { title: unit } : unit),
                 hasText: false,
                 prepared: { plan: false, quiz: false },
               })),
@@ -263,8 +263,11 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
       const toolkit = yield* CourseToolkit;
       const invoke = (name: "course_add" | "course_update", input: object) =>
         toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
-      const units = ["Frames: where a point is", "Poses: position and angle", "Chaining"];
-      const added = yield* invoke("course_add", { title: "Robotics", units, current: 2 });
+      const plan = [
+        { unit: "Frames", sections: ["Where a point is", "Poses"] },
+        { unit: "Chaining", sections: ["Base to camera"] },
+      ];
+      const added = yield* invoke("course_add", { title: "Robotics", plan, current: "1.2" });
       // The plan's own next unit needs no skip card, and the app shows the plan again.
       const moved = yield* invoke("course_update", { position: { unit: 3 } });
       const lectures = Array.from({ length: 60 }, (_, index) => `Lecture ${index + 1}`);
@@ -278,11 +281,12 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
       ),
     );
     expect(added).toMatchObject({ position: { unit: 2 } });
+    // med (2026-12-10): units with numbered sections, so notes can be headed 1.1, 1.2, 2.1.
     expect((added as { lessonPlan: string }).lessonPlan).toBe(
-      "**Lesson plan: Robotics** (unit 2 of 3)\n\n- 1. Frames: where a point is\n- **2. Poses: position and angle** ← you are here\n- 3. Chaining",
+      "**Lesson plan: Robotics** (you are on 1.2)\n\n**Unit 1: Frames**\n\n- 1.1 Where a point is\n- **1.2 Poses** ← you are here\n\n**Unit 2: Chaining**\n\n- 2.1 Base to camera",
     );
     expect((moved as { lessonPlan: string }).lessonPlan).toContain(
-      "**3. Chaining** ← you are here",
+      "**2.1 Base to camera** ← you are here",
     );
     // Every lecture of a caption-less YouTube course is a unit; the plan shows 40 near the learner.
     const longPlan = (long as { lessonPlan: string }).lessonPlan.split("\n");

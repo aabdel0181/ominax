@@ -278,7 +278,7 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
 );
 
 export const LESSON_PLAN_MISSING =
-  'This lesson has no plan yet, so the learner can\'t see where they are. Call course_add now with a title and 4–8 ordered units, each "Name: what it teaches", built from the topic, depth, why and their answers. If teaching has already started, list what was taught first and pass current as the unit you are on. Then teach that unit from zero before posting this card.';
+  'This lesson has no plan yet, so the learner can\'t see where they are. Call course_add now with a title and a plan of 2–4 units, each with 2–4 sections ("Name: what it teaches"), built from the topic, depth, why and their answers. If teaching has already started, list what was taught first and pass current as the section you are on (such as "2.1"). Then teach that section from zero, headed with its number, before posting this card.';
 
 // APP-219: a lesson teaches through a plan the learner can see; a course lesson's course is its plan.
 const lessonWithoutPlan = Effect.gen(function* () {
