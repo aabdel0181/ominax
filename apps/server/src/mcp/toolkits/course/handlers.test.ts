@@ -267,11 +267,11 @@ it.effect("a lesson plan is numbered by unit and section and shows the learner's
         {
           unit: "Frames",
           sections: [
-            { title: "Where a point is", needs: [] },
+            { title: "1.1 Where a point is", needs: [] },
             { title: "Poses", needs: [] },
           ],
         },
-        { unit: "Chaining", sections: [{ title: "Base to camera", needs: [] }] },
+        { unit: "Unit 2: Chaining", sections: [{ title: "Base to camera", needs: [] }] },
       ];
       const added = yield* invoke("course_add", { title: "Robotics", plan });
       const lectures = Array.from({ length: 60 }, (_, index) => `Lecture ${index + 1}`);

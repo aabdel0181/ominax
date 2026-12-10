@@ -329,8 +329,13 @@ const handlers = {
       const { thread } = yield* McpInvocationContext.requireThreadScope(scope, "course_add");
       const service = yield* CourseService.CourseService;
       if (!input.source) {
+        // The app numbers sections, so a number the tutor wrote into a title would show twice.
         const sections = input.plan?.flatMap((unit) =>
-          unit.sections.map((section) => ({ ...section, section: unit.unit })),
+          unit.sections.map((section) => ({
+            ...section,
+            title: section.title.replace(/^\s*\d+(?:\.\d+)*\.?\s+/u, ""),
+            section: unit.unit.replace(/^\s*(?:unit\s+)?\d+[.:]?\s+/iu, ""),
+          })),
         );
         if (!input.title || !(sections ?? input.units)?.length)
           return yield* new OrchestratorMcpFailure({
