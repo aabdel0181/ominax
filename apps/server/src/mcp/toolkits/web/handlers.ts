@@ -1,6 +1,6 @@
 import { OrchestratorMcpFailure, isSideChatThread } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
-import { CourseReferenceFetchError, fetchCourseReference } from "../../../course/referenceFetch.ts";
+import { fetchCourseReference } from "../../../course/referenceFetch.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller } from "../../threadAccess.ts";
@@ -9,10 +9,7 @@ import { WebReadToolkit } from "./tools.ts";
 import { Tool } from "effect/ai";
 
 const fail = (error: { readonly message: string }) =>
-  new OrchestratorMcpFailure({
-    code: error instanceof CourseReferenceFetchError ? "invalid_request" : "orchestration_error",
-    message: error.message,
-  });
+  new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });
 
 // Only the learner's own words: not server notes, and not an agent's lesson_create opening.
 export const learnerUrls = (

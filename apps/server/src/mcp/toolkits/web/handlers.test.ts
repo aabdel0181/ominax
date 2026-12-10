@@ -66,7 +66,7 @@ it.effect("web_read refuses outside lessons and links nobody gave or found", () 
     ];
     const dependencies = Layer.mergeAll(
       WebReadRegistry.layer,
-      Layer.mock(ServerConfig.ServerConfig)({ stateDir: "/nonexistent" }),
+      Layer.succeed(ServerConfig.ServerConfig, { stateDir: "/nonexistent" } as never),
       Layer.mock(ThreadManagement.ThreadManagementService)({
         getThreadShell: () => Effect.succeed(shell()),
         getProjectThreadRecords: () => Effect.succeed({ messages } as never),

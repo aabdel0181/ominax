@@ -1,6 +1,7 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as ServerConfig from "../../../config.ts";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as WebReadRegistry from "../../WebReadRegistry.ts";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
@@ -14,6 +15,7 @@ export const WebReadTool = Tool.make("web_read", {
   dependencies: [
     McpInvocationContext.McpInvocationContext,
     ServerConfig.ServerConfig,
+    ThreadManagementService.ThreadManagementService,
     WebReadRegistry.WebReadRegistry,
   ],
 })
