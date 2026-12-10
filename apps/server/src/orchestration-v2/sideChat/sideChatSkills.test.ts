@@ -73,7 +73,7 @@ describe("buildSideChatSkillMentions", () => {
         skills: [skill("review")],
         openingTurn: true,
       }),
-    ).toBe("Explain this with $review, please\n$review");
+    ).toBe("Explain this with $review, please");
   });
 
   it("deduplicates configured names case-insensitively", () => {

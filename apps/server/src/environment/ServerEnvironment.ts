@@ -253,6 +253,7 @@ export const make = Effect.gen(function* () {
       chatSync: chatSyncAvailable,
       databaseStorage: true,
       otlpEndpointCheck: true,
+      textGeneratorUpdates: true,
       secretSourceCheck: true,
       projectWorktreeCleanup: true,
       settledWorktreeCleanup: true,
