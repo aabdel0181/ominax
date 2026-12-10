@@ -495,6 +495,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     ["Fetch", "Fetching", "Fetched", "a course reference"],
     "course-read",
   ),
+  web_read: tool(["Read", "Reading", "Read", "a web page"], "course-read", "browser"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
 };
 

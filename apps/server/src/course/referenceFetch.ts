@@ -9,7 +9,11 @@ import * as Schema from "effect/Schema";
 import * as NodeModule from "node:module";
 import type * as Undici from "undici";
 import { isPublicFaviconHost } from "@t3tools/shared/hostClassification";
-import { auditDownload, type DownloadAuditContext } from "@t3tools/shared/downloadAudit";
+import {
+  auditDownload,
+  type DownloadAuditContext,
+  type DownloadAuditKind,
+} from "@t3tools/shared/downloadAudit";
 
 // undici is external to the CLI bundle; Node single-executables can load it from disk only with require.
 const undici = () => NodeModule.createRequire(import.meta.url)("undici") as typeof Undici;
@@ -63,6 +67,12 @@ const validateUrl = (raw: string | URL) => {
     });
   if (!isPublicFaviconHost(url.hostname))
     throw new ReferenceBlockedError({ reason: "The URL host is not public." });
+  return url;
+};
+
+const validateScheme = (url: URL, httpsOnly: boolean) => {
+  if (httpsOnly && url.protocol !== "https:")
+    throw new ReferenceBlockedError({ reason: "Only https URLs are allowed." });
   return url;
 };
 
@@ -220,6 +230,7 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
   readonly fetchImpl?: typeof fetch;
   readonly lookup?: typeof NodeDnsPromises.lookup;
   readonly audit?: DownloadAuditContext;
+  readonly kind?: DownloadAuditKind;
 }): Generator<
   Effect.Effect<ReferenceFetchResult, CourseReferenceFetchError>,
   ReferenceFetchResult,
@@ -235,7 +246,7 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
       let body: Buffer | undefined;
       let failure: unknown;
       try {
-        url = driveRewrite(validateUrl(input.url));
+        url = driveRewrite(validateScheme(validateUrl(input.url), input.kind === "lesson-web"));
         for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
           const existingHop = hops.at(-1)?.url === url.toString() ? hops.at(-1) : undefined;
           const checked = await checkedDispatcher(
@@ -262,7 +273,7 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
           const targetText = target.toString();
           if (hops.at(-1)?.url !== targetText)
             hops.push({ url: targetText, status: null, ips: [] });
-          url = driveRewrite(validateUrl(target));
+          url = driveRewrite(validateScheme(validateUrl(target), input.kind === "lesson-web"));
         }
         if (!response) throw new Error("No response.");
         body = await readBody(response);
@@ -281,11 +292,25 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
           ].slice(0, 4);
           return { url: url.toString(), ...(await extractPdf(body, pages)) };
         }
-        const html = body.toString("utf8");
+        const isHtml =
+          contentType.includes("html") ||
+          (contentType === "" && /^\s*<(?:!doctype|html)/iu.test(body.subarray(0, 512).toString()));
+        const isText =
+          contentType.startsWith("text/") ||
+          /(?:json|xml|yaml)/u.test(contentType) ||
+          /charset\s*=\s*utf-?8/u.test(contentType);
+        // Course references keep their old fallback: anything else is read as HTML.
+        if (input.kind === "lesson-web" && (isText ? body.includes(0) : !isHtml))
+          throw new Error(`binary file, ${body.byteLength} bytes`);
+        if (isText && !isHtml)
+          return { url: url.toString(), text: body.toString("utf8").slice(0, 20_000) };
+        // The tag regexes go quadratic on unclosed tags, so a 25 MB page would block the server.
+        const html = body.subarray(0, 512 * 1024).toString("utf8");
         const title = html
           .match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
           ?.replace(/\s+/g, " ")
-          .trim();
+          .trim()
+          .slice(0, 200);
         const text = html
           .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")
           .replace(/<[^>]+>/g, " ")
@@ -301,7 +326,8 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
                   text: match[2]!
                     .replace(/<[^>]+>/g, "")
                     .replace(/\s+/g, " ")
-                    .trim(),
+                    .trim()
+                    .slice(0, 200),
                 }
               : undefined,
           )
@@ -314,7 +340,7 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
         if (input.audit)
           await auditDownload(input.audit, {
             url: input.url,
-            kind: "reference",
+            kind: input.kind ?? "reference",
             hops,
             status: response?.status ?? null,
             bytes: body?.byteLength ?? 0,

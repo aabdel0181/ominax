@@ -140,6 +140,8 @@ import {
 } from "./toolkits/course/tools.ts";
 import * as CourseService from "../course/CourseService.ts";
 import { routineSpan } from "@t3tools/shared/observability";
+import { WebReadTool, WebReadToolkit } from "./toolkits/web/tools.ts";
+import * as WebReadHandlers from "./toolkits/web/handlers.ts";
 
 const mcpResourceMetadataUrl = (request: HttpServerRequest.HttpServerRequest) =>
   requestUrl(request).pipe(
@@ -1165,6 +1167,29 @@ const registerCourseReferenceFetch = Effect.fn("McpHttpServer.registerCourseRefe
   },
 );
 
+const registerWebRead = Effect.fn("McpHttpServer.registerWebRead")(function* () {
+  const config = yield* ServerConfig.ServerConfig;
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const built = yield* decodeAsAdvertised(WebReadToolkit);
+  yield* registerImageTool(
+    WebReadTool,
+    (payload) =>
+      built
+        .handle("web_read", payload)
+        .pipe(Stream.unwrap, Stream.run(Sink.last()), Effect.flatMap(Effect.fromOption)),
+    (effect) =>
+      effect.pipe(
+        Effect.provideService(ServerConfig.ServerConfig, config),
+        Effect.provideService(ThreadManagementService.ThreadManagementService, threads),
+      ),
+    "web_read",
+    (error) =>
+      isOrchestratorMcpFailure(error)
+        ? error.message
+        : (parameterValidationMessage(error) ?? "Web read failed."),
+  );
+});
+
 /**
  * Tools that hand work to another thread's agent: they create it, message it,
  * steer it, or move context into it. Their events name the receiving agent too.
@@ -1650,6 +1675,7 @@ const layerCourseReferenceToolkit = imageToolRegistration(
   registerCourseReferenceFetch(),
   CourseHandlers.referenceLayer,
 );
+const layerWebReadToolkit = imageToolRegistration(registerWebRead(), WebReadHandlers.layer);
 
 export const layerHtmlToolkit = Layer.mergeAll(
   toolkitRegistration(HtmlRenderToolkit, HtmlHandlers.layerRender),
@@ -1796,6 +1822,7 @@ export const layerTools = Layer.mergeAll(
   layerQuizToolkit,
   layerCourseToolkit,
   layerCourseReferenceToolkit,
+  layerWebReadToolkit,
 );
 
 const enabledWhenFallbackClient = {

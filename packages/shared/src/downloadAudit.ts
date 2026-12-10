@@ -20,7 +20,8 @@ export type DownloadAuditKind =
   | "browser"
   | "provider"
   | "device-tool"
-  | "manifest";
+  | "manifest"
+  | "lesson-web";
 export interface DownloadAuditHop {
   readonly url: string;
   readonly status: number | null;

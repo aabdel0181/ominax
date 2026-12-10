@@ -2,7 +2,9 @@ import { gitWrites } from "./lessonGitWrites.ts";
 import { commandIndex, commandName, nestedShellCommands, shellTokens } from "./lessonShell.ts";
 import { clean } from "./lessonPath.ts";
 export const LESSON_TOOL_DENIAL_REASON =
-  "Lessons can read anywhere but can't write or delete files, use the network, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file. OminaX has no `!` command mode, so the learner runs commands in their own terminal.";
+  "Lessons can read anywhere but can't write or delete files, use the network from the shell, or run git fetch/pull/push/clone, and pictures are previewed by passing inline HTML to html_preview, not a file. OminaX has no `!` command mode, so the learner runs commands in their own terminal.";
+export const LESSON_WEB_FETCH_DENIAL_REASON =
+  "WebFetch is off in lessons. Use WebSearch to find pages, and web_read to open a link the learner gave or WebSearch returned.";
 export const LESSON_DISK_SCAN_DENIAL_REASON =
   "Lessons can't scan the whole disk; it takes minutes while the learner waits. Search the project or a named folder instead.";
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
@@ -309,7 +311,7 @@ export function lessonToolPolicy(input: LessonToolPolicyInput): LessonToolPolicy
     return rooted ? deny(LESSON_DISK_SCAN_DENIAL_REASON) : { allow: true };
   }
   // WebFetch connects from this machine; WebSearch runs on Anthropic's side (APP-138).
-  if (input.toolName === "WebFetch") return deny();
+  if (input.toolName === "WebFetch") return deny(LESSON_WEB_FETCH_DENIAL_REASON);
   if (WRITE_TOOLS.has(input.toolName)) return deny();
   if (input.toolName === "Bash" || input.toolName === "Monitor") {
     const command =

@@ -50,6 +50,7 @@ import * as Stream from "effect/Stream";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as CourseService from "../course/CourseService.ts";
+import * as WebReadRegistry from "../mcp/WebReadRegistry.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CheckpointService from "./CheckpointService.ts";
@@ -651,6 +652,7 @@ export const COURSE_ANSWER_TOOLS = new Set([
   "course_reference_fetch",
   "course_prepare",
   "course_update",
+  "web_read",
 ]);
 
 /** Lesson thoughts, course tool results and refused cards' or pictures' inputs can hold an answer. */
@@ -2012,6 +2014,8 @@ export const layer: Layer.Layer<
         }) {
           if (!accepted) return;
           // Redacted before anything keeps it: the stream filter, child tracking, every write.
+          if (lessonThread && providerEvent.type === "turn_item.updated")
+            WebReadRegistry.recordSearchResults(providerEvent.turnItem);
           const event = lessonThread ? withoutLessonSecrets(providerEvent) : providerEvent;
           if (
             event.type === "provider_turn.updated" &&
