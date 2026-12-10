@@ -418,6 +418,17 @@ it.effect("a lesson plan moves on only after a passed card in the section it lea
       expect(course.taught).toEqual([1]);
       expect(course.position?.unit).toBe(2);
       expect(saved).toEqual([["Vectors", "practised"]]);
+      // Going back after a pass in 2.1 still ticks it.
+      const reached = DateTime.toEpochMillis(DateTime.makeUnsafe(course.position!.since!));
+      messages = [
+        ...messages,
+        {
+          ...answer(59, 'Quiz answer: "4x4", right.'),
+          createdAt: DateTime.makeUnsafe(reached + 1000),
+        },
+      ];
+      expect(Exit.isSuccess(yield* move(1))).toBe(true);
+      expect(course.taught).toEqual([1, 2]);
       expect(course.position?.since).not.toBe("2026-01-01T00:00:10Z");
     }).pipe(
       Effect.provide(

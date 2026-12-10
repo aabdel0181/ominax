@@ -234,7 +234,7 @@ const isPlan = (course: Course) =>
 const planMove = Effect.fn("course.planMove")(function* (course: Course, to: number) {
   const from = course.position?.unit ?? 1;
   // An out-of-range unit is refused by CourseService.update; never build a range for it.
-  if (to <= from || to > course.units.length || !isPlan(course)) return {};
+  if (to === from || to < 1 || to > course.units.length || !isPlan(course)) return {};
   const since = DateTime.toEpochMillis(
     DateTime.makeUnsafe(course.position?.since ?? course.createdAt),
   );
@@ -244,9 +244,11 @@ const planMove = Effect.fn("course.planMove")(function* (course: Course, to: num
   const passed = grades.includes("pass");
   const taught =
     passed && !course.taught?.includes(from) ? [...(course.taught ?? []), from] : course.taught;
-  const untaught = Array.from({ length: to - from }, (_, index) => from + index).filter(
-    (unit) => !taught?.includes(unit),
-  );
+  // Going back never waits; going forward passes only sections with a passed card.
+  const untaught = Array.from(
+    { length: Math.max(0, to - from) },
+    (_, index) => from + index,
+  ).filter((unit) => !taught?.includes(unit));
   const numbers = planNumbers(course.units);
   // The section left goes into What you know: practised, or shaky when a miss came after its pass
   // (or on a revisit of a section already taught).
@@ -371,8 +373,8 @@ const handlers = {
         const sections = input.plan?.flatMap((unit) =>
           unit.sections.map((section) => ({
             ...section,
-            title: section.title.replace(/^\s*\d+(?:\.\d+)*\.?\s+/u, ""),
-            section: unit.unit.replace(/^\s*(?:unit\s+)?\d+[.:]?\s+/iu, ""),
+            title: section.title.replace(/^\s*\d+\.\d+\.?\s+/u, ""),
+            section: unit.unit.replace(/^\s*(?:unit\s+\d+[.:]?|\d+[.:])\s+/iu, ""),
           })),
         );
         if (!input.title || !(sections ?? input.units)?.length)
@@ -459,7 +461,12 @@ const handlers = {
           }));
         }
         const course = yield* service
-          .add({ lessonThreadId: thread.threadId, title: input.title, units, known })
+          .add({
+            lessonThreadId: thread.threadId,
+            title: input.title,
+            units,
+            known: sections === undefined ? [] : known,
+          })
           .pipe(Effect.mapError(fail));
         return {
           ...course,
@@ -598,6 +605,13 @@ const handlers = {
           : undefined);
       const service = yield* CourseService.CourseService;
       const course = yield* getOwnedCourse(service, thread.threadId, input.courseId);
+      // A side chat's own card answers mustn't move the lesson's plan.
+      if (position !== undefined && isPlan(course) && thread.threadId !== course.lessonThreadId)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "Only the lesson moves its plan; answer here, and the lesson moves on once its own card is passed.",
+        });
       const move = position === undefined ? {} : yield* planMove(course, position.unit);
       if (move.problem !== undefined)
         return yield* new OrchestratorMcpFailure({

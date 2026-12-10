@@ -277,9 +277,9 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
   },
 );
 
-export const LESSON_PLAN_MISSING = `This lesson has no plan yet, so the learner can't see where they are. Call course_add now with a title and a plan of units, each with 2–4 sections ("Name: what it teaches") listing the ideas they need, built from the topic, depth, why and their answers; every prerequisite the learner hasn't shown, maths included, is its own earlier section. The maths a section rests on, such as vectors and rotation before transforms, is its own earlier section. If teaching has already started, list what was taught as sections too (known is only for ideas shown in an opening-check answer, quoted): the plan starts at its first section and moves on only after a passed card in each. Then teach section 1.1 from zero, headed with its number, before posting a card.`;
-
-export const LESSON_PLAN_NEEDS = `This lesson's plan doesn't list what each section needs, so missing prerequisites can't be checked. ${LESSON_PLAN_MISSING.replace(/^This lesson has no plan yet, so the learner can't see where they are\. /u, "")} A plan that adds earlier sections means stepping back: say so plainly.`;
+const LESSON_PLAN_HOW = `Call course_add now with a title and a plan of units, each with 2–4 sections ("Name: what it teaches") listing the ideas they need, built from the topic, depth, why and their answers. Every prerequisite the learner hasn't shown is its own earlier section, maths included (vectors and rotation before transforms). If teaching has already started, list what was taught as sections too (known is only for ideas shown in an opening-check answer, quoted; practised saves ideas they already passed a card on): the plan starts at its first section and moves on only after a passed card in each. Then teach section 1.1 from zero, headed with its number, before posting a card.`;
+export const LESSON_PLAN_MISSING = `This lesson has no plan yet, so the learner can't see where they are. ${LESSON_PLAN_HOW}`;
+export const LESSON_PLAN_NEEDS = `This lesson's plan doesn't list what each section needs, so missing prerequisites can't be checked. ${LESSON_PLAN_HOW} A plan that adds earlier sections means stepping back: say so plainly.`;
 
 // APP-219: a lesson teaches through a plan the learner can see; a course lesson's course is its plan.
 // APP-220: a plan made before sections listed their needs is re-made once, so prerequisites get checked.

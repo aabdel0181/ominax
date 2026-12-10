@@ -365,6 +365,9 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
     return positioned;
   });
 
+  const knownKey = (
+    known: ReadonlyArray<{ readonly idea: string; readonly evidence: string }> | undefined,
+  ) => (known ?? []).map(({ idea, evidence }) => `${idea}\u0000${evidence}`).join("\u0001");
   const add = Effect.fn("CourseService.add")(function* (input: CourseAddInput) {
     const source: IngestedCourse =
       "ingested" in input
@@ -401,6 +404,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
         // A lesson plan re-made under the same title replaces the old one (APP-220 adds units).
         const samePlan =
           same !== undefined &&
+          knownKey(same.known) === knownKey("ingested" in input ? undefined : input.known) &&
           same.units.length === source.units.length &&
           same.units.every(
             (unit, index) =>
