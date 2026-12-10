@@ -312,7 +312,7 @@ it("a lesson plan's needs must come earlier or be known", () => {
     [
       section("Vectors: arrows"),
       section("Rotation", ["vectors", "Radians"]),
-      section("Transforms", ["Rotation"]),
+      section("Transforms", ["1.2"]),
     ],
     ["Radians"],
   );

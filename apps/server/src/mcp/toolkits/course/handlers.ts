@@ -170,7 +170,9 @@ export const planNeeds = (
   });
   const needs = sections.map((section, index) =>
     section.needs.flatMap((need) => {
-      const at = keys.indexOf(key(need));
+      // A need may name a section by its plan number ("1.2") too.
+      const numbered = numbers.indexOf(need.trim());
+      const at = numbered !== -1 ? numbered : keys.indexOf(key(need));
       if (at !== -1 && at < index) return [at + 1];
       if (at !== -1)
         problems.push(
@@ -333,7 +335,24 @@ const handlers = {
         let units: Array<{ title: string; section?: string; needs?: ReadonlyArray<number> }> =
           input.units?.map((title) => ({ title })) ?? [];
         if (sections !== undefined) {
-          const said = (yield* learnerMessages).map((message) => plainWords(message.text));
+          // Only opening-check answers count: any later card answer would let a plan call taught ideas known.
+          const read = yield* readThread(undefined, ["messages", "turnItems"], {
+            turnItemTypes: ["dynamic_tool"],
+            turnItemStatuses: ["completed"],
+          }).pipe(Effect.orElseSucceed(() => undefined));
+          const openingCards = (read?.projection.turnItems ?? []).flatMap((item) =>
+            item.type === "dynamic_tool" &&
+            (item.input as { readonly purpose?: unknown } | null)?.purpose === "opening-check"
+              ? [item.id]
+              : [],
+          );
+          const said = (read?.projection.messages ?? []).flatMap((message) => {
+            const card = message.role === "user" ? cardAnswerId(message.text) : undefined;
+            return card !== undefined &&
+              openingCards.some((id) => id === card || id.endsWith(`:native-item:${card}`))
+              ? [plainWords(message.text)]
+              : [];
+          });
           const unproven = known.filter((idea) => {
             const words = plainWords(idea.evidence);
             return words.split(" ").length < 3 || !said.some((text) => text.includes(words));
@@ -349,7 +368,7 @@ const handlers = {
             ...graph.problems,
             ...(unproven.length > 0
               ? [
-                  `known needs the learner's own words from an answer (3+ words, copied) for: ${unproven.map((idea) => idea.idea).join(", ")}; quote them or teach those ideas as sections`,
+                  `known needs the learner's own words from an opening-check answer (3+ words, copied) for: ${unproven.map((idea) => idea.idea).join(", ")}; teach those ideas as sections instead`,
                 ]
               : []),
           ];

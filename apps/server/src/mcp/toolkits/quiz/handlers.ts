@@ -277,18 +277,25 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
   },
 );
 
-export const LESSON_PLAN_MISSING = `This lesson has no plan yet, so the learner can't see where they are. Call course_add now with a title and a plan of units, each with 2–4 sections ("Name: what it teaches") listing the ideas they need, built from the topic, depth, why and their answers; every prerequisite the learner hasn't shown, maths included, is its own earlier section. If teaching has already started, put what was taught in known (with the learner's words) and pass current as the section you are on (such as "2.1"). Then teach that section from zero, headed with its number, before posting this card.`;
+export const LESSON_PLAN_MISSING = `This lesson has no plan yet, so the learner can't see where they are. Call course_add now with a title and a plan of units, each with 2–4 sections ("Name: what it teaches") listing the ideas they need, built from the topic, depth, why and their answers; every prerequisite the learner hasn't shown, maths included, is its own earlier section. If teaching has already started, list what was taught as sections too (known is only for ideas shown in an opening-check answer, quoted) and pass current as the first section still to teach (such as "2.1"); the maths a section rests on, such as vectors and rotation before transforms, is its own earlier section. Then teach that section from zero, headed with its number, before posting this card.`;
+
+export const LESSON_PLAN_NEEDS = `This lesson's plan doesn't list what each section needs, so missing prerequisites can't be checked. ${LESSON_PLAN_MISSING.replace(/^This lesson has no plan yet, so the learner can't see where they are\. /u, "")} A plan that adds earlier sections means stepping back: say so plainly.`;
 
 // APP-219: a lesson teaches through a plan the learner can see; a course lesson's course is its plan.
-const lessonWithoutPlan = Effect.gen(function* () {
+// APP-220: a plan made before sections listed their needs is re-made once, so prerequisites get checked.
+const lessonPlanProblem = Effect.gen(function* () {
   const { caller } = yield* loadCaller().pipe(Effect.orElseSucceed(() => ({ caller: undefined })));
-  if (caller?.tags?.includes("lesson") !== true || caller.sideChat !== undefined) return false;
+  if (caller?.tags?.includes("lesson") !== true || caller.sideChat !== undefined) return undefined;
   const courses = yield* Effect.serviceOption(CourseService.CourseService);
-  if (Option.isNone(courses)) return false;
-  return yield* courses.value.get({ lessonThreadId: caller.id }).pipe(
-    Effect.as(false),
-    Effect.orElseSucceed(() => true),
-  );
+  if (Option.isNone(courses)) return undefined;
+  const course = yield* courses.value
+    .get({ lessonThreadId: caller.id })
+    .pipe(Effect.orElseSucceed(() => undefined));
+  if (course === undefined) return LESSON_PLAN_MISSING;
+  const oldPlan =
+    course.kind === "ours" &&
+    course.units.some((unit) => unit.section !== undefined && unit.needs === undefined);
+  return oldPlan ? LESSON_PLAN_NEEDS : undefined;
 });
 
 const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: {
@@ -310,11 +317,9 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   /** Quiz options and wrong ideas: checked for unpaired $ only, since they state wrong ideas on purpose. */
   readonly options?: ReadonlyArray<string>;
 }) {
-  if (input.purpose !== "opening-check" && (yield* lessonWithoutPlan))
-    return yield* new OrchestratorMcpFailure({
-      code: "invalid_request",
-      message: LESSON_PLAN_MISSING,
-    });
+  const planProblem = input.purpose === "opening-check" ? undefined : yield* lessonPlanProblem;
+  if (planProblem !== undefined)
+    return yield* new OrchestratorMcpFailure({ code: "invalid_request", message: planProblem });
   const staleReference = yield* referenceStillLoadingProblem(
     `${input.verdict ?? ""}\n${input.reply}`,
   );

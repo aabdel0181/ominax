@@ -2206,6 +2206,7 @@ it.effect("refuses a card verdict that says the saved pset reference is still lo
 
 it.effect("a lesson with no plan gets one before any card but its opening check", () => {
   const threadId = ThreadId.make("quiz-plan-test");
+  let course: Course | undefined;
   const shell = { ...McpToolAccessTestkit.liveThreadShell(threadId), tags: ["lesson"] };
   return Effect.gen(function* () {
     const toolkit = yield* QuizToolkit;
@@ -2230,6 +2231,24 @@ it.effect("a lesson with no plan gets one before any card but its opening check"
     expect(yield* send("opening-check")).not.toMatchObject({
       message: QuizHandlers.LESSON_PLAN_MISSING,
     });
+    // APP-220: a plan from before sections listed their needs is re-made once.
+    course = {
+      id: "plan",
+      kind: "ours",
+      title: "Robotics",
+      lessonThreadId: threadId,
+      createdAt: "2026-01-01T00:00:00Z",
+      units: [
+        {
+          title: "Frames",
+          section: "Basics",
+          hasText: false,
+          prepared: { plan: false, quiz: false },
+        },
+      ],
+      prepThreadIds: [],
+    };
+    expect(yield* send()).toMatchObject({ message: QuizHandlers.LESSON_PLAN_NEEDS });
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -2252,7 +2271,9 @@ it.effect("a lesson with no plan gets one before any card but its opening check"
         }),
         Layer.mock(CourseService.CourseService)({
           get: () =>
-            Effect.fail(new CourseError({ message: "No course is linked to this lesson." })),
+            course === undefined
+              ? Effect.fail(new CourseError({ message: "No course is linked to this lesson." }))
+              : Effect.succeed(course),
         }),
       ),
     ),

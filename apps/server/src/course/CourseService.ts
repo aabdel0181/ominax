@@ -402,7 +402,11 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
         const samePlan =
           same !== undefined &&
           same.units.length === source.units.length &&
-          same.units.every((unit, index) => unit.title === source.units[index]?.title.trim());
+          same.units.every(
+            (unit, index) =>
+              unit.title === source.units[index]?.title.trim() &&
+              String(unit.needs) === String(needs?.[index]),
+          );
         if (same && ("ingested" in input || samePlan)) return same;
         const base = slug(title);
         let id = base;
@@ -422,7 +426,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
             ...(unit.pages ? { pages: unit.pages } : {}),
             hasText: unit.text !== undefined,
             ...(unit.section ? { section: unit.section } : {}),
-            ...(needs?.[index]?.length ? { needs: needs[index] } : {}),
+            ...(needs?.[index] === undefined ? {} : { needs: needs[index] }),
             prepared: { plan: false, quiz: false },
           })),
           ...(!("ingested" in input) && input.known?.length ? { known: input.known } : {}),
