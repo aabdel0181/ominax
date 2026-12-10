@@ -439,7 +439,7 @@ const shownCardText = (
   const shownVerdict = shown?.visibleSinceAnswer
     ? withoutShownVerdictSentences(verdict ?? "", shown.text).trim() || undefined
     : verdict;
-  // Fold after glossing so listed terms still see the original symbols and the folded verdict.
+  // Typeset after the glosses, so they still find F_N or T_max, and over the folded verdict too.
   const fold = (reply: string) =>
     withBareMathSymbols(foldCardReply(reply, input.source, shownVerdict));
   const reply = withoutShownParagraphs(input.reply, shown?.text ?? "");

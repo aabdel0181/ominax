@@ -103,22 +103,21 @@ export function cardReplyProblem(input: {
   const shownFormula = keyPointFormula(shown, input.question ?? "", input.keyPoints ?? []);
   if (shownFormula !== undefined)
     return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; don't include a format example. If the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
-  const formatExample = keyPointFormatExample(
-    `${lead}\n${input.shownText ?? ""}`,
-    input.question ?? "",
-    input.keyPoints ?? [],
-  );
+  // The lead only: text already sent can't be dropped.
+  const formatExample = keyPointFormatExample(lead, input.question ?? "", input.keyPoints ?? []);
   if (formatExample !== undefined)
     return `The format example "${formatExample}" shows the answer's shape. Drop it; if the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
-  // Walks r26 and r27 forces card 5: "as the ramp is tilted steeper, what happens…" before any text
-  // said how tilt changes the split. Opening checks and explain-backs probe on purpose.
+  // Walks r26 and r27 forces card 5: "tilt the ramp steeper…, what happens…" before any text said how
+  // tilt changes the split. Opening checks and explain-backs probe on purpose.
   if (
     input.purpose === undefined &&
     input.quiz !== undefined &&
     /\b(?:what happens|how does|how do|what has happened)\b/iu.test(input.question ?? "") &&
-    /\b(?:as|when|if|tilt|steep|change|temperature|angle)\w*\b/iu.test(input.question ?? "") &&
-    !/\b(?:predict|guess)\w*/iu.test(lead) &&
-    !/\b(?:as|when|if)\b[^.!?\n]{0,180}\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b|\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b[^.!?\n]{0,180}\b(?:as|when|if|angle|tilt|steep|theta|temperature|T)\b/iu.test(
+    /\b(?:steeper|tilt(?:s|ed|ing)?|increas\w*|decreas\w*|rais(?:e|es|ed|ing)|grows?|shrinks?|bigger|smaller|larger|higher)\b/iu.test(
+      input.question ?? "",
+    ) &&
+    !/\b(?:predict|guess)/iu.test(lead) &&
+    !/\b(?:as|when|if)\b[^.!?\n]{0,180}\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b|\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b[^.!?\n]{0,180}\b(?:as|when|if|angle|tilt|steep|theta|temperature)\b/iu.test(
       `${input.earlierText ?? ""}\n${input.shownText ?? ""}`,
     )
   )
@@ -452,8 +451,16 @@ export function keyPointFormula(
 }
 
 // Walk r27 phys: renamed letters (k*(m+1)^3 for a cubed shifted bracket) still showed the answer's
-// shape, so any typing format example goes. A worked example in teaching isn't a typing format.
-const TYPING_FORMAT = /\b(?:type|typed|typing|plain text|format|style|written as|write it as)\b/iu;
+// shape, so any typing format example goes: one in a code span, or one whose own sentence says how
+// to type the answer. A worked example in teaching isn't a typing format.
+const TYPING_FORMAT =
+  /\b(?:type (?:it|them|your|the|this|each|a|an|formulas?|answers?)|typed|typing|in plain text|plain-text|written as|write it as)\b/iu;
+const sentenceBefore = (text: string, index: number) => {
+  const before = text.slice(0, index);
+  return text.slice(
+    Math.max(...[". ", "? ", "! ", "\n"].map((end) => before.lastIndexOf(end))) + 1,
+  );
+};
 function keyPointFormatExample(
   visible: string,
   question: string,
@@ -472,9 +479,7 @@ function keyPointFormatExample(
     .filter(
       (match) =>
         match[1] !== undefined ||
-        TYPING_FORMAT.test(
-          visible.slice(Math.max(0, match.index - 120), match.index + match[0].length + 20),
-        ),
+        TYPING_FORMAT.test(sentenceBefore(visible, match.index).slice(0, 200)),
     )
     .map((match) => (match[1] ?? match[2])!.trim())
     .find(
@@ -1704,24 +1709,19 @@ export function withBareMathSymbols(text: string) {
       `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
   );
   const equations = wrapped.replace(
-    // Spaces and tabs only: inline maths can't cross a line break.
-    /(?<![\p{L}\p{N}_.])([[(]?[ \t]*\d(?:[\d., \t()[\]+\-−–×÷*/=≈]*\d)[ \t]*[\])]?)(?![\p{L}\p{N}_])/gu,
-    (span) => {
-      const content = span.trim();
-      if (
-        !/[=≈]/u.test(content) ||
-        !/[+\-−×÷*/]/u.test(content) ||
-        (content.match(/[([]/gu)?.length ?? 0) !== (content.match(/[)\]]/gu)?.length ?? 0)
-      )
-        return span;
-      const leading = span.slice(0, span.indexOf(content));
-      const trailing = span.slice(span.indexOf(content) + content.length);
-      return `${leading}$${content
-        .replace(/\s*×\s*/gu, " \\times ")
-        .replace(/\s*÷\s*/gu, " \\div ")
-        .replace(/\s*≈\s*/gu, " \\approx ")
-        .replaceAll("−", "-")}$${trailing}`;
-    },
+    // Spaces and tabs only (inline maths can't cross a line break), and a dot only inside a number
+    // (a list's "1." stays outside).
+    /(?<![\p{L}\p{N}_.])[[(]?[-−–]?\d(?:[\d, \t()[\]+\-−–×÷*/=≈]|\.(?=\d))*\d[\])]?(?![\p{L}\p{N}_])/gu,
+    (span) =>
+      !/[=≈]/u.test(span) ||
+      !/[+\-−–×÷*/]/u.test(span.replace(/^[[(]?[-−–]/u, "")) ||
+      (span.match(/[([]/gu)?.length ?? 0) !== (span.match(/[)\]]/gu)?.length ?? 0)
+        ? span
+        : `$${span
+            .replace(/\s*×\s*/gu, " \\times ")
+            .replace(/\s*÷\s*/gu, " \\div ")
+            .replace(/\s*≈\s*/gu, " \\approx ")
+            .replace(/[−–]/gu, "-")}$`,
   );
   return equations.replace(
     /\u0000(\d+)\u0000/gu,

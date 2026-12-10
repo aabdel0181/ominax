@@ -104,9 +104,10 @@ describe("walk r23 lesson guards", () => {
           expect(cardReplyProblem({ ...base, verdict: reply, reply: "A fresh case." })).toMatch(
             /format example/u,
           );
-          expect(cardReplyProblem({ ...base, shownText: reply, reply: "A fresh case." })).toMatch(
-            /format example/u,
-          );
+          // Sent text can't be dropped, so only the lead is checked.
+          expect(
+            cardReplyProblem({ ...base, shownText: reply, reply: "A fresh case." }) ?? "",
+          ).not.toMatch(/format example/u);
         }
       }
     }
@@ -121,6 +122,11 @@ describe("walk r23 lesson guards", () => {
       cardReplyProblem({ ...base, reply: "Use e.g. `k+1`.", keyPoints: ["a = 3"] }),
     ).toBeUndefined();
     // A worked example in teaching isn't a typing format.
+    for (const reply of [
+      "Problems of this type come up often. For example, v = 3 + 2t gives a straight line.",
+      "Type your answer below. Remember, for example, that a = F/m from before.",
+    ])
+      expect(cardReplyProblem({ ...base, reply }) ?? "").not.toMatch(/format example/u);
     expect(
       cardReplyProblem({
         ...base,
@@ -360,24 +366,35 @@ describe("walk r25 lesson guards", () => {
         shownText: "As theta grows, the along piece gets bigger and the into piece gets smaller.",
       }),
     ).toBeUndefined();
+    // Walk r26's wording, and a change the question doesn't call a trend.
+    const r26 =
+      "A block sits on a ramp, and you tilt the ramp steeper and steeper. The block's weight itself doesn't change. What happens to the two pieces of its weight?";
+    expect(cardReplyProblem({ ...quiz, question: r26 })).toMatch(/prediction card/u);
     expect(
       cardReplyProblem({
         ...quiz,
-        question:
-          "You're running GRPO on a small model with 8 rollouts per prompt at T = 1.2. Which change fits this run best after rollouts start fine then pick up stray symbols?",
-        quiz: { question: "Which change fits this run best?", wrongOptions: ["raise T"] },
-        shownText: "> - Rollouts that start fine then derail: T is too high for this model.",
-      }),
-    ).toMatch(/restates a conclusion from the bullet/u);
-    expect(
-      cardReplyProblem({
-        ...quiz,
-        question:
-          "You're running GRPO on a small model with 8 rollouts per prompt at T = 1.2. Which change fits this run best after rollouts start fine then pick up stray symbols?",
-        quiz: { question: "Which change fits this run best?", wrongOptions: ["raise T"] },
-        shownText: "> - The run is noisy.",
+        question: "How does friction change if the block is twice as heavy?",
       }),
     ).toBeUndefined();
+    const copied = {
+      ...quiz,
+      question:
+        "You're running GRPO on a small model with 8 rollouts per prompt at T = 1.2. Which change fits this run best after rollouts start fine then pick up stray symbols?",
+      quiz: { question: "Which change fits this run best?", wrongOptions: ["raise T"] },
+      shownText: "> - Rollouts that start fine then derail: T is too high for this model.",
+    };
+    expect(cardReplyProblem(copied)).toMatch(/restates a conclusion from the bullet/u);
+    expect(cardReplyProblem({ ...copied, purpose: "explain-back" }) ?? "").not.toMatch(
+      /restates a conclusion/u,
+    );
+    // Only a bullet states a looked-up conclusion; the same words in a paragraph pass.
+    expect(
+      cardReplyProblem({
+        ...copied,
+        shownText: "Rollouts that start fine then derail: T is too high for this model.",
+      }),
+    ).toBeUndefined();
+    expect(cardReplyProblem({ ...copied, shownText: "> - The run is noisy." })).toBeUndefined();
   });
 
   it("refuses a complementary-angle step no visible text taught (forces)", () => {
@@ -2426,6 +2443,8 @@ The full recipe for a block sliding down a ramp:
         "so 100 − 40 = 60\n3 × 2 = 6",
         String.raw`so $100 - 40 = 60$` + "\n" + String.raw`$3 \times 2 = 6$`,
       ],
+      ["1. 100 − 40 = 60 m", "1. $100 - 40 = 60$ m"],
+      ["Velocity: −3 + 5 = 2 m/s", "Velocity: $-3 + 5 = 2$ m/s"],
     ])
       expect(withBareMathSymbols(plain!)).toBe(rendered);
     for (const unchanged of [
