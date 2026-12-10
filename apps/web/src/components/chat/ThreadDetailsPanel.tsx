@@ -99,6 +99,8 @@ interface ThreadDetailsPanelProps extends Pick<
   usage: ThreadDetailsUsageInput;
   taskList: TaskListPlan | null;
   lessonPlan?: Pick<TaskListPlan, "steps"> | null;
+  /** A lesson's card shows only its plan: lessons have no workspace, git or scripts to manage. */
+  lessonOnly?: boolean;
 }
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
@@ -187,6 +189,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       }}
     >
       {(density) => {
+        if (props.lessonOnly)
+          return props.lessonPlan ? (
+            <ThreadDetailsTasks
+              kind="lessonPlan"
+              plan={props.lessonPlan}
+              compact={density !== "full"}
+            />
+          ) : null;
         // Section flags follow the rows that will render, so no empty section steals the divider rule.
         const show = {
           environment: density === "full" && visible.environment,
@@ -326,16 +336,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         return (
           <>
             <div className="group/details-items">
-              {/* A lesson's plan stays on top, whatever the card's settings (APP-224). */}
-              {props.lessonPlan ? (
-                <div data-thread-details-block>
-                  <ThreadDetailsTasks
-                    kind="lessonPlan"
-                    plan={props.lessonPlan}
-                    compact={density !== "full"}
-                  />
-                </div>
-              ) : null}
               <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
