@@ -102,10 +102,44 @@ export function cardReplyProblem(input: {
   const shown = `${lead}\n${input.source ?? ""}\n${input.answeredFeedback ?? ""}\n${input.shownText ?? ""}`;
   const shownFormula = keyPointFormula(shown, input.question ?? "", input.keyPoints ?? []);
   if (shownFormula !== undefined)
-    return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; a format example must not be the answer (use an unrelated one like \`k*(m+1)\`). Then call the card again.`;
+    return `The text above this card shows its answer ("${shownFormula}" is in your keyPoints), so it can be copied. Take it out; don't include a format example. If the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
+  // The lead only: text already sent can't be dropped.
   const formatExample = keyPointFormatExample(lead, input.question ?? "", input.keyPoints ?? []);
   if (formatExample !== undefined)
-    return `The format example "${formatExample}" is written in this answer's own symbols, so it shows the answer's shape. Drop it, or use letters the answer doesn't use (like \`k*(m+1)\`), then call the card again.`;
+    return `The format example "${formatExample}" shows the answer's shape. Drop it; if the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
+  // Walks r26 and r27 forces card 5: "tilt the ramp steeper…, what happens…" before any text said how
+  // tilt changes the split. Opening checks and explain-backs probe on purpose.
+  if (
+    input.purpose === undefined &&
+    input.quiz !== undefined &&
+    /\b(?:what happens|how does|how do|what has happened)\b/iu.test(input.question ?? "") &&
+    /\b(?:steeper|tilt(?:s|ed|ing)?|increas\w*|decreas\w*|rais(?:e|es|ed|ing)|grows?|shrinks?|bigger|smaller|larger|higher)\b/iu.test(
+      input.question ?? "",
+    ) &&
+    !/\b(?:predict|guess)/iu.test(lead) &&
+    !/\b(?:as|when|if)\b[^.!?\n]{0,180}\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b|\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b[^.!?\n]{0,180}\b(?:as|when|if|angle|tilt|steep|theta|temperature)\b/iu.test(
+      `${input.earlierText ?? ""}\n${input.shownText ?? ""}`,
+    )
+  )
+    return "This prediction card asks how a quantity changes, but no visible text has taught that change. Teach the direction first, or say clearly that the learner should predict or guess, then call the card again.";
+  // Walk r27 math card 7 re-described the symptom bullet just above ("…stray symbols…: T is too high").
+  if (
+    input.purpose === undefined &&
+    input.quiz !== undefined &&
+    /\b(?:which|what)\s+(?:change|option|choice)\b/iu.test(input.question ?? "")
+  ) {
+    const wanted = new Set(coverageTokens(input.question ?? ""));
+    const copiedConclusion = (input.shownText ?? "").split(/\n+/u).find((line) => {
+      if (
+        !/^\s*>?\s*[-•]/u.test(line) ||
+        !/\b(?:too high|too low|best|change|wrong|right)\b/iu.test(line)
+      )
+        return false;
+      return coverageTokens(line).filter((token) => wanted.has(token)).length >= 5;
+    });
+    if (copiedConclusion !== undefined)
+      return "The question restates a conclusion from the bullet immediately above, so the learner can copy it. Ask a fresh changed case whose answer the visible text does not state, using only steps already taught.";
+  }
   if (
     input.checksExplainBack &&
     input.number === undefined &&
@@ -416,39 +450,44 @@ export function keyPointFormula(
   });
 }
 
-// One-letter symbols, digits allowed (v0, t_1); words like exp or style are not symbols.
-const formulaSymbols = (text: string) =>
-  new Set(
-    text
-      .replace(/\\[td]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gu, "($1)/($2)")
-      .replace(/\\[A-Za-z]+|[_{}$']/gu, "")
-      .match(/\p{L}[\p{L}\d]*/gu)
-      ?.filter((token) => /^\p{L}\d*$/u.test(token)),
+// Walk r27 phys: renamed letters (k*(m+1)^3 for a cubed shifted bracket) still showed the answer's
+// shape, so any typing format example goes: one in a code span, or one whose own sentence says how
+// to type the answer. A worked example in teaching isn't a typing format.
+const TYPING_FORMAT =
+  /\b(?:type (?:it|them|your|the|this|each|a|an|formulas?|answers?)|typed|typing|in plain text|plain-text|written as|write it as)\b/iu;
+const sentenceBefore = (text: string, index: number) => {
+  const before = text.slice(0, index);
+  return text.slice(
+    Math.max(...[". ", "? ", "! ", "\n"].map((end) => before.lastIndexOf(end))) + 1,
   );
-
-// Walk r26 phys: "(e.g. `h/(2T^2)` style)" gave a = h/(5T^2)'s shape with another coefficient.
+};
 function keyPointFormatExample(
   visible: string,
   question: string,
   keyPoints: ReadonlyArray<string>,
 ) {
   const asked = normalizeFormula(question);
-  const answers = keyPointAnswers(keyPoints).map(formulaSymbols);
+  if (
+    !keyPointAnswers(keyPoints).some((answer) => /\p{L}/u.test(answer) && /[-+*/^×÷]/u.test(answer))
+  )
+    return undefined;
   return [
     ...visible.matchAll(
       /\b(?:e\.g\.|for example|for instance|such as)[,:]?\s*(?:`([^`\n]+)`|((?:[^)\n.!?;`]|\.(?=\d))+))/giu,
     ),
   ]
+    .filter(
+      (match) =>
+        match[1] !== undefined ||
+        TYPING_FORMAT.test(sentenceBefore(visible, match.index).slice(0, 200)),
+    )
     .map((match) => (match[1] ?? match[2])!.trim())
-    .find((example) => {
-      const used = formulaSymbols(example);
-      return (
+    .find(
+      (example) =>
         /[-+*/^×÷]/u.test(example) &&
-        used.size >= 2 &&
-        !asked.includes(normalizeFormula(example)) &&
-        answers.some((answer) => [...used].every((symbol) => answer.has(symbol)))
-      );
-    });
+        /\p{L}/u.test(example) &&
+        !asked.includes(normalizeFormula(example)),
+    );
 }
 
 // Walk r23 math: "…by $T`," left one $ unpaired, so the rest of the message's maths showed raw.
@@ -1669,7 +1708,22 @@ export function withBareMathSymbols(text: string) {
     (_, symbol: string, subscript: string) =>
       `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
   );
-  return wrapped.replace(
+  const equations = wrapped.replace(
+    // Spaces and tabs only (inline maths can't cross a line break), and a dot only inside a number
+    // (a list's "1." stays outside).
+    /(?<![\p{L}\p{N}_.])[[(]?[-−–]?\d(?:[\d, \t()[\]+\-−–×÷*/=≈]|\.(?=\d))*\d[\])]?(?![\p{L}\p{N}_])/gu,
+    (span) =>
+      !/[=≈]/u.test(span) ||
+      !/[+\-−–×÷*/]/u.test(span.replace(/^[[(]?[-−–]/u, "")) ||
+      (span.match(/[([]/gu)?.length ?? 0) !== (span.match(/[)\]]/gu)?.length ?? 0)
+        ? span
+        : `$${span
+            .replace(/\s*×\s*/gu, " \\times ")
+            .replace(/\s*÷\s*/gu, " \\div ")
+            .replace(/\s*≈\s*/gu, " \\approx ")
+            .replace(/[−–]/gu, "-")}$`,
+  );
+  return equations.replace(
     /\u0000(\d+)\u0000/gu,
     (_, index: string) => protectedSpans[Number(index)]!,
   );
@@ -1725,6 +1779,8 @@ export function withTermMeanings(input: {
     const flags = names.some(caseless) ? "iu" : "u";
     const builtIn = symbols.some((symbol) => symbol.term === term);
     const text = builtIn ? originalProse : original;
+    if (!builtIn && !new RegExp(at, flags).test(asRead(`${input.around}\n${input.reply}`)))
+      continue;
     // Most of the meaning's words right by any use: the lesson may define it after an earlier use.
     const meaningCoveredNearUse = () =>
       [...text.matchAll(new RegExp(at, `g${flags}`))].some((match) => {

@@ -447,7 +447,14 @@ const shownCardText = (
     withTermMeanings({
       reply,
       terms: input.terms,
-      around: [shown?.text ?? "", input.verdict ?? "", card.question].join("\n"),
+      around: [
+        shown?.text ?? "",
+        input.verdict ?? "",
+        card.question,
+        ...("wrongOptions" in card
+          ? [card.answer, ...card.wrongOptions.map((option) => option.option)]
+          : []),
+      ].join("\n"),
       earlier: shown?.earlierText ?? "",
       answers: lessonCardAnswers(card),
     }),
@@ -457,7 +464,7 @@ const shownCardText = (
   if (card.explanation === undefined) return { reply: glossedReply };
   // Signs in the box's explanation (≈ × ÷) went unexplained (walk r21 math).
   const explanation = withTermMeanings({
-    reply: card.explanation,
+    reply: withBareMathSymbols(card.explanation),
     terms: [],
     // Only the explanation's own signs; the reply, question and lesson count as already shown.
     around: "",

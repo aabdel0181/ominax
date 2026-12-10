@@ -489,6 +489,31 @@ it.effect("folds source and glosses explanations once within card caps", () =>
     expect(quizExplained.at(-1)?.result).toMatchObject({
       quizCard: { explanation: `${explanation}\n\n≈: about equal to.\n\n÷: divided by.` },
     });
+    const optionGloss = yield* toolkit
+      .handle("quiz_card", {
+        ...quiz,
+        terms: [
+          {
+            term: "trapezoid",
+            meaning: "a four-sided shape with two parallel sides",
+          },
+        ],
+        answer: "A trapezoid",
+        wrongOptions: [
+          { option: "A circle", wrongIdea: "Wrong shape" },
+          { option: "A triangle", wrongIdea: "Wrong number of sides" },
+        ],
+      })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(optionGloss.at(-1)?.result).toMatchObject({
+      quizCard: { reply: expect.stringContaining("trapezoid: a four-sided shape") },
+    });
+    const bareMathExplanation = yield* toolkit
+      .handle("question_card", { ...card, explanation: "100 − 40 = 60 m" })
+      .pipe(Stream.unwrap, Stream.runCollect);
+    expect(bareMathExplanation.at(-1)?.result).toMatchObject({
+      questionCard: { explanation: "$100 - 40 = 60$ m" },
+    });
     const fullQuizExplanation = `${explanation}${"x".repeat(1500 - explanation.length)}`;
     const quizFull = yield* toolkit
       .handle("quiz_card", { ...quiz, explanation: fullQuizExplanation })
