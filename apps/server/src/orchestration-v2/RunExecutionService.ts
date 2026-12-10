@@ -3,7 +3,7 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { QUESTION_CARD_TOOL_NAME, QUIZ_CARD_TOOL_NAME } from "@t3tools/shared/quizCard";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
-import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import { compactDynamicToolOutput, courseOutlineFromToolItem } from "@t3tools/shared/toolOutput";
 import {
   isAnySideChatThread,
   isSideChatThread,
@@ -671,17 +671,23 @@ function withoutLessonSecrets(
   }
   if (item.type !== "dynamic_tool") return event;
   const toolId = resolveT3McpToolId(item.toolName) ?? "";
-  if (COURSE_ANSWER_TOOLS.has(toolId))
+  if (COURSE_ANSWER_TOOLS.has(toolId)) {
+    // A lesson plan holds no answers, and clients redraw it from this item (APP-224).
+    const lessonPlan = courseOutlineFromToolItem(item);
     return {
       ...event,
       turnItem: {
         ...item,
-        output: compactDynamicToolOutput(item.output) ?? null,
+        output:
+          lessonPlan === undefined
+            ? (compactDynamicToolOutput(item.output) ?? null)
+            : { courseOutline: lessonPlan },
         ...(["course_update", "course_reference_fetch", "course_prepare"].includes(toolId)
           ? { input: null }
           : {}),
       },
     };
+  }
   if (
     GUARDED_LESSON_TOOLS.has(toolId) &&
     (item.status === "failed" || compactDynamicToolOutput(item.output)?.isError === true)

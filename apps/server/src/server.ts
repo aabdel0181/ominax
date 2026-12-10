@@ -261,6 +261,7 @@ import * as PendingSettleScripts from "./orchestration-v2/PendingSettleScripts.t
 import * as ThreadSettlementService from "./orchestration-v2/ThreadSettlementService.ts";
 import * as IdleCompactionService from "./orchestration-v2/IdleCompactionService.ts";
 import * as LessonCardNudge from "./orchestration-v2/LessonCardNudge.ts";
+import * as LessonPlanProgress from "./orchestration-v2/LessonPlanProgress.ts";
 import * as ThreadPullRequestService from "./orchestration-v2/ThreadPullRequestService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as RunFinalizationService from "./orchestration-v2/RunFinalizationService.ts";
@@ -727,6 +728,15 @@ const layerLessonCardNudge = Layer.effectDiscard(
   LessonCardNudge.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(ProjectionStoreV2.layer));
 
+// Layers memoize by reference, so these are the runtime's own CourseService and KnowledgeMap.
+const layerLessonPlanProgress = Layer.effectDiscard(
+  LessonPlanProgress.make.pipe(Effect.flatMap((service) => service.start())),
+).pipe(
+  Layer.provide(ProjectionStoreV2.layer),
+  Layer.provide(CourseService.layer),
+  Layer.provide(KnowledgeMap.layer),
+);
+
 const layerThreadPullRequestWorker = Layer.effectDiscard(
   ThreadPullRequestService.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(layerPullRequestService));
@@ -787,6 +797,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   layerThreadSettlementWorker,
   layerIdleCompactionWorker,
   layerLessonCardNudge,
+  layerLessonPlanProgress,
   StorageCleanup.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
   DatabaseStorage.layer.pipe(
     Layer.provide(ProjectionMaintenance.layer),
