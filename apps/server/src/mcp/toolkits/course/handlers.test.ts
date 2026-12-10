@@ -12,7 +12,11 @@ import * as DateTime from "effect/DateTime";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import * as NodeServices from "@effect/platform-node/NodeServices";
+
 import * as CourseService from "../../../course/CourseService.ts";
+import * as ServerConfig from "../../../config.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
@@ -237,6 +241,11 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
         getThreadShell: () => Effect.succeed(McpToolAccessTestkit.liveThreadShell(threadId)),
         getProjectThreadRecords: () => Effect.succeed({ messages: [], turnItems: [] } as never),
       }),
+      // course_add's source path needs these; an own course never reaches them.
+      NodeServices.layer,
+      Layer.mock(ProcessRunner.ProcessRunner)({}),
+      Layer.succeed(ServerConfig.ServerConfig, {} as never),
+      Layer.mock(ServerSettings.ServerSettingsService)({}),
       Layer.succeed(McpInvocationContext.McpInvocationContext, {
         environmentId: EnvironmentId.make("test"),
         requestNamespace: "test",
