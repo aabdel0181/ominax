@@ -22877,7 +22877,13 @@
       "v": "v"
     }
   ],
-  "2bebb2c9c65ced7b": "T3 Code kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
+  "aff4e92044b1de78": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här."
+  ],
   "8bd6f07136317c8f": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "d57eef71f53204b9": "Kostnad",
   "794c799ae95f95cd": "Utan pris",

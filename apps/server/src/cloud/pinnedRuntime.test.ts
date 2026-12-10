@@ -419,6 +419,8 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const requested = yield* Deferred.make<void>();
       const install = yield* ensurePinnedRuntimeInstalled({
         baseDir,
+        stateDir: path.join(baseDir, "userdata"),
+        releaseBaseUrl: "http://127.0.0.1/download",
         version,
         fs,
         path,
@@ -509,6 +511,8 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       let downloads = 0;
       const install = yield* ensurePinnedRuntimeInstalled({
         baseDir,
+        stateDir: path.join(baseDir, "userdata"),
+        releaseBaseUrl: "http://127.0.0.1/download",
         version,
         fs,
         path,

@@ -15,6 +15,7 @@ import {
 import { subagentHoldsCompletion } from "@t3tools/provider-core/server/subagentProjection";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { latestRootProviderFailure, runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 
 type Work = OrchestrationV2RestartCancelledBackgroundWork;
@@ -263,8 +264,7 @@ export function previousTurnInterruptedOnFailure(input: {
   );
 }
 
-export const SERVER_FAILURE_INTERRUPT_NOTE =
-  "Note: T3 Code stopped your previous turn because of a server error, not because of the user. A tool call reported as rejected or interrupted by the user in that turn was cut short by that error; no person asked you to stop.";
+export const SERVER_FAILURE_INTERRUPT_NOTE = `Note: ${T3_LEARN_PRODUCT_NAME} stopped your previous turn because of a server error, not because of the user. A tool call reported as rejected or interrupted by the user in that turn was cut short by that error; no person asked you to stop.`;
 
 type ProviderTurnState = Pick<
   OrchestrationV2ProviderTurn,
