@@ -174,6 +174,15 @@ describe("courseOutlineFromToolItem", () => {
     ).toBeUndefined();
   });
 
+  it("shows a lesson plan from course_add, course_read and course_update", () => {
+    const lessonPlan = "**Lesson plan: Robotics** (unit 2 of 3)";
+    const output = {
+      structuredContent: { title: "Robotics", units: [{ title: "Frames" }], lessonPlan },
+    };
+    for (const toolName of ["course_add", "mcp__t3-code__course_read", "course_update"])
+      expect(courseOutlineFromToolItem({ toolName, output })).toBe(lessonPlan);
+  });
+
   it("caps unsectioned units at 40 lines", () => {
     const units = Array.from({ length: 42 }, (_, index) => ({ title: `Unit ${index}` }));
     const lines = courseOutlineFromToolItem({

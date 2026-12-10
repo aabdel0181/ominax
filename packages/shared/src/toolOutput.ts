@@ -182,6 +182,18 @@ function readCourse(value: unknown): CourseOutlineData | undefined {
   };
 }
 
+// A topic lesson's plan, which course tools return already marked with the learner's place.
+function readLessonPlan(value: unknown): string | undefined {
+  const budget: ResultReadBudget = {
+    remainingBytes: MAX_COURSE_PARSED_BYTES,
+    remainingNodes: MAX_ENVELOPE_NODES,
+    exceeded: false,
+  };
+  const result = readResult(value, budget);
+  const plan = result.failed || budget.exceeded ? undefined : result.data?.lessonPlan;
+  return typeof plan === "string" && plan.trim() !== "" ? plan : undefined;
+}
+
 // All or nothing: a partial list would make the summary report wrong counts.
 function readEntries<T>(
   value: unknown,
@@ -357,9 +369,13 @@ export function courseOutlineFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;
 }): string | undefined {
-  if (resolveT3McpToolId(item.toolName) !== "course_add") return undefined;
+  const toolName = resolveT3McpToolId(item.toolName);
+  if (toolName !== "course_add" && toolName !== "course_read" && toolName !== "course_update")
+    return undefined;
   if (Predicate.isObject(item.output) && typeof item.output.courseOutline === "string")
     return item.output.courseOutline;
+  const plan = readLessonPlan(item.output);
+  if (plan !== undefined || toolName !== "course_add") return plan;
   const course = readCourse(item.output);
   if (course === undefined) return undefined;
 

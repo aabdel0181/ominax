@@ -88,6 +88,24 @@ const courseOutline = (course: Course) => ({
       }
     : {}),
 });
+// An own course is a topic lesson's plan; the app shows this text as a message (courseOutlineFromToolItem).
+const lessonPlan = (course: Course) => {
+  const current = course.position?.unit ?? 1;
+  return [
+    `**Lesson plan: ${course.title}** (unit ${current} of ${course.units.length})`,
+    "",
+    ...course.units.map((unit, index) =>
+      index + 1 === current
+        ? `- **${index + 1}. ${unit.title}** ← you are here`
+        : `- ${index + 1}. ${unit.title}`,
+    ),
+  ].join("\n");
+};
+// Shown again only when the learner's place in the plan changes.
+const movedPlan = (before: Course, after: Course) =>
+  after.kind === "ours" && (after.position?.unit ?? 1) !== (before.position?.unit ?? 1)
+    ? { lessonPlan: lessonPlan(after) }
+    : {};
 const getOwnedCourse = Effect.fn("course.getOwnedCourse")(function* (
   service: CourseService.CourseService["Service"],
   threadId: ThreadId,
@@ -175,10 +193,27 @@ const handlers = {
             code: "invalid_request",
             message: "title and units are required when source is omitted",
           });
+        if (
+          input.current !== undefined &&
+          (input.current < 1 || input.current > input.units.length)
+        )
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "current must name one of the units",
+          });
+        const added = yield* service
+          .add({ lessonThreadId: thread.threadId, title: input.title, units: input.units })
+          .pipe(Effect.mapError(fail));
+        // A plan made mid-lesson starts where the lesson is, not at a skip the learner never asked for.
+        const course =
+          input.current === undefined
+            ? added
+            : yield* service
+                .update({ courseId: added.id, position: { unit: input.current } })
+                .pipe(Effect.mapError(fail));
         return {
-          ...(yield* service
-            .add({ lessonThreadId: thread.threadId, title: input.title, units: input.units })
-            .pipe(Effect.mapError(fail))),
+          ...course,
+          ...(course.kind === "ours" ? { lessonPlan: lessonPlan(course) } : {}),
           message: COURSE_PROGRESS_NOTE,
         };
       }
@@ -257,6 +292,7 @@ const handlers = {
         courseId: current.id,
         ...(current.position ? { position: current.position } : {}),
         unit: unitLine(current, index),
+        ...movedPlan(readCourse, current),
         ...(details.youtubeId
           ? {
               youtubeId: details.youtubeId,
@@ -325,6 +361,7 @@ const handlers = {
         courseId: updated.id,
         ...(updated.position ? { position: updated.position } : {}),
         ...(input.unit === undefined ? {} : { unit: unitLine(updated, input.unit - 1) }),
+        ...movedPlan(course, updated),
         ...(input.pset === undefined
           ? {}
           : { pset: input.pset, referencesSaved: input.references?.length ?? 0 }),

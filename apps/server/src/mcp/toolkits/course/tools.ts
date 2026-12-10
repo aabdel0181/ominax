@@ -16,16 +16,18 @@ export const COURSE_PROGRESS_NOTE =
   "Read the current unit with course_read before teaching it; teach units in order from the course's current position.";
 const CourseToolResult = Schema.Struct({
   ...Course.fields,
+  lessonPlan: Schema.optional(Schema.String),
   message: Schema.optional(Schema.String),
 });
 
 const CourseAddTool = Tool.make("course_add", {
   description:
-    "Add a course from an OCW/YouTube URL or absolute PDF path, or create an own course from unit titles. Links it to this lesson.",
+    "Add a course from an OCW/YouTube URL or absolute PDF path, or create an own course (the lesson plan) from unit titles; current is the unit the lesson is on when a plan is made mid-lesson. Links it to this lesson.",
   parameters: Schema.Struct({
     source: Schema.optional(Schema.String),
     title: Schema.optional(Schema.String),
     units: Schema.optional(Schema.Array(Schema.String)),
+    current: Schema.optional(Schema.Int),
   }),
   success: CourseToolResult,
   failure: OrchestratorMcpFailure,

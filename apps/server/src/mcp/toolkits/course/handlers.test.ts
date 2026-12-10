@@ -205,3 +205,73 @@ it.effect("course progress asks before skipping taught units", () =>
     expect(result).toHaveBeenCalledTimes(4);
   }),
 );
+
+it.effect("a lesson plan made mid-lesson starts at current and shows the learner's place", () =>
+  Effect.gen(function* () {
+    const threadId = ThreadId.make("lesson");
+    let course: Course | undefined;
+    const dependencies = Layer.mergeAll(
+      Layer.mock(CourseService.CourseService)({
+        add: (input) =>
+          Effect.sync(() => {
+            course = {
+              id: "plan",
+              kind: "ours",
+              title: "title" in input ? input.title : "",
+              lessonThreadId: threadId,
+              createdAt: "2026-01-01T00:00:00Z",
+              units: ("units" in input ? input.units : []).map((title) => ({
+                title,
+                hasText: false,
+                prepared: { plan: false, quiz: false },
+              })),
+              prepThreadIds: [],
+            };
+            return course;
+          }),
+        update: ({ position }) =>
+          Effect.sync(() => (course = { ...course!, ...(position ? { position } : {}) })),
+        get: () => Effect.sync(() => course!),
+      }),
+      Layer.mock(ThreadManagement.ThreadManagementService)({
+        getThreadShell: () => Effect.succeed(McpToolAccessTestkit.liveThreadShell(threadId)),
+        getProjectThreadRecords: () => Effect.succeed({ messages: [], turnItems: [] } as never),
+      }),
+      Layer.succeed(McpInvocationContext.McpInvocationContext, {
+        environmentId: EnvironmentId.make("test"),
+        requestNamespace: "test",
+        thread: {
+          threadId,
+          providerSessionId: "test",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        capabilities: new Set(["orchestration" as const]),
+        issuedAt: 0,
+      }),
+    );
+    const [added, moved] = yield* Effect.gen(function* () {
+      const toolkit = yield* CourseToolkit;
+      const invoke = (name: "course_add" | "course_update", input: object) =>
+        toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
+      const units = ["Frames: where a point is", "Poses: position and angle", "Chaining"];
+      const added = yield* invoke("course_add", { title: "Robotics", units, current: 2 });
+      // The plan's own next unit needs no skip card, and the app shows the plan again.
+      const moved = yield* invoke("course_update", { position: { unit: 3 } });
+      return [added.at(-1)?.result, moved.at(-1)?.result] as const;
+    }).pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(CourseHandlers.layer).pipe(
+          Layer.provideMerge(dependencies),
+        ),
+      ),
+    );
+    expect(added).toMatchObject({ position: { unit: 2 } });
+    expect((added as { lessonPlan: string }).lessonPlan).toBe(
+      "**Lesson plan: Robotics** (unit 2 of 3)\n\n- 1. Frames: where a point is\n- **2. Poses: position and angle** ← you are here\n- 3. Chaining",
+    );
+    expect((moved as { lessonPlan: string }).lessonPlan).toContain(
+      "**3. Chaining** ← you are here",
+    );
+  }),
+);
