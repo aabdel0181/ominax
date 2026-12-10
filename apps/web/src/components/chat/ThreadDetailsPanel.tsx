@@ -170,6 +170,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         .map((item) => item.id)
         .join()}`}
       onContextMenu={(event) => {
+        // A lesson's card has no items menu to open.
+        if (props.lessonOnly) return;
         // Popups the card opens bubble here through React; they, fields, links, and selected text
         // keep their own menus.
         const target = event.target;

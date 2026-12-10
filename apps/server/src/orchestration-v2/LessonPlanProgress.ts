@@ -28,9 +28,15 @@ export const progressFromAnswer = Effect.fn("LessonPlanProgress.progressFromAnsw
   const map = yield* KnowledgeMap.KnowledgeMap;
   const topic = CourseService.planTopic(section.title);
   const key = topic.toLowerCase();
+  // A miss shakes only what this lesson's cards saved: never an explain-back, nor another course's topic.
   if (
     grade === "wrong" &&
-    !(yield* map.list).some((entry) => entry.topic.trim().toLowerCase() === key)
+    !(yield* map.list).some(
+      (entry) =>
+        entry.topic.trim().toLowerCase() === key &&
+        entry.threadId === threadId &&
+        entry.status !== undefined,
+    )
   )
     return;
   yield* map.practise({
@@ -53,6 +59,7 @@ export const make = Effect.gen(function* () {
 
   const onMessage = Effect.fn("LessonPlanProgress.onMessage")(
     function* (threadId: ThreadId, message: OrchestrationV2ConversationMessage) {
+      if (CourseService.cardGrade(message.text) === undefined) return;
       if ((yield* projections.findThread(threadId))?.lesson === undefined) return;
       yield* progressFromAnswer(threadId, message).pipe(
         Effect.provideService(CourseService.CourseService, courses),

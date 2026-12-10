@@ -186,12 +186,14 @@ describe("courseOutlineFromToolItem", () => {
 
   it("reads a lesson plan's sections and where the learner is", () => {
     const plan =
-      "**Lesson plan: Robotics** (you are on 2.1)\n\nAlready known: mirrors\n\n**Unit 1: Frames**\n\n- 1.1 Where a point is ✓\n- 1.2 Poses\n\n**Unit 2: Chaining**\n\n- **2.1 Base to camera** ← you are here\n- 2.2 Camera to tag";
+      "**Lesson plan: Robotics** (you are on 2.1)\n\nAlready known: mirrors\n\n**Unit 1: Frames**\n\n- 1.1 Where a point is ✓\n- 1.2 Poses\n\n**Unit 2: Chaining**\n\n- **2.1 Base to camera** ← you are here\n- 2.2 Camera to tag\n- 2.3 Chaining ✓";
     expect(lessonPlanSections(plan)).toEqual([
       { text: "1.1 Where a point is", status: "done" },
       { text: "1.2 Poses", status: "done" },
       { text: "2.1 Base to camera", status: "current" },
       { text: "2.2 Camera to tag", status: "todo" },
+      // Passed before the learner went back to 2.1.
+      { text: "2.3 Chaining", status: "done" },
     ]);
     expect(lessonPlanSections("**8.01SC**: 4 units\n\n- 1. Intro")).toBeUndefined();
   });
