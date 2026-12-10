@@ -297,8 +297,11 @@ export const fetchCourseReference = Effect.fn("course.fetchReference")(function*
           contentType.startsWith("text/") ||
           /(?:json|xml|yaml)/u.test(contentType) ||
           /charset\s*=\s*utf-?8/u.test(contentType);
-        if (isText && body.includes(0)) throw new Error(`binary file, ${body.byteLength} bytes`);
-        if (!isText && !contentType.includes("html"))
+        // Course references keep their old fallback: anything else is read as HTML.
+        if (
+          input.kind === "lesson-web" &&
+          (isText ? body.includes(0) : !contentType.includes("html"))
+        )
           throw new Error(`binary file, ${body.byteLength} bytes`);
         if (isText && !contentType.includes("html"))
           return { url: url.toString(), text: body.toString("utf8").slice(0, 20_000) };

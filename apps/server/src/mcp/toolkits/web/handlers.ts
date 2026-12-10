@@ -14,15 +14,22 @@ const fail = (error: { readonly message: string }) =>
     message: error.message,
   });
 
-const learnerUrls = (
+// Only the learner's own words: not server notes, and not an agent's lesson_create opening.
+export const learnerUrls = (
   messages: ReadonlyArray<{
     readonly role: string;
+    readonly createdBy?: string;
     readonly creationSource?: string;
     readonly text: string;
   }>,
 ) =>
   messages
-    .filter((message) => message.role === "user" && message.creationSource !== "server")
+    .filter(
+      (message) =>
+        message.role === "user" &&
+        message.createdBy === "user" &&
+        message.creationSource !== "server",
+    )
     .flatMap((message) => message.text.match(/https:\/\/[^\s<>{}"']+/giu) ?? []);
 
 const webReadHandler = McpToolAccess.readsAsCaller(
@@ -47,16 +54,11 @@ const webReadHandler = McpToolAccess.readsAsCaller(
           .getProjectThreadRecords({ projectId: caller.projectId, threadId }, ["messages"])
           .pipe(Effect.orElseSucceed(() => ({ messages: [] as never[] }))),
       );
-      const given = records.flatMap((record) => learnerUrls(record.messages));
-      const recorded = yield* registry.allows(threadIds, input.url);
-      const permitted =
-        recorded ||
-        given.some(
-          (url) =>
-            WebReadRegistry.normalizeWebReadUrl(url) ===
-            WebReadRegistry.normalizeWebReadUrl(input.url),
-        );
-      if (!permitted)
+      const allowed = [
+        ...records.flatMap((record) => learnerUrls(record.messages)),
+        ...(yield* registry.recorded(threadIds)),
+      ];
+      if (!WebReadRegistry.webReadAllows(allowed, input.url))
         return yield* new OrchestratorMcpFailure({
           code: "capability_denied",
           message:

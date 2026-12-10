@@ -26,14 +26,35 @@ const githubRepo = (value: string) => {
   }
 };
 
+/** Whether `raw` is one of the allowed links, or a page or raw file in a GitHub repo one of them is in. */
+export function webReadAllows(allowedLinks: ReadonlyArray<string>, raw: string): boolean {
+  const target = canonical(raw);
+  if (!target) return false;
+  const targetRepo = githubRepo(target);
+  return allowedLinks.some((link) => {
+    const allowed = canonical(link);
+    if (allowed === undefined) return false;
+    if (allowed === target) return true;
+    const allowedRepo = githubRepo(allowed);
+    if (!targetRepo || !allowedRepo || targetRepo !== allowedRepo) return false;
+    const targetHost = new URL(target).hostname;
+    return new URL(allowed).hostname === "github.com"
+      ? targetHost === "github.com" || targetHost === "raw.githubusercontent.com"
+      : new URL(allowed).hostname === targetHost;
+  });
+}
+
+/** Links WebSearch returned per thread; lessons strip them from stored turn items (APP-175). */
 export class WebReadRegistry extends Context.Service<
   WebReadRegistry,
   {
     readonly record: (threadId: string, urls: ReadonlyArray<string>) => Effect.Effect<void>;
-    readonly allows: (threadIds: ReadonlyArray<string>, url: string) => Effect.Effect<boolean>;
+    readonly recorded: (threadIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<string>>;
   }
 >()("t3/mcp/WebReadRegistry") {}
 
+// In memory: a server restart forgets search results, and the tutor searches again. One module-level
+// map, so the run service and the MCP handler share it however their layers are built.
 const urls = new Map<string, Set<string>>();
 const service = WebReadRegistry.of({
   record: Effect.fn("WebReadRegistry.record")((threadId, values) =>
@@ -46,27 +67,9 @@ const service = WebReadRegistry.of({
       urls.set(threadId, set);
     }),
   ),
-  allows: Effect.fn("WebReadRegistry.allows")((threadIds, raw) =>
-    Effect.sync(() => {
-      const target = canonical(raw);
-      if (!target) return false;
-      const targetRepo = githubRepo(target);
-      return threadIds.some((threadId) =>
-        [...(urls.get(threadId) ?? [])].some((allowed) => {
-          if (allowed === target) return true;
-          const allowedRepo = githubRepo(allowed);
-          if (!targetRepo || !allowedRepo || targetRepo !== allowedRepo) return false;
-          const allowedUrl = new URL(allowed);
-          const targetUrl = new URL(target);
-          return allowedUrl.hostname === "github.com"
-            ? targetUrl.hostname === "github.com" ||
-                targetUrl.hostname === "raw.githubusercontent.com"
-            : allowedUrl.hostname === targetUrl.hostname;
-        }),
-      );
-    }),
+  recorded: Effect.fn("WebReadRegistry.recorded")((threadIds) =>
+    Effect.sync(() => threadIds.flatMap((threadId) => [...(urls.get(threadId) ?? [])])),
   ),
 });
 
 export const layer = Layer.succeed(WebReadRegistry, service);
-export { canonical as normalizeWebReadUrl };

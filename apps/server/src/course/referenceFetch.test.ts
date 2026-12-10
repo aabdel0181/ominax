@@ -3,6 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeEvents from "node:events";
+import * as NodeOS from "node:os";
 import {
   checkedDispatcher,
   encodeGrayscalePng,
@@ -46,6 +47,61 @@ describe("course reference fetch", () => {
       });
       assert.strictEqual(text.text, '<robot name="raw"/>\n');
     }),
+  );
+  it.effect(
+    "lesson reads are GET only, audited as lesson-web, and refuse binaries and private hops",
+    () =>
+      Effect.gen(function* () {
+        const stateDir = yield* Effect.promise(() =>
+          NodeFSP.mkdtemp(`${NodeOS.tmpdir()}/lesson-web-`),
+        );
+        const methods: Array<string | undefined> = [];
+        const read = (url: string, response: () => Response) =>
+          fetchCourseReference({
+            url,
+            httpsOnly: true,
+            kind: "lesson-web",
+            lookup,
+            audit: { stateDir, threadId: "lesson-thread" },
+            fetchImpl: (_url, init) => {
+              methods.push(init?.method);
+              return Promise.resolve(response());
+            },
+          });
+        const page = yield* read(
+          "https://example.com/readme",
+          () =>
+            new Response("# Axol", { status: 200, headers: { "content-type": "text/markdown" } }),
+        );
+        assert.strictEqual(page.text, "# Axol");
+        const binary = yield* read(
+          "https://example.com/mount.step",
+          () =>
+            new Response(new Uint8Array([0, 1, 2]), {
+              status: 200,
+              headers: { "content-type": "application/octet-stream" },
+            }),
+        ).pipe(Effect.flip);
+        assert.include(binary.message, "binary file");
+        const privateHop = yield* read(
+          "https://example.com/go",
+          () => new Response(null, { status: 302, headers: { location: "https://shared.com/" } }),
+        ).pipe(Effect.flip);
+        assert.include(privateHop.message, "private network");
+        assert.deepStrictEqual([...new Set(methods)], [undefined]);
+        const [log] = yield* Effect.promise(() => NodeFSP.readdir(`${stateDir}/audit`));
+        const lines = (yield* Effect.promise(() =>
+          NodeFSP.readFile(`${stateDir}/audit/${log}`, "utf8"),
+        ))
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line) as { kind: string; threadId: string; sha256: string });
+        assert.strictEqual(lines.length, 3);
+        assert.isTrue(
+          lines.every((line) => line.kind === "lesson-web" && line.threadId === "lesson-thread"),
+        );
+        assert.match(lines[0]!.sha256, /^[0-9a-f]{64}$/u);
+      }),
   );
   it.effect("rewrites Drive links before fetching", () =>
     Effect.gen(function* () {
