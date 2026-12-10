@@ -216,7 +216,8 @@ const isPlan = (course: Course) =>
   course.kind === "ours" && course.units.every((unit) => unit.needs !== undefined);
 const planMove = Effect.fn("course.planMove")(function* (course: Course, to: number) {
   const from = course.position?.unit ?? 1;
-  if (to <= from || !isPlan(course)) return {};
+  // An out-of-range unit is refused by CourseService.update; never build a range for it.
+  if (to <= from || to > course.units.length || !isPlan(course)) return {};
   const since = DateTime.toEpochMillis(
     DateTime.makeUnsafe(course.position?.since ?? course.createdAt),
   );
