@@ -197,7 +197,7 @@ it.effect("course progress asks before skipping taught units", () =>
         message: expect.stringContaining("problem set 1"),
       });
       const next = yield* invoke("course_read", { unit: 2 });
-      expect(next.at(-1)?.result).toHaveProperty("position", { unit: 2 });
+      expect(next.at(-1)?.result).toHaveProperty("position.unit", 2);
       return update;
     }).pipe(
       Effect.provide(
@@ -264,8 +264,14 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
       const invoke = (name: "course_add" | "course_update", input: object) =>
         toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
       const plan = [
-        { unit: "Frames", sections: ["Where a point is", "Poses"] },
-        { unit: "Chaining", sections: ["Base to camera"] },
+        {
+          unit: "Frames",
+          sections: [
+            { title: "Where a point is", needs: [] },
+            { title: "Poses", needs: [] },
+          ],
+        },
+        { unit: "Chaining", sections: [{ title: "Base to camera", needs: [] }] },
       ];
       const added = yield* invoke("course_add", { title: "Robotics", plan, current: "1.2" });
       // The plan's own next unit needs no skip card, and the app shows the plan again.
@@ -293,5 +299,126 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
     expect(longPlan.slice(2, 4)).toEqual(["- …20 earlier", "- 21. Lecture 21"]);
     expect(longPlan).toContain("- **30. Lecture 30** ← you are here");
     expect(longPlan.length).toBe(43);
+  }),
+);
+
+it("a lesson plan's needs must come earlier or be known", () => {
+  const section = (title: string, needs: ReadonlyArray<string> = []) => ({
+    title,
+    section: "The maths",
+    needs,
+  });
+  const ok = CourseHandlers.planNeeds(
+    [
+      section("Vectors: arrows"),
+      section("Rotation", ["vectors", "Radians"]),
+      section("Transforms", ["Rotation"]),
+    ],
+    ["Radians"],
+  );
+  expect(ok).toEqual({ needs: [[], [1], [2]], problems: [] });
+  const bad = CourseHandlers.planNeeds(
+    [section("Transforms", ["Rotation"]), section("Rotation", ["Matrices"]), section("Radians")],
+    ["Radians"],
+  );
+  expect(bad.problems).toEqual([
+    '1.3 "radians" is already known; drop it and name it in needs',
+    "1.1 needs 1.2, which isn't before it; put each section after what it needs",
+    '1.2 needs "Matrices", which isn\'t a section, a What you know topic or a known idea; add a section that teaches it before 1.2',
+  ]);
+});
+
+it.effect("a plan unit waits until the learner passes a card in each unit it needs", () =>
+  Effect.gen(function* () {
+    const threadId = ThreadId.make("lesson");
+    let course: Course = {
+      id: "plan",
+      kind: "ours",
+      title: "Robotics",
+      lessonThreadId: threadId,
+      createdAt: "2026-01-01T00:00:00Z",
+      units: [
+        {
+          title: "Vectors",
+          section: "Maths",
+          hasText: false,
+          prepared: { plan: false, quiz: false },
+        },
+        {
+          title: "Transforms",
+          section: "Robot",
+          needs: [1],
+          hasText: false,
+          prepared: { plan: false, quiz: false },
+        },
+      ],
+      position: { unit: 1, since: "2026-01-01T00:00:10Z" },
+      taught: [],
+      prepThreadIds: [],
+    };
+    const answer = (second: number, text: string) => ({
+      id: `answer-${second}`,
+      role: "user",
+      text: `${text}\n\n(card card-${second})`,
+      creationSource: "user",
+      createdAt: DateTime.makeUnsafe(`2026-01-01T00:00:${String(second).padStart(2, "0")}Z`),
+    });
+    let messages = [answer(5, 'Number answer: "3 cm", right.')];
+    const dependencies = Layer.mergeAll(
+      Layer.mock(CourseService.CourseService)({
+        get: () => Effect.sync(() => course),
+        update: ({ position, taught }) =>
+          Effect.sync(
+            () =>
+              (course = {
+                ...course,
+                ...(position ? { position } : {}),
+                ...(taught ? { taught } : {}),
+              }),
+          ),
+      }),
+      Layer.mock(ThreadManagement.ThreadManagementService)({
+        getThreadShell: () => Effect.succeed(McpToolAccessTestkit.liveThreadShell(threadId)),
+        getProjectThreadRecords: () => Effect.sync(() => ({ messages, turnItems: [] }) as never),
+      }),
+      Layer.succeed(McpInvocationContext.McpInvocationContext, {
+        environmentId: EnvironmentId.make("test"),
+        requestNamespace: "test",
+        thread: {
+          threadId,
+          providerSessionId: "test",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        capabilities: new Set(["orchestration" as const]),
+        issuedAt: 0,
+      }),
+    );
+    yield* Effect.gen(function* () {
+      const toolkit = yield* CourseToolkit;
+      const move = (unit: number) =>
+        Effect.exit(
+          toolkit
+            .handle("course_update", { position: { unit } } as never)
+            .pipe(Stream.unwrap, Stream.runCollect),
+        );
+      // An answer from before the position reached unit 1 doesn't count toward it.
+      const early = yield* move(2);
+      expect(Exit.isFailure(early) && String(early.cause)).toContain("1.1 Vectors first");
+      expect(course.position?.unit).toBe(1);
+      messages = [...messages, answer(20, "I don't know.")];
+      expect(Exit.isFailure(yield* move(2))).toBe(true);
+      messages = [...messages, answer(30, 'Quiz answer: "Along x", right.')];
+      expect(Exit.isSuccess(yield* move(2))).toBe(true);
+      expect(course.taught).toEqual([1]);
+      expect(course.position?.unit).toBe(2);
+      expect(course.position?.since).not.toBe("2026-01-01T00:00:10Z");
+    }).pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(CourseHandlers.layer).pipe(
+          Layer.provideMerge(dependencies),
+        ),
+      ),
+    );
   }),
 );

@@ -1,11 +1,13 @@
 import { type Course, OrchestratorMcpFailure, TurnItemId, type ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { Tool } from "effect/ai";
 import * as CourseService from "../../../course/CourseService.ts";
+import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import { CourseIngestError, ingestCourse } from "../../../course/ingest.ts";
 import { CourseReferenceFetchError, fetchCourseReference } from "../../../course/referenceFetch.ts";
 import * as ServerConfig from "../../../config.ts";
@@ -116,7 +118,11 @@ const lessonPlan = (course: Course) => {
     course.units[current - 1]?.section === undefined
       ? `**Lesson plan: ${course.title}** (unit ${current} of ${total})`
       : `**Lesson plan: ${course.title}** (you are on ${numbers[current - 1]})`,
-    ...(start > 0 ? ["", `- …${start} earlier`] : []),
+    ...(course.known?.length
+      ? ["", `Already known: ${course.known.map((known) => known.idea).join(", ")}`]
+      : []),
+    "",
+    ...(start > 0 ? [`- …${start} earlier`] : []),
   ];
   for (let index = start; index < end; index += 1) {
     const unit = course.units[index]!;
@@ -124,10 +130,14 @@ const lessonPlan = (course: Course) => {
       unit.section !== undefined &&
       (index === start || unit.section !== course.units[index - 1]?.section)
     )
-      lines.push("", `**Unit ${numbers[index]!.split(".")[0]}: ${unit.section}**`, "");
-    else if (lines.length === 1) lines.push("");
+      lines.push(
+        ...(lines.at(-1) === "" ? [] : [""]),
+        `**Unit ${numbers[index]!.split(".")[0]}: ${unit.section}**`,
+        "",
+      );
     const line = `${numbers[index]}${unit.section === undefined ? "." : ""} ${unit.title}`;
-    lines.push(index + 1 === current ? `- **${line}** ← you are here` : `- ${line}`);
+    const done = course.taught?.includes(index + 1) ? " ✓" : "";
+    lines.push(index + 1 === current ? `- **${line}** ← you are here` : `- ${line}${done}`);
   }
   if (end < total) lines.push(`- …and ${total - end} more`);
   return lines.join("\n");
@@ -137,6 +147,98 @@ const movedPlan = (before: Course, after: Course) =>
   after.kind === "ours" && (after.position?.unit ?? 1) !== (before.position?.unit ?? 1)
     ? { lessonPlan: lessonPlan(after) }
     : {};
+// APP-220 (med: "contructed topologically and matched against my knowledge graph"): every need
+// is an earlier section, a What you know topic or a known idea; anything else is a plan error.
+export const planNeeds = (
+  sections: ReadonlyArray<{
+    readonly title: string;
+    readonly section?: string;
+    readonly needs: ReadonlyArray<string>;
+  }>,
+  known: ReadonlyArray<string>,
+) => {
+  const key = (idea: string) => idea.split(":")[0]!.trim().replace(/\s+/g, " ").toLowerCase();
+  const keys = sections.map((section) => key(section.title));
+  const knownKeys = new Set(known.map(key));
+  const numbers = planNumbers(sections);
+  const problems: string[] = [];
+  keys.forEach((idea, index) => {
+    if (keys.indexOf(idea) !== index)
+      problems.push(`${numbers[index]} repeats "${idea}"; give each idea one section`);
+    else if (knownKeys.has(idea))
+      problems.push(`${numbers[index]} "${idea}" is already known; drop it and name it in needs`);
+  });
+  const needs = sections.map((section, index) =>
+    section.needs.flatMap((need) => {
+      const at = keys.indexOf(key(need));
+      if (at !== -1 && at < index) return [at + 1];
+      if (at !== -1)
+        problems.push(
+          `${numbers[index]} needs ${numbers[at]}, which isn't before it; put each section after what it needs`,
+        );
+      else if (!knownKeys.has(key(need)))
+        problems.push(
+          `${numbers[index]} needs "${need}", which isn't a section, a What you know topic or a known idea; add a section that teaches it before ${numbers[index]}`,
+        );
+      return [];
+    }),
+  );
+  return { needs, problems };
+};
+const plainWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+const learnerMessages = Effect.gen(function* () {
+  const read = yield* readThread(undefined, ["messages"]).pipe(
+    Effect.orElseSucceed(() => undefined),
+  );
+  return (read?.projection.messages ?? []).filter(
+    (message) => message.role === "user" && message.creationSource !== "server",
+  );
+});
+// A card counts toward its unit once answered right, or answered at all when it's free text.
+const cardPassed = (text: string) => {
+  if (cardAnswerId(text) === undefined) return false;
+  const answer = parseCardAnswer(withoutCardAnswerTag(text));
+  return (
+    answer === undefined ||
+    ((answer.kind === "quiz" || answer.kind === "number") && answer.grade === "right") ||
+    (answer.kind === "blanks" && answer.answers.every((blank) => blank.grade === "right"))
+  );
+};
+// Leaving a plan unit after passing one of its cards marks it taught; a unit waits for its needs.
+const planMove = Effect.fn("course.planMove")(function* (course: Course, to: number) {
+  const from = course.position?.unit ?? 1;
+  if (to === from || !course.units.some((unit) => unit.needs?.length)) return {};
+  const since = DateTime.toEpochMillis(
+    DateTime.makeUnsafe(course.position?.since ?? course.createdAt),
+  );
+  const passed = (yield* learnerMessages).some(
+    (message) => DateTime.toEpochMillis(message.createdAt) > since && cardPassed(message.text),
+  );
+  const taught =
+    passed && !course.taught?.includes(from) ? [...(course.taught ?? []), from] : course.taught;
+  const missing = (course.units[to - 1]?.needs ?? []).filter((need) => !taught?.includes(need));
+  if (missing.length === 0) return taught === course.taught ? {} : { taught };
+  const numbers = planNumbers(course.units);
+  const names = missing.map((need) => `${numbers[need - 1]} ${course.units[need - 1]?.title}`);
+  return {
+    problem: `${numbers[to - 1]} needs ${names.join(", ")} first, and the learner hasn't passed a card there yet. Teach ${numbers[missing[0]! - 1]} from zero (words, a picture, then a card) and move on once they pass it.`,
+  };
+});
+// The position's since marks when it reached its unit; card answers after it count toward that unit.
+const stamped = Effect.fn("course.stamped")(function* (
+  course: Course,
+  position: NonNullable<Course["position"]>,
+) {
+  if (position.unit === course.position?.unit)
+    return course.position.since === undefined
+      ? position
+      : { ...position, since: course.position.since };
+  return { ...position, since: DateTime.formatIso(yield* DateTime.now) };
+});
 const getOwnedCourse = Effect.fn("course.getOwnedCourse")(function* (
   service: CourseService.CourseService["Service"],
   threadId: ThreadId,
@@ -219,15 +321,49 @@ const handlers = {
       const { thread } = yield* McpInvocationContext.requireThreadScope(scope, "course_add");
       const service = yield* CourseService.CourseService;
       if (!input.source) {
-        const units =
-          input.plan?.flatMap((unit) =>
-            unit.sections.map((title) => ({ title, section: unit.unit })),
-          ) ?? input.units?.map((title) => ({ title }));
-        if (!input.title || !units?.length)
+        const sections = input.plan?.flatMap((unit) =>
+          unit.sections.map((section) => ({ ...section, section: unit.unit })),
+        );
+        if (!input.title || !(sections ?? input.units)?.length)
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
             message: "title and plan (or units) are required when source is omitted",
           });
+        const known = input.known ?? [];
+        let units: Array<{ title: string; section?: string; needs?: ReadonlyArray<number> }> =
+          input.units?.map((title) => ({ title })) ?? [];
+        if (sections !== undefined) {
+          const said = (yield* learnerMessages).map((message) => plainWords(message.text));
+          const unproven = known.filter((idea) => {
+            const words = plainWords(idea.evidence);
+            return words.split(" ").length < 3 || !said.some((text) => text.includes(words));
+          });
+          const map = yield* Effect.serviceOption(KnowledgeMap.KnowledgeMap);
+          const topics = Option.isNone(map)
+            ? []
+            : (yield* map.value.list.pipe(Effect.orElseSucceed(() => []))).map(
+                (entry) => entry.topic,
+              );
+          const graph = planNeeds(sections, [...topics, ...known.map((idea) => idea.idea)]);
+          const problems = [
+            ...graph.problems,
+            ...(unproven.length > 0
+              ? [
+                  `known needs the learner's own words from an answer (3+ words, copied) for: ${unproven.map((idea) => idea.idea).join(", ")}; quote them or teach those ideas as sections`,
+                ]
+              : []),
+          ];
+          if (problems.length > 0)
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: `Plan not saved. ${problems.join(". ")}.${topics.length > 0 ? ` What you know has: ${topics.slice(0, 30).join("; ")}.` : " What you know is empty."}`,
+            });
+          units = sections.map((section, index) => ({
+            title: section.title,
+            section: section.section,
+            needs: graph.needs[index]!,
+          }));
+        }
         // current is a plan number ("2.1") or a unit's place in the list.
         const current =
           input.current === undefined
@@ -240,15 +376,32 @@ const handlers = {
             code: "invalid_request",
             message: "current must name one of the plan's sections, such as 2.1",
           });
+        // Sections before current count as untaught, so current can't pass one a later section needs.
+        const skippedNeeds =
+          current === undefined
+            ? []
+            : [...new Set(units.slice(current - 1).flatMap((unit) => unit.needs ?? []))]
+                .filter((need) => need < current)
+                .toSorted((a, b) => a - b);
+        if (skippedNeeds.length > 0) {
+          const numbers = planNumbers(units);
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: `Plan not saved. current ${numbers[current! - 1]} skips ${skippedNeeds.map((need) => numbers[need - 1]).join(", ")}, which later sections need and this plan hasn't taught. Put ideas the learner has shown they know in known, with their words, and set current to the first section still to teach.`,
+          });
+        }
         const added = yield* service
-          .add({ lessonThreadId: thread.threadId, title: input.title, units })
+          .add({ lessonThreadId: thread.threadId, title: input.title, units, known })
           .pipe(Effect.mapError(fail));
         // A plan made mid-lesson starts where the lesson is, not at a skip the learner never asked for.
         const course =
           current === undefined
             ? added
             : yield* service
-                .update({ courseId: added.id, position: { unit: current } })
+                .update({
+                  courseId: added.id,
+                  position: { unit: current, since: DateTime.formatIso(yield* DateTime.now) },
+                })
                 .pipe(Effect.mapError(fail));
         return {
           ...course,
@@ -316,13 +469,18 @@ const handlers = {
       const lookAhead = lesson && pset !== undefined && input.unit > from + 1;
       const ahead = lesson && input.unit > from && !lookAhead;
       const skipAsk = ahead ? yield* skippedUnitsProblem(readCourse, from, input.unit) : undefined;
+      const move = ahead && skipAsk === undefined ? yield* planMove(readCourse, input.unit) : {};
       // D141: the learner decides skips, so a refused jump is read-only until they answer.
       const current =
-        ahead && skipAsk === undefined
+        ahead && skipAsk === undefined && move.problem === undefined
           ? yield* service
               .update({
                 courseId: readCourse.id,
-                position: { unit: input.unit, ...(at === undefined ? {} : { at }) },
+                position: yield* stamped(readCourse, {
+                  unit: input.unit,
+                  ...(at === undefined ? {} : { at }),
+                }),
+                ...(move.taught === undefined ? {} : { taught: move.taught }),
               })
               .pipe(Effect.mapError(fail))
           : readCourse;
@@ -340,9 +498,9 @@ const handlers = {
             }
           : {}),
         ...read,
-        ...(skipAsk !== undefined
+        ...(skipAsk !== undefined || move.problem !== undefined
           ? {
-              message: `Read only; the position didn't move. Fine for a look-ahead (such as a method a problem needs), but ${skipAsk}`,
+              message: `Read only; the position didn't move. Fine for a look-ahead (such as a method a problem needs), but ${skipAsk ?? move.problem}`,
             }
           : lookAhead
             ? {
@@ -385,10 +543,17 @@ const handlers = {
           code: "invalid_request",
           message: skipAsk[0]!.toUpperCase() + skipAsk.slice(1),
         });
+      const move = position === undefined ? {} : yield* planMove(course, position.unit);
+      if (move.problem !== undefined)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: move.problem,
+        });
       const updated = yield* service
         .update({
           courseId: course.id,
-          ...(position ? { position } : {}),
+          ...(position ? { position: yield* stamped(course, position) } : {}),
+          ...(move.taught === undefined ? {} : { taught: move.taught }),
           ...(input.unit === undefined ? {} : { unit: input.unit }),
           ...(input.plan === undefined ? {} : { plan: input.plan }),
           ...(input.quiz === undefined ? {} : { quiz: input.quiz }),
@@ -565,6 +730,7 @@ const handlers = {
       if (input.pset !== undefined && thread.threadId === course.lessonThreadId) {
         const position = {
           unit: course.position?.unit ?? 1,
+          ...(course.position?.since === undefined ? {} : { since: course.position.since }),
           pset: input.pset,
           ...(input.problem !== undefined
             ? { problem: input.problem }
