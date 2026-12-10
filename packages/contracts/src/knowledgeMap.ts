@@ -20,6 +20,8 @@ export const KnowledgeMapEntry = Schema.Struct({
   buildsOn: BuildsOn,
   doneAt: Schema.String,
   threadId: ThreadId,
+  /** Unset means explained back; practised = passed a lesson plan section's card; shaky = missed one after. */
+  status: Schema.optional(Schema.Literals(["practised", "shaky"])),
 });
 export type KnowledgeMapEntry = typeof KnowledgeMapEntry.Type;
 export const KnowledgeMapEntries = Schema.Array(KnowledgeMapEntry);

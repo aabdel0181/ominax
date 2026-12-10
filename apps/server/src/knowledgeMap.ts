@@ -26,6 +26,12 @@ export class KnowledgeMap extends Context.Service<
     readonly remove: (
       topic: string,
     ) => Effect.Effect<ReadonlyArray<KnowledgeMapEntry>, KnowledgeMapError>;
+    readonly practise: (input: {
+      readonly topic: string;
+      readonly explanation: string;
+      readonly threadId: ThreadId;
+      readonly status: "practised" | "shaky";
+    }) => Effect.Effect<KnowledgeMapEntry, KnowledgeMapError>;
   }
 >()("t3/knowledgeMap") {}
 
@@ -38,6 +44,7 @@ export const unavailable = KnowledgeMap.of({
   list: unavailableEffect(),
   markDone: unavailableEffect,
   remove: unavailableEffect,
+  practise: unavailableEffect,
 });
 
 const decodeEntries = Schema.decodeEffect(Schema.fromJsonString(KnowledgeMapEntries));
@@ -96,7 +103,35 @@ export const make = Effect.fn("KnowledgeMap.make")(function* (stateDir: string) 
     );
   });
 
-  return KnowledgeMap.of({ list: lock.withPermit(read), markDone, remove });
+  // APP-220: passed plan cards fill the map; an explain-back outranks them, a later miss doesn't.
+  const practise = Effect.fn("KnowledgeMap.practise")(function* (input: {
+    readonly topic: string;
+    readonly explanation: string;
+    readonly threadId: ThreadId;
+    readonly status: "practised" | "shaky";
+  }) {
+    return yield* lock.withPermit(
+      Effect.gen(function* () {
+        const entries = yield* read;
+        const key = normalize(input.topic);
+        const existing = entries.find((entry) => normalize(entry.topic) === key);
+        if (existing !== undefined && existing.status === undefined && input.status === "practised")
+          return existing;
+        const entry: KnowledgeMapEntry = {
+          topic: existing?.topic ?? input.topic,
+          explanation: existing?.explanation ?? input.explanation,
+          buildsOn: existing?.buildsOn ?? [],
+          doneAt: DateTime.formatIso(yield* DateTime.now),
+          threadId: input.threadId,
+          status: input.status,
+        };
+        yield* write([entry, ...entries.filter((candidate) => normalize(candidate.topic) !== key)]);
+        return entry;
+      }),
+    );
+  });
+
+  return KnowledgeMap.of({ list: lock.withPermit(read), markDone, remove, practise });
 });
 
 export const layer = Layer.effect(

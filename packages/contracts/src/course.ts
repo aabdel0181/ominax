@@ -14,6 +14,8 @@ export const CourseUnit = Schema.Struct({
   hasText: Schema.Boolean,
   prepared: Prepared,
   section: Schema.optional(Schema.String),
+  /** A lesson plan's earlier units (1-based) this one relies on (APP-220). */
+  needs: Schema.optional(Schema.Array(Schema.Int)),
 });
 export type CourseUnit = typeof CourseUnit.Type;
 
@@ -40,6 +42,8 @@ export const CoursePosition = Schema.Struct({
   at: Schema.optional(Schema.Number),
   pset: Schema.optional(Schema.Int),
   problem: Schema.optional(Schema.Union([Schema.Int, Schema.String])),
+  /** When the position reached this unit; card answers after it count toward the unit. */
+  since: Schema.optional(Schema.String),
 });
 export type CoursePosition = typeof CoursePosition.Type;
 
@@ -57,6 +61,12 @@ export const Course = Schema.Struct({
   solutionSearchedAt: Schema.optional(Schema.String),
   solutionLeads: Schema.optional(Schema.Array(Schema.String)),
   position: Schema.optional(CoursePosition),
+  /** Lesson plan units the learner passed a card in (APP-220). */
+  taught: Schema.optional(Schema.Array(Schema.Int)),
+  /** Ideas a lesson plan treats as known from the learner's own answers, with their words. */
+  known: Schema.optional(
+    Schema.Array(Schema.Struct({ idea: Schema.String, evidence: Schema.String })),
+  ),
   prepThreadIds: Schema.Array(ThreadId),
   /** Prep threads of courses this one replaced: still redacted, never reused for new prep. */
   retiredPrepThreadIds: Schema.optional(Schema.Array(ThreadId)),

@@ -27,7 +27,15 @@ export type CourseAddInput =
   | {
       readonly lessonThreadId: ThreadId;
       readonly title: string;
-      readonly units: ReadonlyArray<string | { readonly title: string; readonly section?: string }>;
+      readonly units: ReadonlyArray<
+        | string
+        | {
+            readonly title: string;
+            readonly section?: string;
+            readonly needs?: ReadonlyArray<number>;
+          }
+      >;
+      readonly known?: ReadonlyArray<{ readonly idea: string; readonly evidence: string }>;
     };
 
 export interface CourseReadUnit {
@@ -88,6 +96,7 @@ export class CourseService extends Context.Service<
       readonly references?: ReadonlyArray<CourseProblemReference>;
       readonly solutionSearchedAt?: string;
       readonly solutionLeads?: ReadonlyArray<string>;
+      readonly taught?: ReadonlyArray<number>;
     }) => Effect.Effect<Course, CourseError>;
     readonly remove: (courseId: string) => Effect.Effect<void, CourseError>;
     readonly recordPrepThread: (
@@ -356,6 +365,9 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
     return positioned;
   });
 
+  const knownKey = (
+    known: ReadonlyArray<{ readonly idea: string; readonly evidence: string }> | undefined,
+  ) => (known ?? []).map(({ idea, evidence }) => `${idea}\u0000${evidence}`).join("\u0001");
   const add = Effect.fn("CourseService.add")(function* (input: CourseAddInput) {
     const source: IngestedCourse =
       "ingested" in input
@@ -364,9 +376,20 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
             kind: "ours",
             title: input.title,
             source: "",
-            units: input.units.map((unit) => (typeof unit === "string" ? { title: unit } : unit)),
+            units: input.units.map((unit) =>
+              typeof unit === "string"
+                ? { title: unit }
+                : {
+                    title: unit.title,
+                    ...(unit.section === undefined ? {} : { section: unit.section }),
+                  },
+            ),
           };
     const title = source.title.trim();
+    const needs =
+      "ingested" in input
+        ? undefined
+        : input.units.map((unit) => (typeof unit === "string" ? undefined : unit.needs));
     return yield* locked(
       Effect.gen(function* () {
         const { taken, courses } = yield* readAll;
@@ -378,7 +401,17 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
         ]);
         if (same && "ingested" in input && same.kind === source.kind)
           return yield* repair(same, source);
-        if (same) return same;
+        // A lesson plan re-made under the same title replaces the old one (APP-220 adds units).
+        const samePlan =
+          same !== undefined &&
+          knownKey(same.known) === knownKey("ingested" in input ? undefined : input.known) &&
+          same.units.length === source.units.length &&
+          same.units.every(
+            (unit, index) =>
+              unit.title === source.units[index]?.title.trim() &&
+              String(unit.needs) === String(needs?.[index]),
+          );
+        if (same && ("ingested" in input || samePlan)) return same;
         const base = slug(title);
         let id = base;
         for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
@@ -391,14 +424,16 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
           ...(source.attribution ? { attribution: source.attribution } : {}),
           lessonThreadId: input.lessonThreadId,
           createdAt: DateTime.formatIso(yield* DateTime.now),
-          units: source.units.map((unit) => ({
+          units: source.units.map((unit, index) => ({
             title: unit.title.trim(),
             ...(unit.youtubeId ? { youtubeId: unit.youtubeId } : {}),
             ...(unit.pages ? { pages: unit.pages } : {}),
             hasText: unit.text !== undefined,
             ...(unit.section ? { section: unit.section } : {}),
+            ...(needs?.[index] === undefined ? {} : { needs: needs[index] }),
             prepared: { plan: false, quiz: false },
           })),
+          ...(!("ingested" in input) && input.known?.length ? { known: input.known } : {}),
           prepThreadIds: [],
           ...(retiredPrepThreadIds.length > 0 ? { retiredPrepThreadIds } : {}),
           ...(source.problemSets
@@ -553,6 +588,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
     readonly references?: ReadonlyArray<CourseProblemReference>;
     readonly solutionSearchedAt?: string;
     readonly solutionLeads?: ReadonlyArray<string>;
+    readonly taught?: ReadonlyArray<number>;
   }) {
     return yield* locked(
       Effect.gen(function* () {
@@ -586,6 +622,7 @@ export const make = Effect.fn("CourseService.make")(function* (stateDir: string)
           ...(input.position ? { position: input.position } : {}),
           ...(input.solutionSearchedAt ? { solutionSearchedAt: input.solutionSearchedAt } : {}),
           ...(input.solutionLeads !== undefined ? { solutionLeads: input.solutionLeads } : {}),
+          ...(input.taught !== undefined ? { taught: input.taught } : {}),
         };
         if (input.unit === undefined) {
           if (input.pset === undefined) {

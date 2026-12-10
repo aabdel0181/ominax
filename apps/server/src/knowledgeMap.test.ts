@@ -39,6 +39,37 @@ describe("KnowledgeMap", () => {
     ),
   );
 
+  it.effect(
+    "a passed plan card saves practised; an explain-back outranks it, a later miss doesn't",
+    () =>
+      withMap((map) =>
+        Effect.gen(function* () {
+          const practise = (topic: string, status: "practised" | "shaky") =>
+            map.practise({ topic, explanation: "passed a card", threadId, status });
+          yield* practise("Vectors", "practised");
+          yield* map.markDone({ topic: "Frames", explanation: "own words", threadId });
+          yield* practise("frames", "practised");
+          assert.deepStrictEqual(
+            (yield* map.list).map(({ topic, status }) => [topic, status]),
+            [
+              ["Frames", undefined],
+              ["Vectors", "practised"],
+            ],
+          );
+          yield* practise("Frames", "shaky");
+          yield* map.markDone({ topic: "vectors", explanation: "own words", threadId });
+          const entries = yield* map.list;
+          assert.deepStrictEqual(
+            entries.map(({ topic, status, explanation }) => [topic, status, explanation]),
+            [
+              ["vectors", undefined, "own words"],
+              ["Frames", "shaky", "own words"],
+            ],
+          );
+        }),
+      ),
+  );
+
   it.effect("remove deletes a topic and ignores one that isn't there", () =>
     withMap((map) =>
       Effect.gen(function* () {
