@@ -110,18 +110,22 @@ export function cardReplyProblem(input: {
   );
   if (formatExample !== undefined)
     return `The format example "${formatExample}" shows the answer's shape. Drop it; if the learner needs to know how to type maths, say it in plain text, with * for times, / for divided by and ^ for powers. Then call the card again.`;
-  const trendQuestion =
+  // Walks r26 and r27 forces card 5: "as the ramp is tilted steeper, what happens…" before any text
+  // said how tilt changes the split. Opening checks and explain-backs probe on purpose.
+  if (
+    input.purpose === undefined &&
     input.quiz !== undefined &&
     /\b(?:what happens|how does|how do|what has happened)\b/iu.test(input.question ?? "") &&
-    /\b(?:as|when|if|tilt|steep|change|temperature|angle)\w*\b/iu.test(input.question ?? "");
-  const trendVisible = `${input.earlierText ?? ""}\n${input.shownText ?? ""}`;
-  const trendTaught =
-    /\b(?:as|when|if)\b[^.!?\n]{0,180}\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b|\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b[^.!?\n]{0,180}\b(?:as|when|if|angle|tilt|steep|theta|temperature|T)\b/iu.test(
-      trendVisible,
-    );
-  if (trendQuestion && !trendTaught && !/\b(?:predict(?:ion)?|guess)\b/iu.test(lead))
+    /\b(?:as|when|if|tilt|steep|change|temperature|angle)\w*\b/iu.test(input.question ?? "") &&
+    !/\b(?:predict|guess)\w*/iu.test(lead) &&
+    !/\b(?:as|when|if)\b[^.!?\n]{0,180}\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b|\b(?:grows?|shrinks?|increases?|decreases?|rises?|falls?|climbs?|drops?|higher|lower|bigger|smaller)\b[^.!?\n]{0,180}\b(?:as|when|if|angle|tilt|steep|theta|temperature|T)\b/iu.test(
+      `${input.earlierText ?? ""}\n${input.shownText ?? ""}`,
+    )
+  )
     return "This prediction card asks how a quantity changes, but no visible text has taught that change. Teach the direction first, or say clearly that the learner should predict or guess, then call the card again.";
+  // Walk r27 math card 7 re-described the symptom bullet just above ("…stray symbols…: T is too high").
   if (
+    input.purpose === undefined &&
     input.quiz !== undefined &&
     /\b(?:which|what)\s+(?:change|option|choice)\b/iu.test(input.question ?? "")
   ) {
@@ -447,7 +451,9 @@ export function keyPointFormula(
   });
 }
 
-// Walk r27 phys: unrelated letters still gave a symbolic answer's shape away.
+// Walk r27 phys: renamed letters (k*(m+1)^3 for a cubed shifted bracket) still showed the answer's
+// shape, so any typing format example goes. A worked example in teaching isn't a typing format.
+const TYPING_FORMAT = /\b(?:type|typed|typing|plain text|format|style|written as|write it as)\b/iu;
 function keyPointFormatExample(
   visible: string,
   question: string,
@@ -463,14 +469,20 @@ function keyPointFormatExample(
       /\b(?:e\.g\.|for example|for instance|such as)[,:]?\s*(?:`([^`\n]+)`|((?:[^)\n.!?;`]|\.(?=\d))+))/giu,
     ),
   ]
+    .filter(
+      (match) =>
+        match[1] !== undefined ||
+        TYPING_FORMAT.test(
+          visible.slice(Math.max(0, match.index - 120), match.index + match[0].length + 20),
+        ),
+    )
     .map((match) => (match[1] ?? match[2])!.trim())
-    .find((example) => {
-      return (
+    .find(
+      (example) =>
         /[-+*/^×÷]/u.test(example) &&
         /\p{L}/u.test(example) &&
-        !asked.includes(normalizeFormula(example))
-      );
-    });
+        !asked.includes(normalizeFormula(example)),
+    );
 }
 
 // Walk r23 math: "…by $T`," left one $ unpaired, so the rest of the message's maths showed raw.
@@ -1692,7 +1704,8 @@ export function withBareMathSymbols(text: string) {
       `$${symbol}_${subscript.length > 1 && !subscript.startsWith("{") ? `{${subscript}}` : subscript}$`,
   );
   const equations = wrapped.replace(
-    /(?<![\p{L}\p{N}_.])([[(]?\s*\d(?:[\d.,\s()[\]+\-−–×÷*/=≈]*\d)\s*[\])]?)(?![\p{L}\p{N}_])/gu,
+    // Spaces and tabs only: inline maths can't cross a line break.
+    /(?<![\p{L}\p{N}_.])([[(]?[ \t]*\d(?:[\d., \t()[\]+\-−–×÷*/=≈]*\d)[ \t]*[\])]?)(?![\p{L}\p{N}_])/gu,
     (span) => {
       const content = span.trim();
       if (

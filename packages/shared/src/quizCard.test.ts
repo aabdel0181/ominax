@@ -120,7 +120,7 @@ describe("walk r23 lesson guards", () => {
     expect(
       cardReplyProblem({ ...base, reply: "Use e.g. `k+1`.", keyPoints: ["a = 3"] }),
     ).toBeUndefined();
-    // Format examples in sent teaching can also reveal the answer's shape.
+    // A worked example in teaching isn't a typing format.
     expect(
       cardReplyProblem({
         ...base,
@@ -129,7 +129,7 @@ describe("walk r23 lesson guards", () => {
           "Friction subtracts from the push. For example, with no friction the acceleration is just F/m.",
         keyPoints: ["a = (F - f)/m"],
       }) ?? "",
-    ).toMatch(/format example/u);
+    ).not.toMatch(/format example/u);
     expect(
       cardReplyProblem({
         ...base,
@@ -351,6 +351,8 @@ describe("walk r25 lesson guards", () => {
     expect(
       cardReplyProblem({ ...quiz, reply: "Now make a prediction about the same block." }),
     ).toBeUndefined();
+    expect(cardReplyProblem({ ...quiz, reply: "Guessing is fine." })).toBeUndefined();
+    expect(cardReplyProblem({ ...quiz, purpose: "opening-check" })).toBeUndefined();
     expect(
       cardReplyProblem({
         ...quiz,
@@ -2420,6 +2422,10 @@ The full recipe for a block sliding down a ramp:
       ["250 − 90 = 160 m", "$250 - 90 = 160$ m"],
       ["(0.50 + 0.50 × 0.02 = 0.51)", String.raw`$(0.50 + 0.50 \times 0.02 = 0.51)$`],
       ["2 ÷ 4 ≈ 0.5", String.raw`$2 \div 4 \approx 0.5$`],
+      [
+        "so 100 − 40 = 60\n3 × 2 = 6",
+        String.raw`so $100 - 40 = 60$` + "\n" + String.raw`$3 \times 2 = 6$`,
+      ],
     ])
       expect(withBareMathSymbols(plain!)).toBe(rendered);
     for (const unchanged of [
