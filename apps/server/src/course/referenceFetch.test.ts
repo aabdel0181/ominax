@@ -20,6 +20,33 @@ const lookup = (async (hostname: string) => {
 }) as never;
 
 describe("course reference fetch", () => {
+  it.effect("enforces https redirects and preserves plain text", () =>
+    Effect.gen(function* () {
+      const httpRedirect = yield* fetchCourseReference({
+        url: "https://example.com/file",
+        httpsOnly: true,
+        lookup,
+        fetchImpl: () =>
+          Promise.resolve(
+            new Response(null, { status: 302, headers: { location: "http://example.com/" } }),
+          ),
+      }).pipe(Effect.flip);
+      assert.include(httpRedirect.message, "https");
+      const text = yield* fetchCourseReference({
+        url: "https://example.com/model.urdf",
+        httpsOnly: true,
+        lookup,
+        fetchImpl: () =>
+          Promise.resolve(
+            new Response('<robot name="raw"/>\n', {
+              status: 200,
+              headers: { "content-type": "text/xml" },
+            }),
+          ),
+      });
+      assert.strictEqual(text.text, '<robot name="raw"/>\n');
+    }),
+  );
   it.effect("rewrites Drive links before fetching", () =>
     Effect.gen(function* () {
       let requested = "";

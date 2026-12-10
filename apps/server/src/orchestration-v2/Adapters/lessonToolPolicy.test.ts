@@ -144,7 +144,8 @@ describe("lessonToolPolicy", () => {
   it("refuses WebFetch and leaves WebSearch to the lesson's reference search", () => {
     assert.deepEqual(input("WebFetch", { url: "https://example.com", prompt: "x" }), {
       allow: false,
-      reason: LESSON_TOOL_DENIAL_REASON,
+      reason:
+        "WebFetch is off in lessons. Use WebSearch to find pages, and web_read to open a link the learner gave or WebSearch returned.",
     });
     assert.deepEqual(input("WebSearch", { query: "8.01 pset 1 solutions" }), { allow: true });
   });
