@@ -413,6 +413,29 @@ export function courseOutlineFromToolItem(item: {
   ].join("\n");
 }
 
+/**
+ * A lesson plan drawing's sections (APP-224), parsed from the text course tools return as
+ * lessonPlan (course/handlers.ts writes it): sections before "you are here" are done.
+ */
+export function lessonPlanSections(text: string) {
+  if (!text.startsWith("**Lesson plan:")) return undefined;
+  const lines = text.split("\n").filter((line) => /^- (?:\*\*)?\d/u.test(line));
+  const current = lines.findIndex((line) => line.endsWith("← you are here"));
+  const sections = lines.map((line, index) => ({
+    text: line
+      .replace(/^- /u, "")
+      .replaceAll("**", "")
+      .replace(/ (?:← you are here|✓)$/u, ""),
+    status:
+      index === current
+        ? ("current" as const)
+        : index < current || line.endsWith(" ✓")
+          ? ("done" as const)
+          : ("todo" as const),
+  }));
+  return sections.length === 0 ? undefined : sections;
+}
+
 export function courseOutlineMessageId(courseItemId: string) {
   return MessageId.make(`${courseItemId}:outline`);
 }

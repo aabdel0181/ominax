@@ -203,6 +203,7 @@ import {
   derivePhase,
   deriveActiveWorkStartedAt,
   deriveCanInterruptRunningThread,
+  findLatestLessonPlan,
   findLatestTaskList,
   isLatestRunSettled,
   type TimelineEntry,
@@ -4003,6 +4004,7 @@ export default function ChatView(props: ChatViewProps) {
     worktreePath: detailsWorktreePath,
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
+  const detailsLessonPlan = embedded ? null : findLatestLessonPlan(serverProjection);
 
   const content = (
     <div
@@ -4731,6 +4733,7 @@ export default function ChatView(props: ChatViewProps) {
                       contextWindow: activeContextWindow,
                     }}
                     taskList={detailsTaskList}
+                    lessonPlan={detailsLessonPlan}
                   />
                 )}
 

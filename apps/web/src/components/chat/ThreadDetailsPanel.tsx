@@ -98,6 +98,7 @@ interface ThreadDetailsPanelProps extends Pick<
   onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   usage: ThreadDetailsUsageInput;
   taskList: TaskListPlan | null;
+  lessonPlan?: Pick<TaskListPlan, "steps"> | null;
 }
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
@@ -325,6 +326,16 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         return (
           <>
             <div className="group/details-items">
+              {/* A lesson's plan stays on top, whatever the card's settings (APP-224). */}
+              {props.lessonPlan ? (
+                <div data-thread-details-block>
+                  <ThreadDetailsTasks
+                    kind="lessonPlan"
+                    plan={props.lessonPlan}
+                    compact={density !== "full"}
+                  />
+                </div>
+              ) : null}
               <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
