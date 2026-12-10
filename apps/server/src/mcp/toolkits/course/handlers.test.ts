@@ -259,7 +259,7 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
         issuedAt: 0,
       }),
     );
-    const [added, moved] = yield* Effect.gen(function* () {
+    const [added, moved, long] = yield* Effect.gen(function* () {
       const toolkit = yield* CourseToolkit;
       const invoke = (name: "course_add" | "course_update", input: object) =>
         toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
@@ -267,7 +267,9 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
       const added = yield* invoke("course_add", { title: "Robotics", units, current: 2 });
       // The plan's own next unit needs no skip card, and the app shows the plan again.
       const moved = yield* invoke("course_update", { position: { unit: 3 } });
-      return [added.at(-1)?.result, moved.at(-1)?.result] as const;
+      const lectures = Array.from({ length: 60 }, (_, index) => `Lecture ${index + 1}`);
+      const long = yield* invoke("course_add", { title: "Talks", units: lectures, current: 30 });
+      return [added.at(-1)?.result, moved.at(-1)?.result, long.at(-1)?.result] as const;
     }).pipe(
       Effect.provide(
         McpToolAccess.HandlersLayer.layer(CourseHandlers.layer).pipe(
@@ -282,5 +284,10 @@ it.effect("a lesson plan made mid-lesson starts at current and shows the learner
     expect((moved as { lessonPlan: string }).lessonPlan).toContain(
       "**3. Chaining** ← you are here",
     );
+    // Every lecture of a caption-less YouTube course is a unit; the plan shows 40 near the learner.
+    const longPlan = (long as { lessonPlan: string }).lessonPlan.split("\n");
+    expect(longPlan.slice(2, 4)).toEqual(["- …20 earlier", "- 21. Lecture 21"]);
+    expect(longPlan).toContain("- **30. Lecture 30** ← you are here");
+    expect(longPlan.length).toBe(43);
   }),
 );

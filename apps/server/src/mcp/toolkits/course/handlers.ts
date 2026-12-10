@@ -91,14 +91,22 @@ const courseOutline = (course: Course) => ({
 // An own course is a topic lesson's plan; the app shows this text as a message (courseOutlineFromToolItem).
 const lessonPlan = (course: Course) => {
   const current = course.position?.unit ?? 1;
+  const total = course.units.length;
+  // A caption-less YouTube course is an own course with every lecture as a unit: show 40 near here.
+  const start = Math.max(0, Math.min(current - 6, total - 40));
+  const end = Math.min(total, start + 40);
   return [
-    `**Lesson plan: ${course.title}** (unit ${current} of ${course.units.length})`,
+    `**Lesson plan: ${course.title}** (unit ${current} of ${total})`,
     "",
-    ...course.units.map((unit, index) =>
-      index + 1 === current
-        ? `- **${index + 1}. ${unit.title}** ← you are here`
-        : `- ${index + 1}. ${unit.title}`,
-    ),
+    ...(start > 0 ? [`- …${start} earlier`] : []),
+    ...course.units
+      .slice(start, end)
+      .map((unit, index) =>
+        start + index + 1 === current
+          ? `- **${start + index + 1}. ${unit.title}** ← you are here`
+          : `- ${start + index + 1}. ${unit.title}`,
+      ),
+    ...(end < total ? [`- …and ${total - end} more`] : []),
   ].join("\n");
 };
 // Shown again only when the learner's place in the plan changes.
