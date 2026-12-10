@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- workflow fixtures use files and the fake Claude CLI uses Node streams
 import * as CourseService from "../../course/CourseService.ts";
-import { LESSON_TOOL_DENIAL_REASON } from "./lessonToolPolicy.ts";
+import { LESSON_TOOL_DENIAL_REASON, LESSON_WEB_FETCH_DENIAL_REASON } from "./lessonToolPolicy.ts";
 import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -409,7 +409,12 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       denied,
     );
     assert.equal(matcher.matcher, "Bash|Edit|Write|NotebookEdit|Monitor|WebFetch");
-    assert.deepEqual(await run("WebFetch", { url: "https://example.com", prompt: "x" }), denied);
+    assert.deepEqual(await run("WebFetch", { url: "https://example.com", prompt: "x" }), {
+      hookSpecificOutput: {
+        ...denied.hookSpecificOutput,
+        permissionDecisionReason: LESSON_WEB_FETCH_DENIAL_REASON,
+      },
+    });
     assert.deepEqual(await run("Monitor", { command: "rm -rf ~/cw-data/x" }), denied);
     assert.deepEqual(
       await run("Write", { file_path: "/home/quokka/cw/circuit-world/x.py", content: "" }),
