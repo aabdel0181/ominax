@@ -200,19 +200,8 @@ const learnerMessages = Effect.gen(function* () {
     (message) => message.role === "user" && message.creationSource !== "server",
   );
 });
-// A card counts toward its unit once answered right, or answered at all when it's free text.
-const cardGrade = (text: string) => {
-  if (cardAnswerId(text) === undefined) return undefined;
-  const answer = parseCardAnswer(withoutCardAnswerTag(text));
-  if (answer === undefined) return "pass";
-  if (answer.kind === "quiz" || answer.kind === "number")
-    return answer.grade === "right" ? "pass" : answer.grade === "wrong" ? "wrong" : undefined;
-  if (answer.kind === "blanks")
-    return answer.answers.every((blank) => blank.grade === "right") ? "pass" : "wrong";
-  return undefined;
-};
-const cardPassed = (text: string) => cardGrade(text) === "pass";
-const planTopic = (title: string) => title.split(":")[0]!.trim().slice(0, 120);
+const cardPassed = (text: string) => CourseService.cardGrade(text) === "pass";
+const { isPlan, planTopic } = CourseService;
 const savePractised = Effect.fn("course.savePractised")(function* (
   threadId: ThreadId,
   practised:
@@ -229,8 +218,6 @@ const savePractised = Effect.fn("course.savePractised")(function* (
 });
 // A lesson plan (sections listing their needs) moves forward only through sections the learner
 // passed a card in, so a learner skip or a dropped need can't jump a prerequisite (APP-220).
-const isPlan = (course: Course) =>
-  course.kind === "ours" && course.units.every((unit) => unit.needs !== undefined);
 const planMove = Effect.fn("course.planMove")(function* (course: Course, to: number) {
   const from = course.position?.unit ?? 1;
   // An out-of-range unit is refused by CourseService.update; never build a range for it.
@@ -239,7 +226,9 @@ const planMove = Effect.fn("course.planMove")(function* (course: Course, to: num
     DateTime.makeUnsafe(course.position?.since ?? course.createdAt),
   );
   const grades = (yield* learnerMessages).flatMap((message) =>
-    DateTime.toEpochMillis(message.createdAt) > since ? [cardGrade(message.text)] : [],
+    DateTime.toEpochMillis(message.createdAt) > since
+      ? [CourseService.cardGrade(message.text)]
+      : [],
   );
   const passed = grades.includes("pass");
   const taught =
@@ -250,27 +239,7 @@ const planMove = Effect.fn("course.planMove")(function* (course: Course, to: num
     (_, index) => from + index,
   ).filter((unit) => !taught?.includes(unit));
   const numbers = planNumbers(course.units);
-  // The section left goes into What you know: practised, or shaky when a miss came after its pass
-  // (or on a revisit of a section already taught).
-  const left = course.units[from - 1];
-  const missed = grades.slice(passed ? grades.lastIndexOf("pass") : 0).includes("wrong");
-  const practised =
-    left !== undefined && (passed || missed)
-      ? {
-          topic: planTopic(left.title),
-          explanation:
-            `${missed ? "Missed" : "Passed"} a card in ${numbers[from - 1]} ${left.title}`.slice(
-              0,
-              600,
-            ),
-          status: missed ? ("shaky" as const) : ("practised" as const),
-        }
-      : undefined;
-  if (untaught.length === 0)
-    return {
-      ...(taught === course.taught ? {} : { taught }),
-      ...(practised === undefined ? {} : { practised }),
-    };
+  if (untaught.length === 0) return taught === course.taught ? {} : { taught };
   const first = `${numbers[untaught[0]! - 1]} ${course.units[untaught[0]! - 1]?.title}`;
   return {
     problem: `The plan moves on only once the learner has passed a card in each section on the way, and ${untaught.map((unit) => numbers[unit - 1]).join(", ")} ${untaught.length === 1 ? "has" : "have"} none yet. Teach ${first} from zero (words, a picture, then a card), or check it with one card if they've already seen it, and move on once they pass.`,
@@ -550,10 +519,7 @@ const handlers = {
                 }),
                 ...(move.taught === undefined ? {} : { taught: move.taught }),
               })
-              .pipe(
-                Effect.mapError(fail),
-                Effect.tap(() => savePractised(readCourse.lessonThreadId, move.practised)),
-              )
+              .pipe(Effect.mapError(fail))
           : readCourse;
       // The clip decision happens on this read ("L4 23:10"), so it needs the cache too.
       return {
@@ -639,10 +605,7 @@ const handlers = {
           ...(input.pset === undefined ? {} : { pset: input.pset }),
           ...(input.references === undefined ? {} : { references: input.references }),
         })
-        .pipe(
-          Effect.mapError(fail),
-          Effect.tap(() => savePractised(course.lessonThreadId, move.practised)),
-        );
+        .pipe(Effect.mapError(fail));
       return {
         courseId: updated.id,
         ...(updated.position ? { position: updated.position } : {}),

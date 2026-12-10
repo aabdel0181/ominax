@@ -15,6 +15,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Dialog from "../../components/ui/Dialog";
+import { lessonPlanSections } from "@t3tools/shared/toolOutput";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { mobilePreferencesAtom } from "../../state/preferences";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
@@ -836,6 +837,33 @@ function ThreadDetailBody(
           Dialog.alert("Pi", props.extensionStatuses?.map((status) => status.text).join("\n\n")),
       }
     : null;
+  // APP-224: the lesson plan's latest drawing, so the plan is one tap away, not up the feed.
+  const lessonPlanText = props.selectedThreadFeed.findLast(
+    (entry) => entry.type === "message" && entry.message.id.endsWith(":outline"),
+  );
+  const lessonPlan =
+    lessonPlanText?.type === "message"
+      ? lessonPlanSections(lessonPlanText.message.text)
+      : undefined;
+  const lessonPlanCurrent = lessonPlan?.find((section) => section.status === "current");
+  const lessonPlanStatus =
+    lessonPlan === undefined
+      ? null
+      : {
+          label: lessonPlanCurrent
+            ? gt`Lesson plan · ${{ section: lessonPlanCurrent.text }}`
+            : gt`Lesson plan`,
+          onPress: () =>
+            Dialog.alert(
+              gt`Lesson plan`,
+              lessonPlan
+                .map(
+                  (section) =>
+                    `${section.status === "done" ? "✓" : section.status === "current" ? "▶" : "·"} ${section.text}`,
+                )
+                .join("\n"),
+            ),
+        };
   const backgroundLine = ((): ThreadStatusLineModel | null => {
     if (pendingBackgroundWork === null || contentPresentationKind !== "ready") return null;
     return {
@@ -1026,6 +1054,9 @@ function ThreadDetailBody(
     }
     if (extensionStatus !== null && contentPresentationKind === "ready") {
       return { kind: "extension", ...extensionStatus };
+    }
+    if (lessonPlanStatus !== null && contentPresentationKind === "ready") {
+      return { kind: "extension", ...lessonPlanStatus };
     }
     return null;
   })();

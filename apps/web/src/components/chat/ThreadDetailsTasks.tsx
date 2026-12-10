@@ -15,17 +15,24 @@ const STATUS_LABEL = {
   completed: msg("Completed"),
 } satisfies Record<OrchestrationV2PlanStep["status"], string | Msg>;
 
-/** The agent's latest task list; collapsed, or in a short card, it keeps only the current step. */
+/**
+ * The agent's latest task list, or a lesson's plan (APP-224); collapsed, or in a short card, it
+ * keeps only the current step. A lesson plan starts expanded.
+ */
 export function ThreadDetailsTasks({
   plan,
   compact,
+  kind = "tasks",
 }: {
-  readonly plan: TaskListPlan;
+  readonly plan: Pick<TaskListPlan, "steps">;
   readonly compact: boolean;
+  readonly kind?: "tasks" | "lessonPlan";
 }) {
   const gt = useGT();
   const m = useMessages();
-  const [expanded, setExpanded] = useState(false);
+  const lessonPlan = kind === "lessonPlan";
+  const [expanded, setExpanded] = useState(lessonPlan);
+  const title = lessonPlan ? gt`Lesson plan` : gt`Tasks`;
   const done = plan.steps.filter((step) => step.status === "completed").length;
   const current =
     plan.steps.find((step) => step.status === "running") ??
@@ -44,13 +51,13 @@ export function ThreadDetailsTasks({
   if (compact) {
     return (
       <ThreadDetailsSection
-        headingId="thread-details-tasks-heading"
-        title={gt`Tasks`}
+        headingId={`thread-details-${kind}-heading`}
+        title={title}
         showHeading={false}
         data-thread-details-compact-rows
       >
         <div className="flex h-6 min-w-0 items-center gap-2 px-2.5 text-xs">
-          <span className="shrink-0 text-muted-foreground">{gt`Tasks`}</span>
+          <span className="shrink-0 text-muted-foreground">{title}</span>
           <span className="min-w-0 flex-1 truncate text-foreground/80">
             {current?.text ?? gt`All done`}
           </span>
@@ -62,17 +69,21 @@ export function ThreadDetailsTasks({
 
   return (
     <ThreadDetailsSection
-      headingId="thread-details-tasks-heading"
-      title={gt`Tasks`}
+      headingId={`thread-details-${kind}-heading`}
+      title={title}
       actions={
         <Button
           variant="ghost-muted"
           size="micro"
           aria-expanded={expanded}
           aria-label={
-            expanded
-              ? gt`Collapse tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
-              : gt`Expand tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
+            lessonPlan
+              ? expanded
+                ? gt`Collapse lesson plan, ${{ done }} of ${{ total: plan.steps.length }} sections done`
+                : gt`Expand lesson plan, ${{ done }} of ${{ total: plan.steps.length }} sections done`
+              : expanded
+                ? gt`Collapse tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
+                : gt`Expand tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
           }
           onClick={() => setExpanded((value) => !value)}
         >

@@ -17,6 +17,8 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
+import { cardAnswerId, parseCardAnswer, withoutCardAnswerTag } from "@t3tools/shared/quizCard";
+
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -63,6 +65,23 @@ export interface CourseProblems {
   }>;
   readonly note?: string;
 }
+
+/** A lesson plan: an own course whose sections list their needs (APP-220). */
+export const isPlan = (course: Course) =>
+  course.kind === "ours" && course.units.every((unit) => unit.needs !== undefined);
+/** The What you know topic for a plan section: its name before the colon. */
+export const planTopic = (title: string) => title.split(":")[0]!.trim().slice(0, 120);
+/** A card counts toward its section once answered right, or answered at all when it's free text. */
+export const cardGrade = (text: string) => {
+  if (cardAnswerId(text) === undefined) return undefined;
+  const answer = parseCardAnswer(withoutCardAnswerTag(text));
+  if (answer === undefined) return "pass";
+  if (answer.kind === "quiz" || answer.kind === "number")
+    return answer.grade === "right" ? "pass" : answer.grade === "wrong" ? "wrong" : undefined;
+  if (answer.kind === "blanks")
+    return answer.answers.every((blank) => blank.grade === "right") ? "pass" : "wrong";
+  return undefined;
+};
 
 export class CourseService extends Context.Service<
   CourseService,

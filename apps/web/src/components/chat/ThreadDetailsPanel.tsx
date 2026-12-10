@@ -98,6 +98,9 @@ interface ThreadDetailsPanelProps extends Pick<
   onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   usage: ThreadDetailsUsageInput;
   taskList: TaskListPlan | null;
+  lessonPlan?: Pick<TaskListPlan, "steps"> | null;
+  /** A lesson's card shows only its plan: lessons have no workspace, git or scripts to manage. */
+  lessonOnly?: boolean;
 }
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
@@ -167,6 +170,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         .map((item) => item.id)
         .join()}`}
       onContextMenu={(event) => {
+        // A lesson's card has no items menu to open.
+        if (props.lessonOnly) return;
         // Popups the card opens bubble here through React; they, fields, links, and selected text
         // keep their own menus.
         const target = event.target;
@@ -186,6 +191,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       }}
     >
       {(density) => {
+        if (props.lessonOnly)
+          return props.lessonPlan ? (
+            <ThreadDetailsTasks
+              kind="lessonPlan"
+              plan={props.lessonPlan}
+              compact={density !== "full"}
+            />
+          ) : null;
         // Section flags follow the rows that will render, so no empty section steals the divider rule.
         const show = {
           environment: density === "full" && visible.environment,

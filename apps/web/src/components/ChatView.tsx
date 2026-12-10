@@ -203,6 +203,7 @@ import {
   derivePhase,
   deriveActiveWorkStartedAt,
   deriveCanInterruptRunningThread,
+  findLatestLessonPlan,
   findLatestTaskList,
   isLatestRunSettled,
   type TimelineEntry,
@@ -2358,7 +2359,10 @@ export default function ChatView(props: ChatViewProps) {
       : null;
   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
   const isLessonProjection = serverProjection?.thread.lesson !== undefined;
-  const detailsCardThread = embedded || isLessonProjection ? null : activeThreadRef;
+  // A lesson's details card holds only its plan, so a lesson without one has no card (APP-224).
+  const detailsLessonPlan = embedded ? null : findLatestLessonPlan(serverProjection);
+  const hidesDetailsCard = isLessonProjection && detailsLessonPlan === null;
+  const detailsCardThread = embedded || hidesDetailsCard ? null : activeThreadRef;
   const threadPanelInlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
   );
@@ -3973,7 +3977,7 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
-      showThreadPanelControl={!inlineRightPanelOwnsTitleBar && !isLessonProjection}
+      showThreadPanelControl={!inlineRightPanelOwnsTitleBar && !hidesDetailsCard}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
@@ -4052,7 +4056,7 @@ export default function ChatView(props: ChatViewProps) {
               />
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
-            {inlineRightPanelOwnsTitleBar && !isLessonProjection ? threadPanelHeaderControl : null}
+            {inlineRightPanelOwnsTitleBar && !hidesDetailsCard ? threadPanelHeaderControl : null}
             <ChatHeader
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
@@ -4657,8 +4661,9 @@ export default function ChatView(props: ChatViewProps) {
                   onConfirm={handleSwitchCheckoutToThreadStable}
                 />
 
-                {isLessonProjection ? null : (
+                {hidesDetailsCard ? null : (
                   <ThreadDetailsPanel
+                    lessonOnly={isLessonProjection}
                     anchor={threadPanelPopoverAnchorRef}
                     handle={threadPanelPopoverHandle}
                     forceNewWorktree={multipleModelSelections !== null}
@@ -4731,6 +4736,7 @@ export default function ChatView(props: ChatViewProps) {
                       contextWindow: activeContextWindow,
                     }}
                     taskList={detailsTaskList}
+                    lessonPlan={detailsLessonPlan}
                   />
                 )}
 

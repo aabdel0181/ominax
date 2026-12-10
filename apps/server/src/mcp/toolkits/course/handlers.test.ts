@@ -15,7 +15,6 @@ import * as Stream from "effect/Stream";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import * as CourseService from "../../../course/CourseService.ts";
-import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -360,7 +359,6 @@ it.effect("a lesson plan moves on only after a passed card in the section it lea
       creationSource: "user",
       createdAt: DateTime.makeUnsafe(`2026-01-01T00:00:${String(second).padStart(2, "0")}Z`),
     });
-    const saved: Array<[string, string]> = [];
     let messages = [answer(5, 'Number answer: "3 cm", right.')];
     const dependencies = Layer.mergeAll(
       Layer.mock(CourseService.CourseService)({
@@ -374,13 +372,6 @@ it.effect("a lesson plan moves on only after a passed card in the section it lea
                 ...(taught ? { taught } : {}),
               }),
           ),
-      }),
-      Layer.mock(KnowledgeMap.KnowledgeMap)({
-        practise: (input) =>
-          Effect.sync(() => {
-            saved.push([input.topic, input.status]);
-            return { ...input, buildsOn: [], doneAt: "" };
-          }),
       }),
       Layer.mock(ThreadManagement.ThreadManagementService)({
         getThreadShell: () => Effect.succeed(McpToolAccessTestkit.liveThreadShell(threadId)),
@@ -417,7 +408,6 @@ it.effect("a lesson plan moves on only after a passed card in the section it lea
       expect(Exit.isSuccess(yield* move(2))).toBe(true);
       expect(course.taught).toEqual([1]);
       expect(course.position?.unit).toBe(2);
-      expect(saved).toEqual([["Vectors", "practised"]]);
       // Going back after a pass in 2.1 still ticks it.
       const reached = DateTime.toEpochMillis(DateTime.makeUnsafe(course.position!.since!));
       messages = [

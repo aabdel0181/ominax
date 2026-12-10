@@ -4234,6 +4234,50 @@ it.effect.each([
   }),
 );
 
+it.effect("a lesson keeps the lesson plan from course_update but nothing else in it", () =>
+  Effect.gen(function* () {
+    const outputs = yield* Ref.make<ReadonlyArray<unknown>>([]);
+    const lessonPlan =
+      "**Lesson plan: Robotics** (you are on 1.2)\n\n- 1.1 Frames\n- **1.2 Poses** ← you are here";
+    yield* runBackgroundItemScenario(
+      "lesson-plan-redaction",
+      (ids) => [
+        {
+          type: "turn_item.updated",
+          driver,
+          turnItem: {
+            ...makeLinkedChildTurnItemFixture({ ids, driver, type: "command_execution" }),
+            id: ids.itemId,
+            threadId: ids.threadId,
+            runId: ids.runId,
+            nodeId: ids.rootNodeId,
+            status: "completed",
+            type: "dynamic_tool",
+            toolName: "mcp__t3-code__course_update",
+            input: { position: { unit: 2 } },
+            output: {
+              structuredContent: { position: { unit: 2 }, lessonPlan, quiz: "answer 30 N" },
+            },
+          },
+        } as ProviderAdapter.ProviderAdapterV2Event,
+        rootTerminalEvent(ids, "completed"),
+      ],
+      {
+        lesson: true,
+        onIngest: (event) =>
+          event.type === "turn_item.updated" && event.turnItem.type === "dynamic_tool"
+            ? Ref.update(outputs, (current) => [
+                ...current,
+                (event.turnItem as { readonly output?: unknown }).output,
+              ])
+            : Effect.void,
+      },
+    );
+    // APP-224: the plan was dropped here, so its "you are here" never moved.
+    assert.deepEqual(yield* Ref.get(outputs), [{ courseOutline: lessonPlan }]);
+  }),
+);
+
 it("resolves every course answer tool before redacting", () => {
   for (const name of RunExecutionService.COURSE_ANSWER_TOOLS) {
     assert.strictEqual(resolveT3McpToolId(`mcp__t3-code__${name}`), name);

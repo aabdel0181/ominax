@@ -30,6 +30,7 @@ import {
   lessonCardReplyMessageId,
   courseOutlineFromToolItem,
   courseOutlineMessageId,
+  lessonPlanSections,
   sentMessageFromToolItem,
 } from "@t3tools/shared/toolOutput";
 import {
@@ -271,6 +272,23 @@ export function findLatestTaskList(projection: ThreadStructure | null): TaskList
     }
   }
   return latest === null || latest.steps.length === 0 ? null : latest;
+}
+
+/** A lesson's latest plan drawing (APP-224) as task steps for the details card. */
+export function findLatestLessonPlan(
+  projection: ThreadStructure | null,
+): Pick<TaskListPlan, "steps"> | null {
+  const text = projection?.messages.findLast((message) => message.id.endsWith(":outline"))?.text;
+  const sections = text === undefined ? undefined : lessonPlanSections(text);
+  if (sections === undefined) return null;
+  const status = { current: "running", done: "completed", todo: "pending" } as const;
+  return {
+    steps: sections.map((section, index) => ({
+      id: String(index),
+      text: section.text,
+      status: status[section.status],
+    })),
+  };
 }
 
 const STANDALONE_V2_ITEM_TYPES = new Set<OrchestrationV2ProjectedTurnItem["item"]["type"]>([
