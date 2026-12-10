@@ -88,6 +88,55 @@ const courseOutline = (course: Course) => ({
       }
     : {}),
 });
+// A plan's units carry their numbered unit as `section`: "Unit 1" holds 1.1, 1.2… (med, 2026-12-10).
+const planNumbers = (
+  units: ReadonlyArray<{ readonly title: string; readonly section?: string | undefined }>,
+) => {
+  let group = 0;
+  let item = 0;
+  return units.map((unit, index) => {
+    if (unit.section === undefined) return `${index + 1}`;
+    if (unit.section !== units[index - 1]?.section) {
+      group += 1;
+      item = 0;
+    }
+    item += 1;
+    return `${group}.${item}`;
+  });
+};
+// An own course is a topic lesson's plan; the app shows this text as a message (courseOutlineFromToolItem).
+const lessonPlan = (course: Course) => {
+  const current = course.position?.unit ?? 1;
+  const total = course.units.length;
+  const numbers = planNumbers(course.units);
+  // A caption-less YouTube course is an own course with every lecture as a unit: show 40 near here.
+  const start = Math.max(0, Math.min(current - 6, total - 40));
+  const end = Math.min(total, start + 40);
+  const lines = [
+    course.units[current - 1]?.section === undefined
+      ? `**Lesson plan: ${course.title}** (unit ${current} of ${total})`
+      : `**Lesson plan: ${course.title}** (you are on ${numbers[current - 1]})`,
+    ...(start > 0 ? ["", `- …${start} earlier`] : []),
+  ];
+  for (let index = start; index < end; index += 1) {
+    const unit = course.units[index]!;
+    if (
+      unit.section !== undefined &&
+      (index === start || unit.section !== course.units[index - 1]?.section)
+    )
+      lines.push("", `**Unit ${numbers[index]!.split(".")[0]}: ${unit.section}**`, "");
+    else if (lines.length === 1) lines.push("");
+    const line = `${numbers[index]}${unit.section === undefined ? "." : ""} ${unit.title}`;
+    lines.push(index + 1 === current ? `- **${line}** ← you are here` : `- ${line}`);
+  }
+  if (end < total) lines.push(`- …and ${total - end} more`);
+  return lines.join("\n");
+};
+// Shown again only when the learner's place in the plan changes.
+const movedPlan = (before: Course, after: Course) =>
+  after.kind === "ours" && (after.position?.unit ?? 1) !== (before.position?.unit ?? 1)
+    ? { lessonPlan: lessonPlan(after) }
+    : {};
 const getOwnedCourse = Effect.fn("course.getOwnedCourse")(function* (
   service: CourseService.CourseService["Service"],
   threadId: ThreadId,
@@ -170,15 +219,40 @@ const handlers = {
       const { thread } = yield* McpInvocationContext.requireThreadScope(scope, "course_add");
       const service = yield* CourseService.CourseService;
       if (!input.source) {
-        if (!input.title || !input.units?.length)
+        const units =
+          input.plan?.flatMap((unit) =>
+            unit.sections.map((title) => ({ title, section: unit.unit })),
+          ) ?? input.units?.map((title) => ({ title }));
+        if (!input.title || !units?.length)
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
-            message: "title and units are required when source is omitted",
+            message: "title and plan (or units) are required when source is omitted",
           });
+        // current is a plan number ("2.1") or a unit's place in the list.
+        const current =
+          input.current === undefined
+            ? undefined
+            : typeof input.current === "number"
+              ? input.current
+              : planNumbers(units).indexOf(input.current.trim()) + 1;
+        if (current !== undefined && (current < 1 || current > units.length))
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "current must name one of the plan's sections, such as 2.1",
+          });
+        const added = yield* service
+          .add({ lessonThreadId: thread.threadId, title: input.title, units })
+          .pipe(Effect.mapError(fail));
+        // A plan made mid-lesson starts where the lesson is, not at a skip the learner never asked for.
+        const course =
+          current === undefined
+            ? added
+            : yield* service
+                .update({ courseId: added.id, position: { unit: current } })
+                .pipe(Effect.mapError(fail));
         return {
-          ...(yield* service
-            .add({ lessonThreadId: thread.threadId, title: input.title, units: input.units })
-            .pipe(Effect.mapError(fail))),
+          ...course,
+          ...(course.kind === "ours" ? { lessonPlan: lessonPlan(course) } : {}),
           message: COURSE_PROGRESS_NOTE,
         };
       }
@@ -257,6 +331,8 @@ const handlers = {
         courseId: current.id,
         ...(current.position ? { position: current.position } : {}),
         unit: unitLine(current, index),
+        ...(current.kind === "ours" ? { number: planNumbers(current.units)[index] } : {}),
+        ...movedPlan(readCourse, current),
         ...(details.youtubeId
           ? {
               youtubeId: details.youtubeId,
@@ -325,6 +401,7 @@ const handlers = {
         courseId: updated.id,
         ...(updated.position ? { position: updated.position } : {}),
         ...(input.unit === undefined ? {} : { unit: unitLine(updated, input.unit - 1) }),
+        ...movedPlan(course, updated),
         ...(input.pset === undefined
           ? {}
           : { pset: input.pset, referencesSaved: input.references?.length ?? 0 }),

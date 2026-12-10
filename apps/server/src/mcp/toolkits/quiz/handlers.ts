@@ -277,6 +277,21 @@ export const referenceStillLoadingProblem = Effect.fn("quiz.referenceStillLoadin
   },
 );
 
+export const LESSON_PLAN_MISSING =
+  'This lesson has no plan yet, so the learner can\'t see where they are. Call course_add now with a title and a plan of 2–4 units, each with 2–4 sections ("Name: what it teaches"), built from the topic, depth, why and their answers. If teaching has already started, list what was taught first and pass current as the section you are on (such as "2.1"). Then teach that section from zero, headed with its number, before posting this card.';
+
+// APP-219: a lesson teaches through a plan the learner can see; a course lesson's course is its plan.
+const lessonWithoutPlan = Effect.gen(function* () {
+  const { caller } = yield* loadCaller().pipe(Effect.orElseSucceed(() => ({ caller: undefined })));
+  if (caller?.tags?.includes("lesson") !== true || caller.sideChat !== undefined) return false;
+  const courses = yield* Effect.serviceOption(CourseService.CourseService);
+  if (Option.isNone(courses)) return false;
+  return yield* courses.value.get({ lessonThreadId: caller.id }).pipe(
+    Effect.as(false),
+    Effect.orElseSucceed(() => true),
+  );
+});
+
 const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: {
   readonly reply: string;
   readonly source: string;
@@ -296,6 +311,11 @@ const refuseCardProblem = Effect.fn("quiz.refuseCardProblem")(function* (input: 
   /** Quiz options and wrong ideas: checked for unpaired $ only, since they state wrong ideas on purpose. */
   readonly options?: ReadonlyArray<string>;
 }) {
+  if (input.purpose !== "opening-check" && (yield* lessonWithoutPlan))
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: LESSON_PLAN_MISSING,
+    });
   const staleReference = yield* referenceStillLoadingProblem(
     `${input.verdict ?? ""}\n${input.reply}`,
   );

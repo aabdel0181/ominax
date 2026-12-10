@@ -12,7 +12,11 @@ import * as DateTime from "effect/DateTime";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import * as NodeServices from "@effect/platform-node/NodeServices";
+
 import * as CourseService from "../../../course/CourseService.ts";
+import * as ServerConfig from "../../../config.ts";
+import * as ServerSettings from "../../../serverSettings.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
@@ -203,5 +207,91 @@ it.effect("course progress asks before skipping taught units", () =>
       ),
     );
     expect(result).toHaveBeenCalledTimes(4);
+  }),
+);
+
+it.effect("a lesson plan made mid-lesson starts at current and shows the learner's place", () =>
+  Effect.gen(function* () {
+    const threadId = ThreadId.make("lesson");
+    let course: Course | undefined;
+    const dependencies = Layer.mergeAll(
+      Layer.mock(CourseService.CourseService)({
+        add: (input) =>
+          Effect.sync(() => {
+            course = {
+              id: "plan",
+              kind: "ours",
+              title: "title" in input ? input.title : "",
+              lessonThreadId: threadId,
+              createdAt: "2026-01-01T00:00:00Z",
+              units: ("units" in input ? input.units : []).map((unit) => ({
+                ...(typeof unit === "string" ? { title: unit } : unit),
+                hasText: false,
+                prepared: { plan: false, quiz: false },
+              })),
+              prepThreadIds: [],
+            };
+            return course;
+          }),
+        update: ({ position }) =>
+          Effect.sync(() => (course = { ...course!, ...(position ? { position } : {}) })),
+        get: () => Effect.sync(() => course!),
+      }),
+      Layer.mock(ThreadManagement.ThreadManagementService)({
+        getThreadShell: () => Effect.succeed(McpToolAccessTestkit.liveThreadShell(threadId)),
+        getProjectThreadRecords: () => Effect.succeed({ messages: [], turnItems: [] } as never),
+      }),
+      // course_add's source path needs these; an own course never reaches them.
+      NodeServices.layer,
+      Layer.mock(ProcessRunner.ProcessRunner)({}),
+      Layer.succeed(ServerConfig.ServerConfig, {} as never),
+      Layer.mock(ServerSettings.ServerSettingsService)({}),
+      Layer.succeed(McpInvocationContext.McpInvocationContext, {
+        environmentId: EnvironmentId.make("test"),
+        requestNamespace: "test",
+        thread: {
+          threadId,
+          providerSessionId: "test",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        capabilities: new Set(["orchestration" as const]),
+        issuedAt: 0,
+      }),
+    );
+    const [added, moved, long] = yield* Effect.gen(function* () {
+      const toolkit = yield* CourseToolkit;
+      const invoke = (name: "course_add" | "course_update", input: object) =>
+        toolkit.handle(name, input as never).pipe(Stream.unwrap, Stream.runCollect);
+      const plan = [
+        { unit: "Frames", sections: ["Where a point is", "Poses"] },
+        { unit: "Chaining", sections: ["Base to camera"] },
+      ];
+      const added = yield* invoke("course_add", { title: "Robotics", plan, current: "1.2" });
+      // The plan's own next unit needs no skip card, and the app shows the plan again.
+      const moved = yield* invoke("course_update", { position: { unit: 3 } });
+      const lectures = Array.from({ length: 60 }, (_, index) => `Lecture ${index + 1}`);
+      const long = yield* invoke("course_add", { title: "Talks", units: lectures, current: 30 });
+      return [added.at(-1)?.result, moved.at(-1)?.result, long.at(-1)?.result] as const;
+    }).pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(CourseHandlers.layer).pipe(
+          Layer.provideMerge(dependencies),
+        ),
+      ),
+    );
+    expect(added).toMatchObject({ position: { unit: 2 } });
+    // med (2026-12-10): units with numbered sections, so notes can be headed 1.1, 1.2, 2.1.
+    expect((added as { lessonPlan: string }).lessonPlan).toBe(
+      "**Lesson plan: Robotics** (you are on 1.2)\n\n**Unit 1: Frames**\n\n- 1.1 Where a point is\n- **1.2 Poses** ← you are here\n\n**Unit 2: Chaining**\n\n- 2.1 Base to camera",
+    );
+    expect((moved as { lessonPlan: string }).lessonPlan).toContain(
+      "**2.1 Base to camera** ← you are here",
+    );
+    // Every lecture of a caption-less YouTube course is a unit; the plan shows 40 near the learner.
+    const longPlan = (long as { lessonPlan: string }).lessonPlan.split("\n");
+    expect(longPlan.slice(2, 4)).toEqual(["- …20 earlier", "- 21. Lecture 21"]);
+    expect(longPlan).toContain("- **30. Lecture 30** ← you are here");
+    expect(longPlan.length).toBe(43);
   }),
 );

@@ -1,4 +1,5 @@
 import {
+  CourseError,
   EnvironmentId,
   ProviderInstanceId,
   RunId,
@@ -2198,6 +2199,61 @@ it.effect("refuses a card verdict that says the saved pset reference is still lo
           getThreadShell: () => Effect.succeed(shell),
         }),
         Layer.mock(CourseService.CourseService)({ get: () => Effect.succeed(course) }),
+      ),
+    ),
+  );
+});
+
+it.effect("a lesson with no plan gets one before any card but its opening check", () => {
+  const threadId = ThreadId.make("quiz-plan-test");
+  const shell = { ...McpToolAccessTestkit.liveThreadShell(threadId), tags: ["lesson"] };
+  return Effect.gen(function* () {
+    const toolkit = yield* QuizToolkit;
+    const send = (purpose?: "opening-check") =>
+      toolkit
+        .handle("question_card", {
+          terms: [],
+          reply: "A short framing sentence.",
+          source: "",
+          question: "What do you picture when someone says a robot 'knows where it is'?",
+          ...(purpose === undefined ? { keyPoints: ["It has a reference point."] } : { purpose }),
+        })
+        .pipe(
+          Stream.unwrap,
+          Stream.runCollect,
+          Effect.map((result) => result.at(-1)?.result),
+        );
+    expect(yield* send()).toMatchObject({
+      code: "invalid_request",
+      message: QuizHandlers.LESSON_PLAN_MISSING,
+    });
+    expect(yield* send("opening-check")).not.toMatchObject({
+      message: QuizHandlers.LESSON_PLAN_MISSING,
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        McpToolAccess.HandlersLayer.layer(QuizHandlers.layer),
+        Layer.succeed(McpInvocationContext.McpInvocationContext, {
+          environmentId: EnvironmentId.make("quiz-plan-environment"),
+          requestNamespace: "quiz-plan-session",
+          thread: {
+            threadId,
+            providerSessionId: "quiz-plan-session",
+            providerInstanceId: ProviderInstanceId.make("codex"),
+          },
+          client: undefined,
+          capabilities: new Set(["orchestration" as const]),
+          issuedAt: 0,
+        } satisfies McpInvocationContext.McpInvocationScope),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadShell: () => Effect.succeed(shell),
+          getProjectThreadRecords: () => Effect.succeed({ messages: [], turnItems: [] } as never),
+        }),
+        Layer.mock(CourseService.CourseService)({
+          get: () =>
+            Effect.fail(new CourseError({ message: "No course is linked to this lesson." })),
+        }),
       ),
     ),
   );
