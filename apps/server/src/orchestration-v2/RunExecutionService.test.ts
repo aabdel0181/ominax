@@ -4279,6 +4279,8 @@ it.effect("a lesson keeps the lesson plan from course_update but nothing else in
 );
 
 it("resolves every course answer tool before redacting", () => {
+  // A lesson's web_read can open a pset solution page; clients get only the compacted row.
+  assert.isTrue(RunExecutionService.COURSE_ANSWER_TOOLS.has("web_read"));
   for (const name of RunExecutionService.COURSE_ANSWER_TOOLS) {
     assert.strictEqual(resolveT3McpToolId(`mcp__t3-code__${name}`), name);
   }

@@ -142,7 +142,6 @@ import * as CourseService from "../course/CourseService.ts";
 import { routineSpan } from "@t3tools/shared/observability";
 import { WebReadTool, WebReadToolkit } from "./toolkits/web/tools.ts";
 import * as WebReadHandlers from "./toolkits/web/handlers.ts";
-import * as WebReadRegistry from "./WebReadRegistry.ts";
 
 const mcpResourceMetadataUrl = (request: HttpServerRequest.HttpServerRequest) =>
   requestUrl(request).pipe(
@@ -1171,7 +1170,6 @@ const registerCourseReferenceFetch = Effect.fn("McpHttpServer.registerCourseRefe
 const registerWebRead = Effect.fn("McpHttpServer.registerWebRead")(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const threads = yield* ThreadManagementService.ThreadManagementService;
-  const registry = yield* WebReadRegistry.WebReadRegistry;
   const built = yield* decodeAsAdvertised(WebReadToolkit);
   yield* registerImageTool(
     WebReadTool,
@@ -1183,7 +1181,6 @@ const registerWebRead = Effect.fn("McpHttpServer.registerWebRead")(function* () 
       effect.pipe(
         Effect.provideService(ServerConfig.ServerConfig, config),
         Effect.provideService(ThreadManagementService.ThreadManagementService, threads),
-        Effect.provideService(WebReadRegistry.WebReadRegistry, registry),
       ),
     "web_read",
     (error) =>
@@ -1678,9 +1675,7 @@ const layerCourseReferenceToolkit = imageToolRegistration(
   registerCourseReferenceFetch(),
   CourseHandlers.referenceLayer,
 );
-const layerWebReadToolkit = imageToolRegistration(registerWebRead(), WebReadHandlers.layer).pipe(
-  Layer.provide(WebReadRegistry.layer),
-);
+const layerWebReadToolkit = imageToolRegistration(registerWebRead(), WebReadHandlers.layer);
 
 export const layerHtmlToolkit = Layer.mergeAll(
   toolkitRegistration(HtmlRenderToolkit, HtmlHandlers.layerRender),

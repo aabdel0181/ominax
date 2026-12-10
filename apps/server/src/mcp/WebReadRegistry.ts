@@ -1,11 +1,10 @@
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 
-const trimUrl = (value: string) => value.replace(/[).,>\]]+$/u, "");
+// The URL checked is the URL fetched: no trimming here (a trimmed check would let a fetch append
+// characters an allowed link lacks). Links pulled from message text are trimmed where they're found.
 const canonical = (value: string) => {
   try {
-    const url = new URL(trimUrl(value));
+    const url = new URL(value);
     if (url.protocol !== "https:") return undefined;
     url.hash = "";
     if (url.pathname !== "/") url.pathname = url.pathname.replace(/\/$/u, "");
@@ -44,32 +43,30 @@ export function webReadAllows(allowedLinks: ReadonlyArray<string>, raw: string):
   });
 }
 
-/** Links WebSearch returned per thread; lessons strip them from stored turn items (APP-175). */
-export class WebReadRegistry extends Context.Service<
-  WebReadRegistry,
-  {
-    readonly record: (threadId: string, urls: ReadonlyArray<string>) => Effect.Effect<void>;
-    readonly recorded: (threadIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<string>>;
-  }
->()("t3/mcp/WebReadRegistry") {}
+/**
+ * Links a finished WebSearch returned. Search results carry a title; the item Claude's adapter builds
+ * for WebFetch (even a refused one) carries the model's own URL with no title, and patterns hold
+ * the model's query or opened pages, so neither counts: a page could make the model name any URL.
+ */
+const searchResultUrls = (item: OrchestrationV2TurnItem): ReadonlyArray<string> =>
+  item.type === "web_search" && item.status === "completed"
+    ? (item.results ?? []).flatMap((result) =>
+        result.title !== undefined && result.url !== undefined ? [result.url] : [],
+      )
+    : [];
 
-// In memory: a server restart forgets search results, and the tutor searches again. One module-level
-// map, so the run service and the MCP handler share it however their layers are built.
-const urls = new Map<string, Set<string>>();
-const service = WebReadRegistry.of({
-  record: Effect.fn("WebReadRegistry.record")((threadId, values) =>
-    Effect.sync(() => {
-      const set = urls.get(threadId) ?? new Set<string>();
-      for (const value of values) {
-        const normalized = canonical(value);
-        if (normalized) set.add(normalized);
-      }
-      urls.set(threadId, set);
-    }),
-  ),
-  recorded: Effect.fn("WebReadRegistry.recorded")((threadIds) =>
-    Effect.sync(() => threadIds.flatMap((threadId) => [...(urls.get(threadId) ?? [])])),
-  ),
-});
+// In memory, per thread: lessons strip search results from stored turn items (APP-175), and a
+// server restart forgets them, so the tutor searches again. Capped so a long lesson stays small.
+const MAX_LINKS_PER_THREAD = 500;
+const links = new Map<string, Set<string>>();
 
-export const layer = Layer.succeed(WebReadRegistry, service);
+export function recordSearchResults(item: OrchestrationV2TurnItem) {
+  const urls = searchResultUrls(item);
+  if (urls.length === 0) return;
+  const set = links.get(item.threadId) ?? new Set<string>();
+  for (const url of urls) if (set.size < MAX_LINKS_PER_THREAD) set.add(url);
+  links.set(item.threadId, set);
+}
+
+export const recordedLinks = (threadIds: ReadonlyArray<string>): ReadonlyArray<string> =>
+  threadIds.flatMap((threadId) => [...(links.get(threadId) ?? [])]);

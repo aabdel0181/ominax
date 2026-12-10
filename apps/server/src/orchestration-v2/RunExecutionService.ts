@@ -803,9 +803,6 @@ export const layer: Layer.Layer<
     const finalizationObserver = yield* RunFinalizationService.RunFinalizationObserver;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
-    const webReadRegistry = Option.getOrUndefined(
-      yield* Effect.serviceOption(WebReadRegistry.WebReadRegistry),
-    );
     const courses = Option.getOrElse(
       yield* Effect.serviceOption(CourseService.CourseService),
       () => CourseService.unavailable,
@@ -2017,20 +2014,8 @@ export const layer: Layer.Layer<
         }) {
           if (!accepted) return;
           // Redacted before anything keeps it: the stream filter, child tracking, every write.
-          if (
-            lessonThread &&
-            webReadRegistry !== undefined &&
-            providerEvent.type === "turn_item.updated" &&
-            providerEvent.turnItem.type === "web_search"
-          )
-            yield* webReadRegistry.record(providerEvent.turnItem.threadId, [
-              ...(providerEvent.turnItem.patterns ?? []).filter((pattern) =>
-                pattern.includes("https://"),
-              ),
-              ...(providerEvent.turnItem.results ?? []).flatMap((result) =>
-                result.url ? [result.url] : [],
-              ),
-            ]);
+          if (lessonThread && providerEvent.type === "turn_item.updated")
+            WebReadRegistry.recordSearchResults(providerEvent.turnItem);
           const event = lessonThread ? withoutLessonSecrets(providerEvent) : providerEvent;
           if (
             event.type === "provider_turn.updated" &&

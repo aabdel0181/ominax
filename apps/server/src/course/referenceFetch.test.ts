@@ -25,7 +25,7 @@ describe("course reference fetch", () => {
     Effect.gen(function* () {
       const httpRedirect = yield* fetchCourseReference({
         url: "https://example.com/file",
-        httpsOnly: true,
+        kind: "lesson-web",
         lookup,
         fetchImpl: () =>
           Promise.resolve(
@@ -33,9 +33,16 @@ describe("course reference fetch", () => {
           ),
       }).pipe(Effect.flip);
       assert.include(httpRedirect.message, "https");
+      const httpLink = yield* fetchCourseReference({
+        url: "http://example.com/file",
+        kind: "lesson-web",
+        lookup,
+        fetchImpl: () => Promise.resolve(new Response("x", { status: 200 })),
+      }).pipe(Effect.flip);
+      assert.include(httpLink.message, "https");
       const text = yield* fetchCourseReference({
         url: "https://example.com/model.urdf",
-        httpsOnly: true,
+        kind: "lesson-web",
         lookup,
         fetchImpl: () =>
           Promise.resolve(
@@ -59,7 +66,6 @@ describe("course reference fetch", () => {
         const read = (url: string, response: () => Response) =>
           fetchCourseReference({
             url,
-            httpsOnly: true,
             kind: "lesson-web",
             lookup,
             audit: { stateDir, threadId: "lesson-thread" },

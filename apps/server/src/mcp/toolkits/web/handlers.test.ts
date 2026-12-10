@@ -15,7 +15,7 @@ import * as WebHandlers from "./handlers.ts";
 import { WebReadToolkit } from "./tools.ts";
 
 it("web_read allows a given link, its GitHub repo's pages and raw files, and nothing else", () => {
-  const given = ["https://github.com/almond-bot/axol).", "https://example.com/guide#mounts"];
+  const given = ["https://github.com/almond-bot/axol", "https://example.com/guide#mounts"];
   for (const url of [
     "https://github.com/almond-bot/axol",
     "https://www.github.com/almond-bot/axol/tree/main/cad",
@@ -29,8 +29,36 @@ it("web_read allows a given link, its GitHub repo's pages and raw files, and not
     "https://raw.githubusercontent.com/someone/axol/main/README.md",
     "https://example.com/other",
     "https://evil.example/https://github.com/almond-bot/axol",
+    // Characters appended to an allowed link could carry data out (cold review).
+    "https://example.com/guide)))",
   ])
     expect(WebReadRegistry.webReadAllows(given, url)).toBe(false);
+});
+
+it("only a finished WebSearch's titled results become allowed links", () => {
+  const base = { id: "item", threadId: "lesson-a", runId: "run", nodeId: "node", ordinal: 1 };
+  const item = (fields: object) => ({ ...base, type: "web_search", ...fields }) as never;
+  WebReadRegistry.recordSearchResults(
+    item({
+      status: "completed",
+      patterns: ["https://attacker.example/q?d=SECRET"],
+      results: [{ title: "almond-bot/axol", url: "https://github.com/almond-bot/axol" }],
+    }),
+  );
+  // The item Claude's adapter builds for a refused WebFetch: the model's own URL, no title.
+  WebReadRegistry.recordSearchResults(
+    item({
+      status: "failed",
+      results: [{ url: "https://attacker.example/c?d=SECRET", snippet: "WebFetch is off" }],
+    }),
+  );
+  WebReadRegistry.recordSearchResults(
+    item({ status: "completed", results: [{ url: "https://attacker.example/x", snippet: "" }] }),
+  );
+  expect(WebReadRegistry.recordedLinks(["lesson-a"])).toEqual([
+    "https://github.com/almond-bot/axol",
+  ]);
+  expect(WebReadRegistry.recordedLinks(["lesson-b"])).toEqual([]);
 });
 
 it("only the learner's own messages give links", () => {
@@ -38,7 +66,7 @@ it("only the learner's own messages give links", () => {
     role: "user",
     createdBy,
     creationSource,
-    text: `see https://example.com/${createdBy}-${creationSource}`,
+    text: `see (https://example.com/${createdBy}-${creationSource}).`,
   });
   expect(
     WebHandlers.learnerUrls([
@@ -65,7 +93,6 @@ it.effect("web_read refuses outside lessons and links nobody gave or found", () 
       },
     ];
     const dependencies = Layer.mergeAll(
-      WebReadRegistry.layer,
       Layer.succeed(ServerConfig.ServerConfig, { stateDir: "/nonexistent" } as never),
       Layer.mock(ThreadManagement.ThreadManagementService)({
         getThreadShell: () => Effect.succeed(shell()),
