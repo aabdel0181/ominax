@@ -54,8 +54,9 @@ With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still me
 (`--skip-build` reuses `apps/web/dist`), boots a throwaway server in a temp home, and drives
 Chromium through New lesson, a plain Send during a reply (the reply restarts with it), and a
 queued send during a reply. Failures write a screenshot, console errors, and the server log to
-`--out`. It checks the basic flow only: Replay can't steer a turn in place, so Claude's active
-steering and provider refusals stay covered by `SteeringCompletion.integration.test.ts`.
+`--out`. It checks the basic flow only: Replay can't steer a turn in place, so active steering is
+covered by the Story test `apps/server/src/orchestration-v2/story/specs/steering-completion.story.ts`
+and the fork's provider refusals by `SteeringCompletion.integration.test.ts`.
 
 ### Reusable dev credential
 

@@ -1776,24 +1776,22 @@ const ConversationTimeline = memo(function ConversationTimeline({
               {footerStatus}
             </div>
           )}
-          {hideEmptyPlaceholder ? null : (
-            emptyPlaceholder !== undefined ? (
-              <p className="text-center text-sm text-muted-foreground">{emptyPlaceholder}</p>
-            ) : (
-              <Empty size="compact">
-                <EmptyMedia variant="icon">
-                  <MessageSquareIcon />
-                </EmptyMedia>
-                <EmptyHeader>
-                  <EmptyTitle>
-                    <T>No messages yet</T>
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    <T>Send a message to start the conversation.</T>
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            )
+          {hideEmptyPlaceholder ? null : emptyPlaceholder !== undefined ? (
+            <p className="text-center text-sm text-muted-foreground">{emptyPlaceholder}</p>
+          ) : (
+            <Empty size="compact">
+              <EmptyMedia variant="icon">
+                <MessageSquareIcon />
+              </EmptyMedia>
+              <EmptyHeader>
+                <EmptyTitle>
+                  <T>No messages yet</T>
+                </EmptyTitle>
+                <EmptyDescription>
+                  <T>Send a message to start the conversation.</T>
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
         </div>
       </>

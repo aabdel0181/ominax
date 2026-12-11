@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date, effecttsgo/global-console -- Host-side browser automation.
 // Scripted learner on Replay: New lesson, a plain (queued) Send mid-reply, a steered send mid-reply.
-// It checks the basic flow only; Claude's in-place steering and the provider refusals are
-// pinned by SteeringCompletion.integration.test.ts. Usage: vp run learner-e2e [--skip-build] [--out <dir>]
+// It checks the basic flow only; in-place steering is pinned by story/specs/steering-completion.story.ts
+// and the provider refusals by SteeringCompletion.integration.test.ts. Usage: vp run learner-e2e [--skip-build] [--out <dir>]
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";

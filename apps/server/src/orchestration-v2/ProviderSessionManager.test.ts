@@ -2629,6 +2629,7 @@ it.effect("ProviderSessionManagerV2 gives lessons no MCP servers from settings",
       projectOverride: true,
       lesson: { topic: "Hash maps", depth: "working", purpose: "outcome" },
       toolOverrides: { skills: { "grill-me": false } },
+      disabledAgentMcpServers: ["figma"],
       mcpServers: {
         docs: {
           enabled: true,
@@ -2638,6 +2639,8 @@ it.effect("ProviderSessionManagerV2 gives lessons no MCP servers from settings",
     });
     assert.deepEqual(captured?.tools?.servers, []);
     assert.deepEqual(captured?.tools?.disabledSkills, ["grill-me"]);
+    // The agent's own servers the user turned off stay off in lessons too.
+    assert.deepEqual(captured?.tools?.disabledAgentMcpServers, ["figma"]);
   }),
 );
 

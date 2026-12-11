@@ -578,7 +578,7 @@ export const layerWithOptions = (
             // Lessons and side chats get only T3's own MCP server on every provider (APP-137).
             const tools =
               thread.lesson !== undefined || thread.sideChat !== undefined
-                ? agentTools([], resolved.disabledSkills)
+                ? agentTools([], resolved.disabledSkills, resolved.disabledAgentMcpServers)
                 : yield* withEnvironmentReferences(threadId, resolved);
             const entries = Object.values(settings.projectSettingsOverrides);
             const browserOverridden = entries.some(

@@ -413,7 +413,9 @@ export function linkPairingNotice(
     case "offline":
       return {
         title: resolve(msg`${{ target }} is not online in ${{ app: T3_LEARN_PRODUCT_NAME }}.`),
-        detail: resolve(msg`Start ${{ app: T3_LEARN_PRODUCT_NAME }} there, then reconnect to link without a pairing code.`),
+        detail: resolve(
+          msg`Start ${{ app: T3_LEARN_PRODUCT_NAME }} there, then reconnect to link without a pairing code.`,
+        ),
         reconnect: true,
       };
   }
