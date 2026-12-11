@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- fixtures build reference files with Node's fs
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as NodeFSP from "node:fs/promises";

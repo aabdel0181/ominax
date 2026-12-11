@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Startup ownership probing must use the native SQLite lock before Electron is ready.
+// oxlint-disable effecttsgo/node-builtin-import -- Startup ownership probing must use the native SQLite lock before Electron is ready.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";

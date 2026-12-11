@@ -12,7 +12,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Version output must flush before Electron exits, without acquiring the runtime.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- The migration runs synchronously before Effect services are assembled.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The migration runs synchronously before Effect services are assembled.
 import * as NodePath from "node:path";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";

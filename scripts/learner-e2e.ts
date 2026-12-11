@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off globalConsole:off - Host-side browser automation.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date, effecttsgo/global-console -- Host-side browser automation.
 // Scripted learner on Replay: New lesson, a plain (queued) Send mid-reply, a steered send mid-reply.
 // It checks the basic flow only; Claude's in-place steering and the provider refusals are
 // pinned by SteeringCompletion.integration.test.ts. Usage: vp run learner-e2e [--skip-build] [--out <dir>]

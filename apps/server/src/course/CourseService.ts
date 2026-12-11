@@ -1,4 +1,4 @@
-// @effect-diagnostics effectFnOpportunity:off
+// oxlint-disable effecttsgo/effect-fn-opportunity -- service members are plain generators inside the layer closure
 import {
   Course,
   CourseError,

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalFetchInEffect:off globalTimers:off schemaClassMissingBrand:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- reference downloads, DNS checks and yt-dlp run at the Node boundary
 import * as NodeDnsPromises from "node:dns/promises";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

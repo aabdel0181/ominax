@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalFetchInEffect:off
 import * as NodeZlib from "node:zlib";
 
 const MAX_PDF_IMAGE_PIXELS = 16 * 1024 * 1024;

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalFetchInEffect:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-fetch-in-effect -- pdf.js and course downloads run at the Node boundary
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as NodeFSP from "node:fs/promises";
