@@ -294,6 +294,7 @@ const McpToolUseExpect = Schema.Struct({
   order: Schema.optional(Schema.Array(Schema.String)),
   /** `first` is called, and before any call matching `then`. */
   before: Schema.optional(
+    // oxlint-disable-next-line unicorn/no-thenable -- case files already name the later call `then`
     Schema.Array(Schema.Struct({ first: McpToolUseCall, then: McpToolUseCall })),
   ),
   /**
@@ -2950,17 +2951,20 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         return failed(`Invalid parameters for tool '${name}': Missing key at ["terms"]`);
       const keyed = name === "quiz_card" ? readQuizCard(input) : readQuestionCard(input);
       const priorVisibleText = (testCase.setup.priorTurns ?? [])
-        .filter((turn) => turn.role === "assistant")
-        .flatMap((turn) => [
-          turn.text ?? "",
-          ...(turn.toolCalls ?? []).flatMap((call) =>
-            call.tool === "send_to_user" &&
-            isRecord(call.input) &&
-            typeof call.input.message === "string"
-              ? [call.input.message]
-              : [],
-          ),
-        ])
+        .flatMap((turn) =>
+          turn.role !== "assistant"
+            ? []
+            : [
+                turn.text ?? "",
+                ...(turn.toolCalls ?? []).flatMap((call) =>
+                  call.tool === "send_to_user" &&
+                  isRecord(call.input) &&
+                  typeof call.input.message === "string"
+                    ? [call.input.message]
+                    : [],
+                ),
+              ],
+        )
         .join("\n");
       const verdict = sample.visibleSinceAnswer ? undefined : valueText(input.verdict);
       const withMeanings = foldCardReply(

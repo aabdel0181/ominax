@@ -289,7 +289,9 @@ it.each([
   };
   const save = { tool: "course_update", args: { pset: 2 } };
   const before = [
+    // oxlint-disable-next-line unicorn/no-thenable -- the eval schema's field name
     { first: save, then: { tool: "course_reference_fetch", args: { url: "~pset-1" } } },
+    // oxlint-disable-next-line unicorn/no-thenable -- the eval schema's field name
     { first: save, then: { tool: "course_read" } },
   ];
   assert.equal(failed({ before }, run).length === 0, passes);
