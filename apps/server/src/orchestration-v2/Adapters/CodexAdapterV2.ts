@@ -2933,8 +2933,11 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             nativeThreadId: string,
             nativeTurnId: string,
           ) {
+            // A lesson's guess at the learner's next message could be a card's answer.
             if (
               isDelegatedAppThread(context.input.appThread) ||
+              context.input.appThread.lesson !== undefined ||
+              context.input.appThread.sideChat !== undefined ||
               !(yield* promptSuggestionsEnabled)
             ) {
               return;

@@ -165,7 +165,8 @@ function ThinkingField(props: {
         disabled={props.disabled}
         readOnly={speech?.freezesEditor}
       />
-      {props.environmentId ? (
+      {/* Upstream's mic sets itself up on first press where it can; the opt-in covers the rest. */}
+      {props.environmentId && !speech?.available ? (
         <VoiceOptIn environmentId={props.environmentId} disabled={props.disabled} />
       ) : null}
       {speech ? <TextFieldSpeechControls speech={speech} disabled={props.disabled} /> : null}

@@ -11045,7 +11045,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ),
   );
 
-  it.effect.each(["root", "mcp", "subagent", "remote"] as const)(
+  it.effect.each(["root", "mcp", "subagent", "remote", "lesson"] as const)(
     "asks Claude for suggestions only on threads a person drives (%s)",
     (lineage) =>
       Effect.gen(function* () {
@@ -11072,29 +11072,41 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                     delegatedFrom: null as unknown as undefined,
                   },
                 }
-              : lineage === "subagent"
+              : lineage === "lesson"
                 ? {
                     ...base,
                     appThread: {
                       ...base.appThread,
-                      lineage: {
-                        parentThreadId,
-                        relationshipToParent: "subagent" as const,
-                        rootThreadId: parentThreadId,
-                      },
+                      lesson: {
+                        topic: "Derivatives",
+                        depth: "working",
+                        purpose: "outcome",
+                      } as const,
                     },
                   }
-                : {
-                    ...base,
-                    appThread: {
-                      ...base.appThread,
-                      delegatedFrom: {
-                        environmentId: EnvironmentId.make("environment-claude-suggestion-parent"),
-                        threadId: parentThreadId,
-                        title: "Parent",
+                : lineage === "subagent"
+                  ? {
+                      ...base,
+                      appThread: {
+                        ...base.appThread,
+                        lineage: {
+                          parentThreadId,
+                          relationshipToParent: "subagent" as const,
+                          rootThreadId: parentThreadId,
+                        },
                       },
-                    },
-                  };
+                    }
+                  : {
+                      ...base,
+                      appThread: {
+                        ...base.appThread,
+                        delegatedFrom: {
+                          environmentId: EnvironmentId.make("environment-claude-suggestion-parent"),
+                          threadId: parentThreadId,
+                          title: "Parent",
+                        },
+                      },
+                    };
         yield* harness.runtime.startTurn(input);
         yield* Queue.offer(
           harness.sdkMessages,
