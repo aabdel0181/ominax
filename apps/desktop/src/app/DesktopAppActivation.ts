@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Local socket ownership checks need lstat, an atomic rename, and a directory watch at the Node adapter boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Local socket ownership checks need lstat, an atomic rename, and a directory watch at the Node adapter boundary.
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { pipe } from "effect/Function";
 import * as NodeCrypto from "node:crypto";

@@ -1,5 +1,5 @@
 // These guards run on the raw Node HTTP server before Effect handles requests.
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import type * as NodeHttp from "node:http";
 import type * as NodeStream from "node:stream";

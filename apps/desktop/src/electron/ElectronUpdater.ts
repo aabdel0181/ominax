@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Runs the same shell command electron-updater would, without blocking; the Mac bundle swap must outlive the app.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs the same shell command electron-updater would, without blocking; the Mac bundle swap must outlive the app.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 

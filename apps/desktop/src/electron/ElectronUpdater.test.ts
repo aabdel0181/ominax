@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Runs the macOS swap script and intercepts electron-updater's native spawn.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs the macOS swap script and intercepts electron-updater's native spawn.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";

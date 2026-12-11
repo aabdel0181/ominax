@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- Bound session-bus registration at a native callback boundary.
+// oxlint-disable effecttsgo/global-timers -- Bound session-bus registration at a native callback boundary.
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { Message, MessageType, NameFlag, RequestNameReply, sessionBus } from "dbus-next";
 

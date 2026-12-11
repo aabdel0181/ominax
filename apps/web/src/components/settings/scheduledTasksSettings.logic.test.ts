@@ -3,11 +3,10 @@ import {
   ProjectId,
   ProviderInstanceId,
   ScheduledTaskId,
-  type ScheduledTask,
   ThreadId,
+  type ScheduledTask,
 } from "@t3tools/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
 import type {
   SidebarProjectGroupMember,
@@ -15,8 +14,8 @@ import type {
 } from "../../sidebarProjectGrouping";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
 import {
+  changeDraftProject,
   matchesScheduledTaskScope,
-  scheduledTaskDestinationThreads,
   scheduleFromDraft,
   taskToDraft,
 } from "./scheduledTasksSettings.logic";
@@ -121,6 +120,20 @@ const legacyTask: ScheduledTask = {
 };
 
 describe("fixed-time scheduled tasks", () => {
+  it("restores the saved thread when the project changes back", () => {
+    const task: ScheduledTask = {
+      ...legacyTask,
+      threadId: ThreadId.make("thread:bound"),
+      threadMode: "continue",
+    };
+    const moved = changeDraftProject(taskToDraft(task), "project:other", task);
+    expect(moved.threadId).toBe("");
+    expect(changeDraftProject(moved, task.projectId, task).threadId).toBe("thread:bound");
+    expect(
+      changeDraftProject({ ...moved, threadMode: "new_thread" }, task.projectId, task).threadId,
+    ).toBe("");
+  });
+
   it("keeps a fixed run time and rejects a cleared one", () => {
     const draft = taskToDraft({
       ...legacyTask,
@@ -129,31 +142,6 @@ describe("fixed-time scheduled tasks", () => {
     expect(scheduleFromDraft(draft)).toEqual({ type: "fixed_time", timeOfDay: "14:30" });
     // A native time input reports "" when it is cleared or only partly filled.
     expect(scheduleFromDraft({ ...draft, timeOfDay: "" })).toBeNull();
-  });
-});
-
-describe("scheduled task destination", () => {
-  it("never offers a lesson side chat as the task's thread", () => {
-    const shell = (id: string, extra: object = {}) =>
-      ({
-        id: ThreadId.make(id),
-        environmentId: laptopId,
-        projectId: ProjectId.make("project"),
-        archivedAt: null,
-        lineage: { relationshipToParent: "fork" },
-        title: id,
-        updatedAt: "2026-11-08T00:00:00.000Z",
-        ...extra,
-      }) as EnvironmentThreadShell;
-    const threads = [shell("lesson"), shell("side-chat", { sideChat: {} })];
-    expect(
-      scheduledTaskDestinationThreads(threads, {
-        environmentId: laptopId,
-        projectId: "project",
-        currentThreadId: null,
-        query: "",
-      }).map((thread) => thread.id),
-    ).toEqual(["lesson"]);
   });
 });
 

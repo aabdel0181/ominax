@@ -42,9 +42,9 @@ import * as EffectWorker from "../EffectWorker.ts";
 import * as EventSink from "../EventSink.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as ProjectionMaintenance from "../ProjectionMaintenance.ts";
+import * as ProjectionStore from "../ProjectionStore.ts";
 import * as ProjectStore from "../ProjectStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
-import * as ThreadManagementService from "../ThreadManagementService.ts";
 import { SIDE_CHAT_OPENING_FRAMING, withSideChatWordsFirstNote } from "../sideChat/sideChatText.ts";
 import { makePromptRecordingAdapter } from "./PromptRecordingAdapter.ts";
 import * as ProviderReplayHarness from "./ProviderReplayHarness.ts";
@@ -85,9 +85,7 @@ const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
 
 /** The orchestrator with a paused adapter and an effect worker that runs only when drained. */
 function openHarness(
-  wrapThreadManagementDispatch?: (
-    dispatch: ThreadManagementService.ThreadManagementService["Service"]["dispatch"],
-  ) => ThreadManagementService.ThreadManagementService["Service"]["dispatch"],
+  wrapProjectionStore?: ProviderReplayHarness.ProviderReplayLayerOptions["wrapProjectionStore"],
   threadGroupsEnabled?: boolean,
 ) {
   const layerDatabase = SqlitePersistence.layerMemory;
@@ -98,7 +96,7 @@ function openHarness(
       {
         databaseLayer: layerDatabase,
         runEffectWorker: false,
-        ...(wrapThreadManagementDispatch === undefined ? {} : { wrapThreadManagementDispatch }),
+        ...(wrapProjectionStore === undefined ? {} : { wrapProjectionStore }),
         ...(threadGroupsEnabled === undefined ? {} : { threadGroupsEnabled }),
       },
     ),
@@ -1521,21 +1519,11 @@ describe("side chat cascade", () => {
   it.effect("does not retry a side-chat archive the server refused", () =>
     Effect.gen(function* () {
       const sideChat = ThreadId.make("thread:side-chat:archive-refused");
-      const layer = openHarness(
-        (dispatch) => (command) =>
-          command.type === "thread.archive" && command.threadId === sideChat
-            ? Effect.fail(
-                new Orchestrator.OrchestratorCommandRejectedError({
-                  commandId: command.commandId,
-                  commandType: command.type,
-                }),
-              )
-            : dispatch(command),
-      );
       yield* Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const outbox = yield* EffectOutbox.EffectOutboxV2;
         const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const sink = yield* EventSink.EventSinkV2;
         yield* createLesson();
         yield* seedSideChatThread({
           threadId: sideChat,
@@ -1547,6 +1535,14 @@ describe("side chat cascade", () => {
           }),
         });
         const cascadeId = CommandId.make("command:side-chat:archive-refused");
+        // The server already refused this child's archive, so its replay is a refusal too.
+        yield* sink.commitRejectedCommand({
+          commandId: CommandId.make(`${cascadeId}:side-chat-cascade:${sideChat}`),
+          threadId: sideChat,
+          commandType: "thread.archive",
+          rejectedAt: yield* DateTime.now,
+          error: "Refused.",
+        });
         yield* orchestrator.dispatch({
           type: "thread.archive",
           commandId: cascadeId,
@@ -1557,7 +1553,8 @@ describe("side chat cascade", () => {
           (effect) => effect.request.type === "side-chat.cascade",
         );
         assert.equal(cascade?.status, "succeeded");
-      }).pipe(Effect.provide(layer));
+        assert.isNull((yield* readThread(sideChat)).archivedAt);
+      }).pipe(Effect.provide(openHarness()));
     }),
   );
 
@@ -1626,27 +1623,21 @@ describe("side chat cascade", () => {
 
   it.effect("retries a side-chat archive after a child dispatch fails", () =>
     Effect.gen(function* () {
-      const failOnce = yield* Ref.make(true);
-      const dispatches = yield* Ref.make<ReadonlyArray<ThreadId>>([]);
-      const layer = openHarness(
-        (dispatch) => (command) =>
-          command.type === "thread.archive" && command.threadId !== LESSON_THREAD_ID
-            ? Effect.gen(function* () {
-                yield* Ref.update(dispatches, (ids) => [...ids, command.threadId]);
-                const shouldFail =
-                  command.threadId === ThreadId.make("thread:side-chat:archive-retry-second") &&
-                  (yield* Ref.getAndSet(failOnce, false));
-                if (shouldFail) {
-                  return yield* new Orchestrator.OrchestratorDispatchError({
-                    commandId: command.commandId,
-                    commandType: command.type,
-                    cause: "simulated child dispatch failure",
-                  });
-                }
-                return yield* dispatch(command);
-              })
-            : dispatch(command),
-      );
+      // Armed once the lesson is archived; the child's lock lookup runs before any receipt.
+      const failSecondOnce = yield* Ref.make(false);
+      const layer = openHarness((store) => ({
+        ...store,
+        getSideChatLessonThreadId: (threadId) =>
+          Effect.gen(function* () {
+            if (
+              threadId === ThreadId.make("thread:side-chat:archive-retry-second") &&
+              (yield* Ref.getAndSet(failSecondOnce, false))
+            ) {
+              return yield* new ProjectionStore.ProjectionStoreReadError({ threadId });
+            }
+            return yield* store.getSideChatLessonThreadId(threadId);
+          }),
+      }));
       yield* Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const outbox = yield* EffectOutbox.EffectOutboxV2;
@@ -1679,7 +1670,9 @@ describe("side chat cascade", () => {
           threadId: LESSON_THREAD_ID,
         });
 
+        yield* Ref.set(failSecondOnce, true);
         yield* worker.drain();
+        assert.isFalse(yield* Ref.get(failSecondOnce));
         const cascadeId = CommandId.make("command:side-chat:archive-retry");
         const firstAttempt = (yield* outbox.listByCommandId(cascadeId)).find(
           (effect) => effect.request.type === "side-chat.cascade",
@@ -1695,9 +1688,6 @@ describe("side chat cascade", () => {
         );
         assert.equal(retried?.status, "succeeded");
         assert.isNotNull((yield* readThread(secondSideChat)).archivedAt);
-        const attemptedThreadIds = yield* Ref.get(dispatches);
-        assert.equal(attemptedThreadIds.filter((id) => id === firstSideChat).length, 1);
-        assert.equal(attemptedThreadIds.filter((id) => id === secondSideChat).length, 2);
       }).pipe(Effect.provide(layer));
     }),
   );

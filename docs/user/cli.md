@@ -18,11 +18,12 @@ See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL h
 
 ## Background service and updates
 
-| Command                               | Description                                                                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ominax service`                      | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
-| `ominax update [version]`             | Update `ominax` and the service (`--allow-downgrade`, `--yes`).                                                                                     |
-| `ominax install` / `ominax uninstall` | Install or remove the `ominax` launcher and background service (keeps `~/.ominax/userdata`).                                                        |
+| Command                   | Description                                                                                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ominax service`          | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
+| `ominax update [version]` | Update `ominax` and the service (`--allow-downgrade`, `--yes`).                                                                                     |
+| `ominax install`          | Install this version as the `ominax` command. To install the background service, run `ominax service install`.                                      |
+| `ominax uninstall`        | Remove the launcher, background service, and downloaded versions (keeps `~/.ominax/userdata` and `service.env`).                                    |
 
 ## Threads, projects, and workflows
 

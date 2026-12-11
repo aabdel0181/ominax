@@ -196,6 +196,7 @@ export interface ThreadRightPanelState {
   /** The side-chat tab last made active, kept while it is open; the Map marks what it shows. */
   lastSideChatSurfaceId?: SideChatSurface["id"];
   proactiveSubagentsKey?: string;
+  proactivePullRequestsKey?: string;
 }
 
 export interface ThreadPanelVisibility {
@@ -219,7 +220,8 @@ interface RightPanelStoreState {
   openProactive: (
     ref: ScopedThreadRef,
     request:
-      | Extract<RightPanelSurface, { kind: "pull-request" | "pull-requests" }>
+      | Extract<RightPanelSurface, { kind: "pull-request" }>
+      | (Extract<RightPanelSurface, { kind: "pull-requests" }> & { key?: string })
       | { kind: "subagents"; key: string }
       | { kind: "diff"; turnId: RunId },
     expectedUserActionRevision: number,
@@ -690,7 +692,8 @@ const updateThreadStateMap = (
     next.surfaces.length === 0 &&
     !next.dismissedDeviceSurfaceIds?.length &&
     next.proactiveDiffTurnId === undefined &&
-    next.proactiveSubagentsKey === undefined
+    next.proactiveSubagentsKey === undefined &&
+    next.proactivePullRequestsKey === undefined
   ) {
     if (!(threadKey in byThreadKey)) return byThreadKey;
     const { [threadKey]: _removed, ...rest } = byThreadKey;
@@ -1115,6 +1118,9 @@ export function migratePersistedRightPanelState(
                   ...(typeof validThreadState?.proactiveSubagentsKey === "string"
                     ? { proactiveSubagentsKey: validThreadState.proactiveSubagentsKey }
                     : {}),
+                  ...(typeof validThreadState?.proactivePullRequestsKey === "string"
+                    ? { proactivePullRequestsKey: validThreadState.proactivePullRequestsKey }
+                    : {}),
                   ...(Array.isArray(validThreadState?.dismissedDeviceSurfaceIds)
                     ? {
                         dismissedDeviceSurfaceIds:
@@ -1243,22 +1249,21 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               proactiveSubagentsKey: mergeSubagentsKeys(thread.proactiveSubagentsKey, request.key),
             }));
           }
-          if (
-            (state.userActionRevisionByThreadKey[threadKey] ?? 0) !== expectedUserActionRevision
-          ) {
-            return state;
-          }
+          const current = selectThreadRightPanelState(state.byThreadKey, ref);
+          const offerKey =
+            request.kind === "pull-requests" ? (request.key ?? request.id) : request.id;
+          if (!activateExisting && current.proactivePullRequestsKey === offerKey) return state;
           // Keep an existing PR tab where the user left it when revisiting a thread.
-          if (
-            !activateExisting &&
-            selectThreadRightPanelState(state.byThreadKey, ref).surfaces.some(
-              (entry) => entry.id === request.id,
-            )
-          ) {
-            return state;
-          }
-          opened = true;
-          return automaticUpdate(state, threadKey, (current) => upsertSurface(current, request));
+          opened =
+            (state.userActionRevisionByThreadKey[threadKey] ?? 0) === expectedUserActionRevision &&
+            (activateExisting || !current.surfaces.some((entry) => entry.id === request.id));
+          const surface: RightPanelSurface =
+            request.kind === "pull-requests" ? { id: request.id, kind: request.kind } : request;
+          // Record the offer even when refused, so a revisit does not reopen a closed tab.
+          return automaticUpdate(state, threadKey, (thread) => ({
+            ...(opened ? upsertSurface(thread, surface) : thread),
+            proactivePullRequestsKey: offerKey,
+          }));
         });
         return opened;
       },
@@ -1846,75 +1851,77 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         });
         if (next.byThreadKey !== state.byThreadKey) set(next);
       },
-      reconcileFileSurfaces: (ref, workspaceAvailable) =>
-        set((state) =>
-          automaticUpdate(state, scopedThreadKey(ref), (current) => {
-            if (workspaceAvailable) return current;
-            const surfaces = current.surfaces.filter(
-              (surface) =>
-                surface.kind !== "files" &&
-                (surface.kind !== "file" || surface.attachment !== undefined),
-            );
-            if (surfaces.length === current.surfaces.length) return current;
-            const activeStillExists = surfaces.some(
-              (surface) => surface.id === current.activeSurfaceId,
-            );
-            return {
-              ...current,
-              isOpen: surfaces.length > 0 ? current.isOpen : false,
-              surfaces,
-              activeSurfaceId: activeStillExists
-                ? current.activeSurfaceId
-                : (surfaces.at(-1)?.id ?? null),
-            };
-          }),
-        ),
-      reconcileSideChatSurfaces: (ref, liveThreadIds, mapAvailable) =>
-        set((state) =>
-          automaticUpdate(state, scopedThreadKey(ref), (current) => {
-            let changed = false;
-            const surfaces = current.surfaces.flatMap<RightPanelSurface>((surface) => {
-              if (surface.kind === "thread-map") {
-                if (mapAvailable) return [surface];
-                changed = true;
-                return [];
-              }
-              if (surface.kind !== "lesson-side-chat") return [surface];
-              const topThreadId = sideChatSurfaceTopThreadId(surface);
-              if (!liveThreadIds.has(topThreadId)) {
-                changed = true;
-                return [];
-              }
-              const threadId = liveThreadIds.has(surface.threadId) ? surface.threadId : topThreadId;
-              const firstDead = surface.trail?.findIndex((id) => !liveThreadIds.has(id)) ?? -1;
-              const cut = firstDead < 0 ? surface.trail : surface.trail?.slice(0, firstDead);
-              const position = cut?.indexOf(threadId) ?? -1;
-              // A trail is only worth keeping while it still leads deeper than threadId.
-              const trail =
-                cut !== undefined && position >= 0 && position < cut.length - 1 ? cut : undefined;
-              // The kept trail is a prefix of the old one, so equal lengths mean no change.
-              if (threadId === surface.threadId && trail?.length === surface.trail?.length) {
-                return [surface];
-              }
+      reconcileFileSurfaces: (ref, workspaceAvailable) => {
+        if (workspaceAvailable) return;
+        const state = get();
+        const next = automaticUpdate(state, scopedThreadKey(ref), (current) => {
+          const surfaces = current.surfaces.filter(
+            (surface) =>
+              surface.kind !== "files" &&
+              (surface.kind !== "file" || surface.attachment !== undefined),
+          );
+          if (surfaces.length === current.surfaces.length) return current;
+          const activeStillExists = surfaces.some(
+            (surface) => surface.id === current.activeSurfaceId,
+          );
+          return {
+            ...current,
+            isOpen: surfaces.length > 0 ? current.isOpen : false,
+            surfaces,
+            activeSurfaceId: activeStillExists
+              ? current.activeSurfaceId
+              : (surfaces.at(-1)?.id ?? null),
+          };
+        });
+        if (next.byThreadKey !== state.byThreadKey) set(next);
+      },
+      reconcileSideChatSurfaces: (ref, liveThreadIds, mapAvailable) => {
+        const state = get();
+        const next = automaticUpdate(state, scopedThreadKey(ref), (current) => {
+          let changed = false;
+          const surfaces = current.surfaces.flatMap<RightPanelSurface>((surface) => {
+            if (surface.kind === "thread-map") {
+              if (mapAvailable) return [surface];
               changed = true;
-              return [
-                { id: surface.id, kind: "lesson-side-chat", threadId, ...(trail ? { trail } : {}) },
-              ];
-            });
-            if (!changed) return current;
-            const activeStillExists = surfaces.some(
-              (surface) => surface.id === current.activeSurfaceId,
-            );
-            return {
-              ...current,
-              isOpen: surfaces.length > 0 ? current.isOpen : false,
-              surfaces,
-              activeSurfaceId: activeStillExists
-                ? current.activeSurfaceId
-                : (surfaces.at(-1)?.id ?? null),
-            };
-          }),
-        ),
+              return [];
+            }
+            if (surface.kind !== "lesson-side-chat") return [surface];
+            const topThreadId = sideChatSurfaceTopThreadId(surface);
+            if (!liveThreadIds.has(topThreadId)) {
+              changed = true;
+              return [];
+            }
+            const threadId = liveThreadIds.has(surface.threadId) ? surface.threadId : topThreadId;
+            const firstDead = surface.trail?.findIndex((id) => !liveThreadIds.has(id)) ?? -1;
+            const cut = firstDead < 0 ? surface.trail : surface.trail?.slice(0, firstDead);
+            const position = cut?.indexOf(threadId) ?? -1;
+            // A trail is only worth keeping while it still leads deeper than threadId.
+            const trail =
+              cut !== undefined && position >= 0 && position < cut.length - 1 ? cut : undefined;
+            // The kept trail is a prefix of the old one, so equal lengths mean no change.
+            if (threadId === surface.threadId && trail?.length === surface.trail?.length) {
+              return [surface];
+            }
+            changed = true;
+            return [
+              { id: surface.id, kind: "lesson-side-chat", threadId, ...(trail ? { trail } : {}) },
+            ];
+          });
+          if (!changed) return current;
+          const activeStillExists = surfaces.some(
+            (surface) => surface.id === current.activeSurfaceId,
+          );
+          return {
+            ...current,
+            isOpen: surfaces.length > 0 ? current.isOpen : false,
+            surfaces,
+            activeSurfaceId: activeStillExists
+              ? current.activeSurfaceId
+              : (surfaces.at(-1)?.id ?? null),
+          };
+        });
+        if (next.byThreadKey !== state.byThreadKey) set(next);
+      },
       reconcileTerminalSurfaces: (ref, serverIds, snapshotId) => {
         const state = get();
         const threadKey = scopedThreadKey(ref);
