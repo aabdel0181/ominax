@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { useAtomValue } from "@effect/atom-react";
 import {
   AuthSettingsWriteScope,
@@ -192,7 +193,7 @@ export function McpSignInSheet(props: {
         {canDismiss && settings != null && ownServer ? (
           <Button
             label={gt`Turn off`}
-            accessibilityLabel={gt`Turn off ${{ server }} for agents in T3 Code`}
+            accessibilityLabel={gt`Turn off ${{ server }} for agents in ${{ app: T3_LEARN_PRODUCT_NAME }}`}
             tone="secondary"
             disabled={busy}
             onPress={async () => {

@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { errorDisplayMessage } from "./errors/translatable.ts";
 import {
   type AuthMcpClientAccess,
@@ -411,8 +412,8 @@ export function linkPairingNotice(
       };
     case "offline":
       return {
-        title: resolve(msg`${{ target }} is not online in T3 Code.`),
-        detail: resolve(msg("Start T3 Code there, then reconnect to link without a pairing code.")),
+        title: resolve(msg`${{ target }} is not online in ${{ app: T3_LEARN_PRODUCT_NAME }}.`),
+        detail: resolve(msg`Start ${{ app: T3_LEARN_PRODUCT_NAME }} there, then reconnect to link without a pairing code.`),
         reconnect: true,
       };
   }
