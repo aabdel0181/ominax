@@ -37,6 +37,8 @@ const BUILT_IN_DRIVERS = [
 ];
 // The last line of every Replay showcase turn.
 const REPLY_END = "This turn is a replay.";
+// The showcase reply's first line, written while it still has work to do.
+const REPLY_START = "The project has a single math module.";
 
 // Resolves links through the nearest existing ancestor, so a path that doesn't exist yet counts.
 function realpathOrSelf(path: string): string {
@@ -84,12 +86,10 @@ async function expectNoErrorToast(page: Page): Promise<void> {
 }
 
 /** Waits until a finished reply sits below the message and nothing is running. */
-// Only a finished showcase turn reaches its last line, so this waits out restarts and queues.
-const replyBelow = (page: Page, message: string) =>
-  page.locator(`:text("${REPLY_END}"):below(:text("${message}"))`);
-
 async function waitForReplyBelow(page: Page, message: string): Promise<void> {
-  await replyBelow(page, message).or(errorToast(page)).first().waitFor();
+  // Only a finished showcase turn reaches its last line, so this waits out restarts and queues.
+  const reply = page.locator(`:text("${REPLY_END}"):below(:text("${message}"))`);
+  await reply.or(errorToast(page)).first().waitFor();
   await expectNoErrorToast(page);
   await stopButton(page).waitFor({ state: "detached" });
   await expectNoErrorToast(page);
@@ -151,19 +151,19 @@ async function runLearner(page: Page): Promise<void> {
 
   await check("L2b Ctrl/Cmd-click during a reply steers and restarts it", async () => {
     await sendIdle(page, "And resizing?");
+    // An attempt cut off before it showed anything gets no "Cut off" row, and Stop shows at once.
+    await page.locator(`:text("${REPLY_START}"):below(:text("And resizing?"))`).waitFor();
     const steer = "When should I pick a tree instead?";
     await composer(page).fill(steer);
     await page
       .getByRole("button", { name: "Queue message" })
       .click({ modifiers: ["ControlOrMeta"] });
-    // Replay can't steer in place, so a steer cuts the attempt off and restarts it. An attempt cut
-    // off before it showed anything leaves no "Cut off" row, only the steer's own reply. A refused
-    // steer falls back to the queue instead (its chip shows long before that reply) or errors.
+    // Replay can't steer in place, so a steer cuts the attempt off and restarts it.
+    // A refused steer falls back to the queue instead or errors.
     await page
       .getByText("Cut off by a steer")
       .or(queuedChip(page))
       .or(errorToast(page))
-      .or(replyBelow(page, steer))
       .first()
       .waitFor();
     await expectNoErrorToast(page);
