@@ -576,7 +576,7 @@ it("keeps the interrupted row for a compaction stopped before its provider start
 });
 
 it.each([
-  ["Stopped by user", "You stopped after 1s"],
+  ["Stopped by user", "You stopped after 3s"],
   // The learner didn't stop a reply restarted to read their second card answer.
   [RUN_STOPPED_FOR_CARD_ANSWERS_REASON, "Worked for 1s"],
 ] as const)("folds a stopped run once a newer run has finished after it (%s)", (reason, label) => {

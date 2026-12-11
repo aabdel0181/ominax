@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalDate:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/global-date -- a host-side script driving an installed app
 // Drives an installed T3 Learn through an in-app update from a local feed
 // (T3CODE_DESKTOP_MOCK_UPDATES), up to the point where it quits to install.
 //   node scripts/ominax-update-check.ts --executable <app> --feed-port <port> --expect <version>

@@ -1,5 +1,5 @@
 import { CommandId, type OrchestrationV2SideChat, type ThreadId } from "@t3tools/contracts";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- A deterministic digest is required for the in-memory cache key.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- A deterministic digest is required for the in-memory cache key.
 import * as NodeCrypto from "node:crypto";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";

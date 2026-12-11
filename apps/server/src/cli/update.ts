@@ -160,9 +160,10 @@ export const resolveNewestVersion = Effect.fn("cli.update.resolve_newest")(funct
     );
     const releases = yield* decodeReleaseIndex(body).pipe(
       Effect.mapError(
-        () =>
+        (cause) =>
           new CliUpdateError({
             reason: `The ${T3_LEARN_COMMAND} release index had an unexpected shape.`,
+            cause,
           }),
       ),
     );
@@ -240,15 +241,22 @@ export const repointLauncher = Effect.fn("cli.update.repoint_launcher")(function
   const platform = yield* HostProcess.Platform;
   if (input.launchedAs === undefined) return Option.none<string>();
   const versionsDir = pinnedRuntimeVersionsDir(path, input.baseDir);
-  const ownsTarget = (candidate: string) => launcherOwnsVersionsDir(path, versionsDir, candidate);
   const remember = (launcher: string) =>
     recordPinnedRuntimeLauncher({ baseDir: input.baseDir, launcher }).pipe(
       Effect.mapError(
-        () => new CliUpdateError({ reason: `Could not record the t3 launcher at ${launcher}.` }),
+        (cause) =>
+          new CliUpdateError({ reason: `Could not record the t3 launcher at ${launcher}.`, cause }),
       ),
     );
 
   if (platform === "win32") {
+    // A shim written through the physical home still belongs to a home named through a junction.
+    const realVersionsDir = yield* fs
+      .realPath(versionsDir)
+      .pipe(Effect.orElseSucceed(() => versionsDir));
+    const ownsTarget = (candidate: string) =>
+      launcherOwnsVersionsDir(path, versionsDir, candidate) ||
+      launcherOwnsVersionsDir(path, realVersionsDir, candidate);
     const repointed: Array<string> = [];
     for (const shimPath of yield* findWindowsShims(input.launchedAs, versionsDir)) {
       const current = yield* fs.readFileString(shimPath).pipe(Effect.option);
@@ -256,14 +264,15 @@ export const repointLauncher = Effect.fn("cli.update.repoint_launcher")(function
       const quoted = Option.isSome(current) ? generatedWindowsShimTarget(current.value) : undefined;
       if (quoted === undefined || !ownsTarget(quoted)) continue;
       yield* remember(shimPath);
-      yield* fs
-        .writeFileString(shimPath, `@echo off\r\n"${input.targetEntryPath}" %*`)
-        .pipe(
-          Effect.mapError(
-            () =>
-              new CliUpdateError({ reason: `Could not rewrite the t3 launcher at ${shimPath}.` }),
-          ),
-        );
+      yield* fs.writeFileString(shimPath, `@echo off\r\n"${input.targetEntryPath}" %*`).pipe(
+        Effect.mapError(
+          (cause) =>
+            new CliUpdateError({
+              reason: `Could not rewrite the t3 launcher at ${shimPath}.`,
+              cause,
+            }),
+        ),
+      );
       repointed.push(shimPath);
     }
     return Option.fromNullishOr(repointed[0]);

@@ -1,4 +1,4 @@
-// @effect-diagnostics anyUnknownInErrorContext:off nodeBuiltinImport:off
+// oxlint-disable effecttsgo/any-unknown-in-error-context, effecttsgo/node-builtin-import -- fixtures write course files with Node's fs; test effects keep open error types
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

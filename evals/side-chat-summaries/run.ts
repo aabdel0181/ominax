@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalConsole:off - Eval runner uses Node's file, HTTP and stdout boundaries.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-console -- Eval runner uses Node's file, HTTP and stdout boundaries.
 import * as NodeFS from "node:fs";
 import * as NodeUtil from "node:util";
 import { SIDE_CHAT_NOTE_MAX_CHARS } from "@t3tools/contracts";

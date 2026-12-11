@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- the policy's real-git proof uses synchronous temp fixtures.
+// oxlint-disable effecttsgo/node-builtin-import -- the policy's real-git proof uses synchronous temp fixtures.
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as NodeChildProcess from "node:child_process";

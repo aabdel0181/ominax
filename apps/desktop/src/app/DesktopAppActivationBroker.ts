@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- This protocol broker owns cancellable request deadlines outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- This protocol broker owns cancellable request deadlines outside the Effect runtime.
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import {
   DESKTOP_APP_ACTIVATION_PROTOCOL_VERSION,

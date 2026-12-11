@@ -246,7 +246,7 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Chromium steps not widened for server-only changes"
 [[ $(count '^    if: false$') -eq 1 && $(count 'mobile_native_static_analysis: \[\]') -eq 1 ]] ||
   fail "macOS job not disabled"
-[[ $(count '|| steps.tested.outputs.') -eq 10 && $(count '^      - name: Reuse a passing PR run of this tree$') -eq 1 &&
+[[ $(count '|| steps.tested.outputs.') -eq 9 && $(count '^      - name: Reuse a passing PR run of this tree$') -eq 1 &&
   $(count "^        if: steps.tested.outputs.run == ''$") -eq 1 && $(count "needs.changes.outputs.lint != 'false'") -eq 1 &&
   $(count "needs.changes.outputs.test_server != 'false' }}$") -eq 1 ]] ||
   fail "tested-tree reuse not applied"

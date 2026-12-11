@@ -107,13 +107,12 @@ const make = Effect.gen(function* () {
       let context: import("@t3tools/contracts").OrchestrationMessageContext | undefined;
       let sourceChat: string | undefined;
       if (input.lesson.source !== undefined) {
-        const source = yield* projections
-          .getThread(input.lesson.source.threadId)
-          .pipe(
-            Effect.mapError(
-              () => new LessonCreateError({ message: "Source thread was not found." }),
-            ),
-          );
+        const source = yield* projections.getThread(input.lesson.source.threadId).pipe(
+          Effect.tapError((cause) =>
+            Effect.logWarning("Lesson source thread lookup failed", { cause }),
+          ),
+          Effect.mapError(() => new LessonCreateError({ message: "Source thread was not found." })),
+        );
         if (source.deletedAt !== null) {
           return yield* new LessonCreateError({ message: "Source thread was deleted." });
         }
@@ -126,13 +125,12 @@ const make = Effect.gen(function* () {
       }
       if (projectId === undefined) {
         const lessonProjectId = ProjectId.make(`lesson-project:${input.commandId}`);
-        const existing = yield* projects
-          .getById(lessonProjectId, { includeDeleted: true })
-          .pipe(
-            Effect.mapError(
-              () => new LessonCreateError({ message: "Failed to find the lesson project." }),
-            ),
-          );
+        const existing = yield* projects.getById(lessonProjectId, { includeDeleted: true }).pipe(
+          Effect.tapError((cause) => Effect.logWarning("Lesson project lookup failed", { cause })),
+          Effect.mapError(
+            () => new LessonCreateError({ message: "Failed to find the lesson project." }),
+          ),
+        );
         if (Option.isSome(existing) && existing.value.deletedAt === null) {
           projectId = existing.value.id;
         } else {

@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Stable shortcut IDs and unique portal request tokens.
-// @effect-diagnostics globalTimers:off -- Bounded D-Bus calls and user-consent requests at the native boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Stable shortcut IDs and unique portal request tokens.
+// oxlint-disable effecttsgo/global-timers -- Bounded D-Bus calls and user-consent requests at the native boundary.
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as NodeCrypto from "node:crypto";
 import {

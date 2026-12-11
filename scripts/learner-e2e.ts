@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off globalConsole:off - Host-side browser automation.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date, effecttsgo/global-console -- Host-side browser automation.
 // Scripted learner on Replay: New lesson, a plain (queued) Send mid-reply, a steered send mid-reply.
-// It checks the basic flow only; Claude's in-place steering and the provider refusals are
-// pinned by SteeringCompletion.integration.test.ts. Usage: vp run learner-e2e [--skip-build] [--out <dir>]
+// It checks the basic flow only; in-place steering is pinned by story/specs/steering-completion.story.ts
+// and the provider refusals by SteeringCompletion.integration.test.ts. Usage: vp run learner-e2e [--skip-build] [--out <dir>]
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
@@ -37,6 +37,8 @@ const BUILT_IN_DRIVERS = [
 ];
 // The last line of every Replay showcase turn.
 const REPLY_END = "This turn is a replay.";
+// The showcase reply's first line, written while it still has work to do.
+const REPLY_START = "The project has a single math module.";
 
 // Resolves links through the nearest existing ancestor, so a path that doesn't exist yet counts.
 function realpathOrSelf(path: string): string {
@@ -149,6 +151,8 @@ async function runLearner(page: Page): Promise<void> {
 
   await check("L2b Ctrl/Cmd-click during a reply steers and restarts it", async () => {
     await sendIdle(page, "And resizing?");
+    // An attempt cut off before it showed anything gets no "Cut off" row, and Stop shows at once.
+    await page.locator(`:text("${REPLY_START}"):below(:text("And resizing?"))`).waitFor();
     const steer = "When should I pick a tree instead?";
     await composer(page).fill(steer);
     await page

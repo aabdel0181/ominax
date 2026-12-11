@@ -54,8 +54,9 @@ With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still me
 (`--skip-build` reuses `apps/web/dist`), boots a throwaway server in a temp home, and drives
 Chromium through New lesson, a plain Send during a reply (the reply restarts with it), and a
 queued send during a reply. Failures write a screenshot, console errors, and the server log to
-`--out`. It checks the basic flow only: Replay can't steer a turn in place, so Claude's active
-steering and provider refusals stay covered by `SteeringCompletion.integration.test.ts`.
+`--out`. It checks the basic flow only: Replay can't steer a turn in place, so active steering is
+covered by the Story test `apps/server/src/orchestration-v2/story/specs/steering-completion.story.ts`
+and the fork's provider refusals by `SteeringCompletion.integration.test.ts`.
 
 ### Reusable dev credential
 
@@ -70,10 +71,10 @@ Restart `vp run dev --share` and open its printed pairing URL once per browser p
 
 ## Checks
 
-- `vp run check:changed` — CI's fast checks for your branch (format, lint, knip, i18n catalogs, affected typechecks, nearby tests, and React Compiler coverage).
-- Focused iteration: `vp test run <files>`, `vp lint <files>`, `vp run --filter <pkg> typecheck`, `vp run knip:check`, `vp run lint:mobile`.
+- `vp run check:changed` — CI's fast checks for your branch (format, lint, knip, i18n catalogs, lint and type check of the affected packages, nearby tests, and React Compiler coverage).
+- Focused iteration: `vp test run <files>`, `vp run check <paths>`, `vp run knip:check`, `vp run lint:mobile`.
 - `apps/web` uses real Chromium (`*.browser.test.{ts,tsx}`) for DOM/React tests (no jsdom) and Node for `*.test.ts`.
-- Typechecking uses `effect-tsgo tsrs --noEmit` (`@effect/tsgo`), not `typescript` (except `apps/marketing` for Astro). On Windows, open the workspace through WSL for VS Code's `.vscode/tsdk/tsgo`.
+- `vp run check` is the one static check: format, lint, type errors and the Effect rules in Oxlint's type-aware pass, plus `astro check` for `apps/marketing`. Pass paths to check part of the workspace. It runs `effect-tsgo vp check`, the Effect build of Oxlint; stock `vp lint` and `vp check` reject the config's `effecttsgo` plugin. On Windows, open the workspace through WSL for VS Code's `.vscode/tsdk/tsgo`.
 
 ## Desktop artifacts
 

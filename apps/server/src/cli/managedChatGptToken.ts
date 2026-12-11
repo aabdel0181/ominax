@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Lean self-invoked local IPC client; no auth/store graph.
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as NodeNet from "node:net";
 import * as Effect from "effect/Effect";
