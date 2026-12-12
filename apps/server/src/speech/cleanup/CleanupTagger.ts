@@ -11,6 +11,7 @@ import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import * as Layer from "effect/Layer";
@@ -151,8 +152,14 @@ const make = Effect.gen(function* () {
         );
         if (received !== ARCHIVE.bytes || hash.digest("hex") !== ARCHIVE.sha256)
           return yield* new SpeechCleanupInstallError({ stage: "verification" });
-      }).pipe(Effect.tapCause((cause) => audit({ error: Cause.pretty(cause) })));
-      yield* audit({ sha256: ARCHIVE.sha256 });
+      }).pipe(
+        // onExit, not tapCause: the timeout interrupts this, and an interrupt skips tapCause.
+        Effect.onExit((exit) =>
+          audit(
+            Exit.isFailure(exit) ? { error: Cause.pretty(exit.cause) } : { sha256: ARCHIVE.sha256 },
+          ),
+        ),
+      );
     },
     Effect.timeout("10 minutes"),
     Effect.mapError((cause) =>
