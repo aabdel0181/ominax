@@ -1,6 +1,13 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Effect has no incremental digest.
 import * as NodeCrypto from "node:crypto";
 import * as EffectNodeStream from "@effect/platform-node/NodeStream";
+import {
+  auditDownload,
+  withAuditHops,
+  type DownloadAuditAttempt,
+  type DownloadAuditHop,
+} from "@t3tools/shared/downloadAudit";
+import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -104,25 +111,48 @@ const make = Effect.gen(function* () {
 
   const download = Effect.fn("SpeechCleanupTagger.download")(
     function* (archivePath: string) {
-      const response = yield* http
-        .execute(HttpClientRequest.get(ARCHIVE.url))
-        .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
-      const hash = NodeCrypto.createHash("sha256");
+      const hops: Array<DownloadAuditHop> = [];
       let received = 0;
-      yield* response.stream.pipe(
-        Stream.tap((chunk) =>
-          Effect.suspend(() => {
-            received += chunk.byteLength;
-            if (received > ARCHIVE.bytes)
-              return Effect.fail(new SpeechCleanupInstallError({ stage: "verification" }));
-            hash.update(chunk);
-            return Effect.void;
-          }),
-        ),
-        Stream.run(fs.sink(archivePath, { flag: "wx", mode: 0o600 })),
-      );
-      if (received !== ARCHIVE.bytes || hash.digest("hex") !== ARCHIVE.sha256)
-        return yield* new SpeechCleanupInstallError({ stage: "verification" });
+      let status: number | null = null;
+      let contentType: string | null = null;
+      const audit = (attempt: Pick<DownloadAuditAttempt, "sha256" | "error">) =>
+        Effect.promise(() =>
+          auditDownload(
+            { stateDir: config.stateDir },
+            {
+              url: ARCHIVE.url,
+              kind: "speech-model",
+              hops,
+              bytes: received,
+              status,
+              contentType,
+              ...attempt,
+            },
+          ),
+        );
+      yield* Effect.gen(function* () {
+        const response = yield* withAuditHops(http, hops)
+          .execute(HttpClientRequest.get(ARCHIVE.url))
+          .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+        status = response.status;
+        contentType = response.headers["content-type"] ?? null;
+        const hash = NodeCrypto.createHash("sha256");
+        yield* response.stream.pipe(
+          Stream.tap((chunk) =>
+            Effect.suspend(() => {
+              received += chunk.byteLength;
+              if (received > ARCHIVE.bytes)
+                return Effect.fail(new SpeechCleanupInstallError({ stage: "verification" }));
+              hash.update(chunk);
+              return Effect.void;
+            }),
+          ),
+          Stream.run(fs.sink(archivePath, { flag: "wx", mode: 0o600 })),
+        );
+        if (received !== ARCHIVE.bytes || hash.digest("hex") !== ARCHIVE.sha256)
+          return yield* new SpeechCleanupInstallError({ stage: "verification" });
+      }).pipe(Effect.tapCause((cause) => audit({ error: Cause.pretty(cause) })));
+      yield* audit({ sha256: ARCHIVE.sha256 });
     },
     Effect.timeout("10 minutes"),
     Effect.mapError((cause) =>
