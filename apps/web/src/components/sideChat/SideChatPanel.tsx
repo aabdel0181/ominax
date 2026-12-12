@@ -777,6 +777,7 @@ export function SideChatPanel(props: {
                     <QueuedRunsControl
                       environmentId={environmentId}
                       threadId={sideChatRef.threadId}
+                      canOperateThread={canOperate}
                       optimisticMessages={optimisticMessages}
                       editingRunId={null}
                       editBlockedReason="Remove it and send it again to change it"

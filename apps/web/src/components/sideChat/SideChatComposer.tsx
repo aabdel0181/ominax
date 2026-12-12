@@ -244,6 +244,7 @@ export function SideChatComposer(props: {
     projectSelectionRequired: false,
     questionAttachmentTarget: null,
     attachmentTargetKey: sideChatKey,
+    attachmentDraftTarget: sideChatRef,
     fileStagingLimit: null,
     promptRef,
     composerImagesRef,
