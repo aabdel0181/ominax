@@ -1,4 +1,5 @@
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
+import { eventDocument, isElementOfAnyWindow } from "~/lib/ownerWindow";
 
 export const TYPE_TO_FOCUS_EDITABLE_SELECTOR = [
   "input",
@@ -65,7 +66,7 @@ const SIDE_PANEL_SELECTOR = "[data-side-chat-pane], [data-side-chat-panel]";
 // mounts. When the panel opens after page load that listener runs after ours,
 // so we must leave its letters alone or the composer takes them first.
 function isSurfaceLauncherKey(event: KeyboardEvent): boolean {
-  const launcherKeys = document
+  const launcherKeys = eventDocument(event)
     .querySelector(`[${SURFACE_LAUNCHER_KEYS_ATTRIBUTE}]`)
     ?.getAttribute(SURFACE_LAUNCHER_KEYS_ATTRIBUTE)
     ?.toLowerCase();
@@ -78,8 +79,11 @@ function isSurfaceLauncherKey(event: KeyboardEvent): boolean {
 // A side panel's question answers only keys from that panel, the lesson's only keys outside one.
 function isPendingUserInputOptionKey(event: KeyboardEvent): boolean {
   if (!/^[1-9]$/.test(event.key)) return false;
-  const panel = event.target instanceof Element ? event.target.closest(SIDE_PANEL_SELECTOR) : null;
-  const rawCount = [...document.querySelectorAll(`[${PENDING_USER_INPUT_OPTIONS_ATTRIBUTE}]`)]
+  const { target } = event;
+  const panel = isElementOfAnyWindow(target) ? target.closest(SIDE_PANEL_SELECTOR) : null;
+  const rawCount = [
+    ...eventDocument(event).querySelectorAll(`[${PENDING_USER_INPUT_OPTIONS_ATTRIBUTE}]`),
+  ]
     .find((options) => options.closest(SIDE_PANEL_SELECTOR) === panel)
     ?.getAttribute(PENDING_USER_INPUT_OPTIONS_ATTRIBUTE);
   if (!rawCount) return false;
@@ -120,15 +124,20 @@ export function shouldRedirectInputToComposer(
   // Never persist or send secret-request typing through the composer.
   if (eventPathContainsSelector(event, SECRET_REQUEST_SELECTOR)) return false;
   if (eventPathContainsSelector(event, TYPE_TO_FOCUS_INTERACTIVE_SELECTOR)) return false;
-  for (const layer of document.querySelectorAll(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR)) {
+  const doc = eventDocument(event);
+  for (const layer of doc.querySelectorAll(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR)) {
     // On narrow screens the right panel, and so the side chat, sits in a sheet.
-    if (scope === "side-chat" && event.target instanceof Node && layer.contains(event.target)) {
+    if (
+      scope === "side-chat" &&
+      isElementOfAnyWindow(event.target) &&
+      layer.contains(event.target)
+    ) {
       continue;
     }
     return false;
   }
   // A maximized side chat hides the lesson's column, not its own composer.
-  if (scope === "lesson" && document.querySelector('[data-chat-column-maximized-away="true"]')) {
+  if (scope === "lesson" && doc.querySelector('[data-chat-column-maximized-away="true"]')) {
     return false;
   }
   return true;

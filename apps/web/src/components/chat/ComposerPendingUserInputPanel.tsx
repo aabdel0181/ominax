@@ -20,6 +20,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { Kbd } from "../ui/kbd";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { isEditableFocused } from "~/lib/editableFocus";
+import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { isInSideChatPane } from "~/lib/sideChatPane";
 import { ComposerBanner } from "./ComposerBanner";
 import ChatMarkdown from "../ChatMarkdown";
@@ -163,11 +164,13 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     activeQuestion && !responseDisabled && !isCollapsed && !backgroundThread
       ? Math.min(activeQuestion.options.length, 9)
       : 0;
+  // The panel's own window: a thread pop-out has its own keys and focus.
+  const ownerDocument = useOwnerWindow().document;
   // A card in a side panel takes no keys from the lesson's answer box, so it keeps bare digits.
   const answerBoxFocused = useSyncExternalStore(
-    subscribeToDocumentFocus,
+    (onChange) => subscribeToDocumentFocus(ownerDocument, onChange),
     () =>
-      isAnswerBoxFocused() &&
+      isComposerEditorElement(ownerDocument.activeElement) &&
       !triggerRef.current?.closest("[data-side-chat-pane], [data-side-chat-panel]"),
   );
   const shortcutBadgePrefix =
@@ -185,7 +188,9 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       const target = event.target;
       // In a side panel, answer only keys from that panel; elsewhere, ignore every side panel.
       const panel = triggerRef.current?.closest("[data-side-chat-pane], [data-side-chat-panel]");
-      if (panel ? !(target instanceof Node && panel.contains(target)) : isInSideChatPane(target)) {
+      if (
+        panel ? !(isElementOfAnyWindow(target) && panel.contains(target)) : isInSideChatPane(target)
+      ) {
         return;
       }
       // Focus starts in the answer box, where a bare digit types, so a modifier selects there.
@@ -214,9 +219,9 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       if (event.repeat) return;
       selectOptionFromShortcut(activeQuestion.id, option.value ?? option.label);
     };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [activeQuestion, shortcutOptionCount]);
+    ownerDocument.addEventListener("keydown", handler);
+    return () => ownerDocument.removeEventListener("keydown", handler);
+  }, [activeQuestion, shortcutOptionCount, ownerDocument]);
 
   if (!activeQuestion) {
     return null;
@@ -406,7 +411,7 @@ function OptionRadio({ checked }: { checked: boolean }) {
       )}
     >
       {checked ? (
-        <span className="-inset-px absolute flex items-center justify-center rounded-full bg-primary before:size-2 before:rounded-full before:bg-primary-foreground sm:before:size-1.5" />
+        <span className="-inset-px absolute flex items-center justify-center rounded-full bg-primary before:size-2 before:rounded-full before:bg-primary-foreground sm:before:size-1.5 forced-colors:bg-[Highlight]" />
       ) : null}
     </span>
   );
@@ -420,17 +425,13 @@ function isComposerEditorElement(target: EventTarget | null): boolean {
   );
 }
 
-function subscribeToDocumentFocus(onChange: () => void) {
-  document.addEventListener("focusin", onChange);
-  document.addEventListener("focusout", onChange);
+function subscribeToDocumentFocus(doc: Document, onChange: () => void) {
+  doc.addEventListener("focusin", onChange);
+  doc.addEventListener("focusout", onChange);
   return () => {
-    document.removeEventListener("focusin", onChange);
-    document.removeEventListener("focusout", onChange);
+    doc.removeEventListener("focusin", onChange);
+    doc.removeEventListener("focusout", onChange);
   };
-}
-
-function isAnswerBoxFocused(): boolean {
-  return isComposerEditorElement(document.activeElement);
 }
 
 // Option+digit, plus Control+digit on macOS; the digit comes from event.code. Numpad is excluded

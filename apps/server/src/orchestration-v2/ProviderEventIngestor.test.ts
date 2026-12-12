@@ -47,7 +47,7 @@ const layerIngestorServices = Layer.mergeAll(
   }),
   layerTestStores,
   layerTestEventSink,
-  IdAllocator.layer,
+  IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
   ThreadCommandExecutor.layer,
   layerGit,
 );

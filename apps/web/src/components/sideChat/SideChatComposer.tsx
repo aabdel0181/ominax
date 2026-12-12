@@ -63,6 +63,7 @@ import {
 } from "../../lib/attachmentUploadQueue";
 import type { ExpandedImagePreview } from "../chat/ExpandedImagePreview";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { readResizeImageAttachments } from "../../hooks/useResizeImageAttachments";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { useSoftwareKeyboardOpen } from "../../hooks/useSoftwareKeyboardOpen";
 import type { AssistantCitationSourceAnchor } from "../../lib/assistantTextSelection";
@@ -211,10 +212,9 @@ export function SideChatComposer(props: {
     return ids;
   };
   const saveImageEdit = async (imageId: string, file: File) => {
-    const prepared = await prepareImageForAttachment(
-      file,
-      PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
-    ).catch(() => null);
+    const prepared = await prepareImageForAttachment(file, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES, {
+      resize: readResizeImageAttachments(),
+    }).catch(() => null);
     if (!prepared?.ok) return null;
     await readComposerImageBytes(prepared.file);
     // The edited bytes replace the old ones under the same id, so its finished upload is stale.
@@ -244,6 +244,7 @@ export function SideChatComposer(props: {
     projectSelectionRequired: false,
     questionAttachmentTarget: null,
     attachmentTargetKey: sideChatKey,
+    attachmentDraftTarget: sideChatRef,
     fileStagingLimit: null,
     promptRef,
     composerImagesRef,

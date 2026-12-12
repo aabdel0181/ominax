@@ -183,30 +183,33 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
 
 function makeRegistry(
   adapters: ReadonlyArray<ProviderAdapter.ProviderAdapterV2["Service"]>,
+  continuationKeys?: Readonly<Record<string, string>>,
 ): ProviderAdapterRegistryV2Shape {
+  const get = Effect.fn("ProviderAdapterRegistry.get")(function* (instanceId: ProviderInstanceId) {
+    const adapter = adapters.find((candidate) => candidate.instanceId === instanceId);
+    if (!adapter) {
+      return yield* new ProviderAdapterRegistryLookupError({ instanceId });
+    }
+    return adapter;
+  });
   return {
-    get: Effect.fn("ProviderAdapterRegistry.get")(function* (instanceId) {
-      const adapter = adapters.find((candidate) => candidate.instanceId === instanceId);
-      if (!adapter) {
-        return yield* new ProviderAdapterRegistryLookupError({ instanceId });
-      }
-      return adapter;
-    }),
+    get,
     list: () => Effect.succeed(adapters.map((adapter) => adapter.instanceId)),
+    // Always present: side-chat model settings read metadata from test registries too.
     getMetadata: Effect.fn("ProviderAdapterRegistry.getMetadata")(function* (instanceId) {
-      const adapter = adapters.find((candidate) => candidate.instanceId === instanceId);
-      if (!adapter) return yield* new ProviderAdapterRegistryLookupError({ instanceId });
+      const adapter = yield* get(instanceId);
+      const capabilities = yield* adapter
+        .getCapabilities()
+        .pipe(
+          Effect.mapError(
+            (cause) => new ProviderAdapterRegistryMetadataError({ instanceId, cause }),
+          ),
+        );
       return {
         driver: adapter.driver,
-        continuationKey: String(adapter.instanceId),
+        continuationKey: continuationKeys?.[instanceId] ?? `${adapter.driver}:${instanceId}`,
         enabled: true,
-        capabilities: yield* adapter
-          .getCapabilities()
-          .pipe(
-            Effect.mapError(
-              (cause) => new ProviderAdapterRegistryMetadataError({ instanceId, cause }),
-            ),
-          ),
+        capabilities,
       };
     }),
   };
@@ -214,10 +217,11 @@ function makeRegistry(
 
 export function layerFromAdapters(
   adapters: ReadonlyArray<ProviderAdapter.ProviderAdapterV2["Service"]>,
+  options?: { readonly continuationKeys?: Readonly<Record<string, string>> },
 ): Layer.Layer<ProviderAdapterRegistryV2> {
   return Layer.succeed(
     ProviderAdapterRegistryV2,
-    ProviderAdapterRegistryV2.of(makeRegistry(adapters)),
+    ProviderAdapterRegistryV2.of(makeRegistry(adapters, options?.continuationKeys)),
   );
 }
 

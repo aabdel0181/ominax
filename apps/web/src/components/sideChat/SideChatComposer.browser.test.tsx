@@ -57,6 +57,11 @@ vi.mock(import("../../hooks/useSettings"), async (importOriginal) => ({
       followUpBehavior: "steer",
     })) as never,
 }));
+// The fixture's bytes aren't a decodable image, and intake now refuses those.
+vi.mock(import("../../lib/imageCompression"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  prepareImageForAttachment: async (file: File) => ({ ok: true, file, recompressed: false }),
+}));
 
 import { act, render, type Screen } from "../../../test/render";
 import { useComposerDraftStore } from "../../composerDraftStore";
