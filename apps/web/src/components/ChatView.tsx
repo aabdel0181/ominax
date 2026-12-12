@@ -2641,7 +2641,7 @@ export default function ChatView(props: ChatViewProps) {
 
   const focusComposerOnThreadOpen = useStableCallback(() => {
     // A side chat opened together with the lesson, by its URL, has taken the cursor.
-    if (document.activeElement?.closest("[data-side-chat-panel]")) return;
+    if (view.document.activeElement?.closest("[data-side-chat-panel]")) return;
     focusComposerStable();
   });
   useFocusComposerOnThreadOpen(
@@ -3341,7 +3341,7 @@ export default function ChatView(props: ChatViewProps) {
           return false;
         openThreadFind(activeThreadKey);
       },
-      "sideChat.askSelection": () => askSelectionInSideChat(window.getSelection()),
+      "sideChat.askSelection": () => askSelectionInSideChat(view.getSelection()),
       "composer.cycleHost": ({ event }) => {
         if (!canChangeEnvironment) return false;
         if (event.repeat) return;
