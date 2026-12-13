@@ -1291,7 +1291,7 @@ function RightPanelTab(
                 environmentId={props.environmentId}
                 title={title}
               />
-            ) : sideChatShell === null ? (
+            ) : sideChatShell === null && surface.kind !== "lesson-side-chat" ? (
               title
             ) : (
               <div dir={textDirection(title)}>{title}</div>
