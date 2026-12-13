@@ -9,7 +9,6 @@ import {
   ProviderInstanceId,
 } from "./providerInstance.ts";
 import {
-  ClientSettingsPatch,
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
@@ -24,7 +23,6 @@ import {
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
-const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
 const decodeProviderInstanceEnvironment = Schema.decodeSync(ProviderInstanceEnvironment);
@@ -196,17 +194,14 @@ describe("resolveIdleCompaction", () => {
 });
 
 describe("ClientSettings math rendering", () => {
-  it("defaults on and preserves explicit preferences through patches and persistence", () => {
+  it("defaults on and preserves explicit preferences through persistence", () => {
     expect(decodeClientSettings({}).mathRenderingEnabled).toBe(true);
-    expect(decodeClientSettingsPatch({ mathRenderingEnabled: false })).toEqual({
-      mathRenderingEnabled: false,
-    });
     expect(
       encodeClientSettings(decodeClientSettings({ mathRenderingEnabled: false })),
     ).toMatchObject({
       mathRenderingEnabled: false,
     });
-    expect(() => decodeClientSettingsPatch({ mathRenderingEnabled: "yes" })).toThrow();
+    expect(() => decodeClientSettings({ mathRenderingEnabled: "yes" })).toThrow();
   });
 });
 
