@@ -4,6 +4,7 @@ import {
   withMessageSenderNote,
 } from "@t3tools/contracts";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
+import { withCardGradeNote } from "@t3tools/shared/quizCard";
 import * as Effect from "effect/Effect";
 
 import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
@@ -57,7 +58,8 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
         const text = withMessageSenderNote(
           part,
           projectComposerContextForProvider({
-            text: part.text,
+            // Carried card answers get the grade note the steer path adds; providerMessage has it.
+            text: part === providerMessage ? part.text : withCardGradeNote(part.text),
             records: part.context?.records ?? [],
           }),
         );
