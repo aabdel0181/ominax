@@ -289,10 +289,14 @@ function runBackgroundItemScenario(
         providerSessionId: ProviderSessionId.make(`session:${key}`),
         session: {
           events: Stream.empty,
-          subscribeEvents: Effect.sync(() => ({
-            events: Stream.fromIterable(makeEvents(ids)),
-            close: Deferred.succeed(ingestionDone, undefined),
-          })),
+          providerSession: {
+            capabilities: { sessions: { supportsMultipleProviderThreadsPerSession: false } },
+          },
+          subscribeEvents: () =>
+            Effect.sync(() => ({
+              events: Stream.fromIterable(makeEvents(ids)),
+              close: Deferred.succeed(ingestionDone, undefined),
+            })),
           startTurn: () => Effect.void,
         } as unknown as ProviderAdapter.ProviderAdapterV2SessionRuntime,
         run: {
