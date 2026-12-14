@@ -1,4 +1,8 @@
-import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ProviderInstanceId,
+  type OrchestrationV2ThreadShellSideChat,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { previewThreads } from "../threadRowPreviewThreads.ts";
@@ -10,6 +14,7 @@ import {
   DEFAULT_THREAD_SWIPES,
   resolveThreadSwipeButtons,
 } from "./threadList.ts";
+import { threadTitleActions } from "./threadListV2.ts";
 
 const NOW = "2026-06-02T00:00:00.000Z";
 const [pinned, active, working, settledOpen, settledOther] = previewThreads({
@@ -39,6 +44,12 @@ it("swaps Snooze into full swipe without promoting the second button when snooze
   });
   const wake = { primary: "unsnooze", secondary: null } as const;
   expect(resolveThreadSwipeButtons(wake, swipes, active!, true, true)).toEqual(wake);
+});
+
+it("offers no title menu actions for a T3 Learn side chat, which lives in its lesson's panel", () => {
+  expect(threadTitleActions(active!, NOW)).not.toBeNull();
+  const sideChat = { ...active!, sideChat: {} as OrchestrationV2ThreadShellSideChat };
+  expect(threadTitleActions(sideChat, NOW)).toBeNull();
 });
 
 describe("buildThreadListV2Items", () => {

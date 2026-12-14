@@ -9,7 +9,11 @@ import {
   threadHasVisiblePullRequest,
 } from "./threadGroups.ts";
 import type { EnvironmentId, ProjectId, ScopedProjectRef, ThreadGroup } from "@t3tools/contracts";
-import { isListedThreadLineage, isProviderNativeSubagentThread } from "@t3tools/contracts";
+import {
+  isListedThreadLineage,
+  isProviderNativeSubagentThread,
+  isSideChatThread,
+} from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
 import * as Schema from "effect/Schema";
@@ -156,6 +160,7 @@ export function threadTitleActions(thread: EnvironmentThreadShell, now: string) 
   if (
     thread.archivedAt !== null ||
     !isListedThreadLineage(thread.lineage) ||
+    isSideChatThread(thread) ||
     isProviderNativeSubagentThread(thread.source) ||
     threadHandoffClosesComposer(thread.handoff)
   )
