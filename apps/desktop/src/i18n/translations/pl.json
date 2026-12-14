@@ -1,6 +1,23 @@
 {
   "9b7f54e5cd7a2a77": ["Nie udało się uruchomić ", ["app"]],
   "eb7a98801da6a8d7": "Ten katalog domowy T3 jest niedostępny",
+  "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
+  "0ce4afa127b42905": [
+    "Przełączenie zamknie ",
+    ["runningApp"],
+    ". Polecenia w lokalnych terminalach zostaną zatrzymane, a uruchomieni agenci mogą zostać przerwani."
+  ],
+  "ca6445ddae9080f7": ["Przełącz na ", ["requestedApp"]],
+  "744985ab3a0d1e4e": "Anuluj",
+  "a1f25b9eb19f653d": ["Nie można przełączyć na ", ["requestedApp"]],
+  "e596d72661bcd5cc": "Sprawdź, czy aplikacja jest nadal zainstalowana i czy masz uprawnienia do jej otwarcia.",
+  "bc6141a0927f0417": [
+    "Po tym komunikacie nastąpi zamknięcie ",
+    ["runningApp"],
+    ". Aby kontynuować, otwórz ",
+    ["requestedApp"],
+    " samodzielnie."
+  ],
   "db6cb872dddab08e": [
     "Podaj główny adres URL działającego serwera deweloperskiego ",
     ["app"],
@@ -28,23 +45,14 @@
     ["app"],
     " uruchomi się ponownie po zakończeniu pobierania."
   ],
-  "bf2b26aeee1552f1": [
-    "Wersja ",
-    ["version"],
-    " działała poprawnie na tym komputerze. Pobierz ją i zainstaluj, aby przywrócić starszą wersję."
-  ],
-  "518893f91e445430": ["Pobierz wersję ", ["version"]],
-  "60372d4553a730fd": "Inną wersję znajdziesz na stronie wydań.",
+  "542df728e6d87def": "Sprawdź dostępne aktualizacje na stronie wydań.",
   "c53bda742e62e95f": "Otwórz stronę wydań",
   "b3482fb91d936ac9": [
     "Zarządzana zasada Twojej organizacji zablokowała uruchomienie ",
     ["app"],
     ". Przekaż poniższe szczegóły administratorowi IT."
   ],
-  "ed48b2c65dbadf71": ["Nie udało się uruchomić ", ["app"]],
-  "2a1bb6d6e945a5e9": "Skopiuj szczegóły",
-  "36376190a4b2e0fa": "Zakończ",
-  "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
+  "4b99117c06a10209": ["Wersja ", ["version"], ". Dzienniki: ", ["logDir"]],
   "aa6eeb9c240619e9": [
     "Wersja ",
     ["version"],
@@ -52,6 +60,15 @@
     ["app"],
     " spróbuje ponownie w tle. Dzienniki: ",
     ["logDir"]
+  ],
+  "ed48b2c65dbadf71": ["Nie udało się uruchomić ", ["app"]],
+  "2a1bb6d6e945a5e9": "Skopiuj szczegóły",
+  "36376190a4b2e0fa": "Zakończ",
+  "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
+  "8b6a7c81a34ea09c": [
+    "Ta wersja ",
+    ["app"],
+    " nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację."
   ],
   "4f12f349194f1c68": "Backend WSL nadal jest niedostępny",
   "9849139077027e9d": [
@@ -174,7 +191,6 @@
   "82f0d0e8cc568f4e": ["macOS zablokował ", ["app"], " możliwość korzystania z mikrofonu"],
   "c9887b2dc017a23a": ["macOS zablokował ", ["app"], " możliwość korzystania z kamery"],
   "c345d00924a92be1": "Otwórz",
-  "744985ab3a0d1e4e": "Anuluj",
   "7fbe6d61df6b59b8": ["Otworzyć ten link ", ["protocol"], "?"],
   "e2bde7802b0fb8b2": ["Strona w przeglądarce chce otworzyć inną aplikację:\n\n", ["url"]],
   "c4e4ae0b8fe1b147": "Zaufaj i zapamiętaj",
