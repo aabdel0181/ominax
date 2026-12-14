@@ -220,6 +220,19 @@ function pullRequestSettles(
   return pullRequestAtMs >= userAnchorMs;
 }
 
+/** Settles when its run ends, even with automatic settlement off. */
+export function settlesAtRunEnd(
+  thread: Omit<ProjectionStore.ProjectionSettlementCandidate, "latestResumingMessageAt">,
+  completedRunId: RunId | undefined,
+  learningProject: boolean,
+): boolean {
+  return (
+    isDelegatedAppThread(thread) ||
+    // Learning-project chats never auto-settle, not even after a quiet scheduled check.
+    (!learningProject && thread.latestRunQuiet === true && thread.latestRunId === completedRunId)
+  );
+}
+
 export function isAutoSettlementCandidate(
   thread: Omit<ProjectionStore.ProjectionSettlementCandidate, "latestResumingMessageAt">,
   nowMs: number,
@@ -384,12 +397,15 @@ export const make = Effect.gen(function* () {
     // Consume before any yield; a completion that arrives during this sweep queues a rerun.
     const completedRunId = threadId === undefined ? undefined : completedRunIds.get(threadId);
     if (threadId !== undefined) completedRunIds.delete(threadId);
-    const settlesWithoutTimer = (thread: ProjectionStore.ProjectionSettlementCandidate) =>
-      isDelegatedAppThread(thread) ||
-      (thread.latestRunQuiet === true && thread.latestRunId === completedRunId);
     // A thread that is not a candidate now (still running) must not keep a merged PR's quiet entry.
     if (mergedPullRequest !== null) yield* pauseQuietReads();
     const settings = yield* settingsService.getSettings;
+    const settlesWithoutTimer = (thread: ProjectionStore.ProjectionSettlementCandidate) =>
+      settlesAtRunEnd(
+        thread,
+        completedRunId,
+        resolveProjectSettings(settings, thread.projectId).settings.learningProject,
+      );
     const automaticSettlementEnabled = autoSettlementConfigured(settings);
     const threads = yield* projections.getSettlementCandidates(threadId);
     if (threads.length === 0) return;

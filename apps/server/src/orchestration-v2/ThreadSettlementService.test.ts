@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   ProjectId,
   ProviderInstanceId,
+  RunId,
   RuntimeRequestId,
   ThreadId,
   type OrchestrationV2ThreadShell,
@@ -177,6 +178,15 @@ describe("isAutoSettlementCandidate", () => {
     expect(
       ThreadSettlementService.isSnoozed(shell({ ...snoozed, snoozedUntil: at(-1) }), NOW_MS),
     ).toBe(false);
+  });
+});
+
+describe("settlesAtRunEnd", () => {
+  it("settles a quiet scheduled check at its run's end, except in a learning project", () => {
+    const runId = RunId.make("run-quiet");
+    const quiet = shell({ latestRunId: runId, latestRunQuiet: true });
+    expect(ThreadSettlementService.settlesAtRunEnd(quiet, runId, false)).toBe(true);
+    expect(ThreadSettlementService.settlesAtRunEnd(quiet, runId, true)).toBe(false);
   });
 });
 
