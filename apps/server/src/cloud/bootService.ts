@@ -41,6 +41,7 @@ import {
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
   type PinnedRuntimePreflightBlockedError,
+  type PinnedRuntimeProgress,
 } from "./pinnedRuntime.ts";
 import {
   SERVICE_LAUNCHER_PROTOCOL,
@@ -822,6 +823,7 @@ export class BootService extends Context.Service<
     readonly install: (options?: {
       readonly allowDowngrade?: boolean;
       readonly start?: boolean;
+      readonly onProgress?: (progress: PinnedRuntimeProgress) => void;
     }) => Effect.Effect<BootServicePlan, BootServiceError>;
     /**
      * Only when the unit serves this base dir: the unit name is per user, so
@@ -1406,6 +1408,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
   const install = Effect.fn("cloud.boot_service.install")(function* (options?: {
     readonly allowDowngrade?: boolean;
     readonly start?: boolean;
+    readonly onProgress?: (progress: PinnedRuntimeProgress) => void;
   }) {
     let manager = yield* requireManager;
     if (manager.kind === "systemd" && systemdUnsafeValue(plan)) {
@@ -1449,6 +1452,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
     }
 
     yield* ensurePinnedRuntimeInstalled({
+      ...(options?.onProgress === undefined ? {} : { onProgress: options.onProgress }),
       baseDir: input.baseDir,
       stateDir: input.stateDir,
       version: input.cliVersion,

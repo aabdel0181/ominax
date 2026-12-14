@@ -7,7 +7,6 @@ import {
   ProviderDriverKind,
   CommandId,
   EnvironmentId,
-  ThreadId,
   type ServerLifecycleStreamEvent,
 } from "@t3tools/contracts";
 import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
@@ -40,6 +39,7 @@ import * as Keybindings from "./keybindings.ts";
 import * as EffectWorker from "./orchestration-v2/EffectWorker.ts";
 import * as LegacyV1ThreadImporter from "./orchestration-v2/legacy/LegacyV1ThreadImporter.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
+import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as ProviderRuntimeRecovery from "./orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
@@ -60,7 +60,6 @@ it.effect.each([
   "launch-failure",
   "project-failure",
   "project-refused",
-  "side-chat-only",
 ] as const)("keeps bootstrap launch failures separate from project failures: %s", (scenario) =>
   Effect.gen(function* () {
     const projectId = ProjectId.make("bootstrap-project");
@@ -191,29 +190,9 @@ it.effect.each([
       }),
       Layer.mock(ThreadManagement.ThreadManagementService)({
         countThreads: () => Effect.succeed(0),
-        listActiveShellIndex: () =>
-          Effect.succeed(
-            scenario === "side-chat-only"
-              ? [
-                  {
-                    id: ThreadId.make("side-chat"),
-                    projectId,
-                    lineage: {
-                      rootThreadId: ThreadId.make("lesson"),
-                      parentThreadId: ThreadId.make("lesson"),
-                      relationshipToParent: "fork",
-                    },
-                    settledOverride: null,
-                    settledAt: null,
-                    pinnedAt: null,
-                    snoozedUntil: null,
-                    sideChat: { lessonThreadId: ThreadId.make("lesson") },
-                    mayBeLive: false,
-                    hasRemoteTasks: false,
-                  },
-                ]
-              : [],
-          ),
+      }),
+      Layer.mock(ProjectionStore.ProjectionStoreV2)({
+        findWelcomeThreadId: () => Effect.succeed(null),
       }),
       Layer.mock(ThreadLaunch.ThreadLaunchService)({
         launch: (input) => {

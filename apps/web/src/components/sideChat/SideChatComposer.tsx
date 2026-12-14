@@ -62,6 +62,7 @@ import {
   startAttachmentUpload,
 } from "../../lib/attachmentUploadQueue";
 import type { ExpandedImagePreview } from "../chat/ExpandedImagePreview";
+import type { TimelineScrollKey } from "../chat/pageScrollController";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { readResizeImageAttachments } from "../../hooks/useResizeImageAttachments";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
@@ -154,7 +155,7 @@ export function SideChatComposer(props: {
     | undefined;
   readonly onOptimisticMessage: (message: ChatMessage) => void;
   readonly onOptimisticMessageFailed: (message: ChatMessage) => void;
-  readonly onPageScrollKeyDown: (key: "PageUp" | "PageDown") => void;
+  readonly onPageScrollKeyDown: (key: TimelineScrollKey, repeat: boolean) => boolean;
   readonly onPageScrollKeyUp: (key: string) => void;
   readonly onPageScrollRelease: () => void;
 }) {

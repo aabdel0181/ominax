@@ -24,7 +24,7 @@ import { CodexProviderCapabilitiesV2 } from "../Adapters/CodexAdapterV2.ts";
 import * as CommandReceiptStore from "../CommandReceiptStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "../ThreadManagementService.ts";
-import * as ProviderReplayHarness from "../testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import {
   createLesson,
   LESSON_ANCHOR_TEXT,
@@ -36,7 +36,7 @@ import {
   seedSideChatThread,
   seedThreadMessages,
   SIDE_CHAT_THREAD_ID,
-} from "../testkit/sideChatFixtures.ts";
+} from "../../../testkit/sideChatFixtures.ts";
 import * as SideChatOpening from "./SideChatOpeningService.ts";
 
 const adapter = {

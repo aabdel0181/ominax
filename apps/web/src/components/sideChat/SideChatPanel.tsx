@@ -878,7 +878,12 @@ export function SideChatPanel(props: {
                   ),
                 );
               }}
-              onPageScrollKeyDown={(key) => pageScrollRef.current?.handleKeyDown(key)}
+              onPageScrollKeyDown={(key) => {
+                // Home and End stay with the draft; the side chat's timeline scrolls by page only.
+                if (key === "Home" || key === "End") return false;
+                pageScrollRef.current?.handleKeyDown(key);
+                return true;
+              }}
               onPageScrollKeyUp={(key) => pageScrollRef.current?.handleKeyUp(key)}
               onPageScrollRelease={() => pageScrollRef.current?.releaseActiveKey()}
             />
