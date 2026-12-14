@@ -5102,11 +5102,12 @@ describe("ClaudeAdapterV2 streaming, thinking, tool outputs, errors, usage & com
   );
 
   // Claude sends each content block of a reply as its own assistant frame.
+  // Claude 5.1+ writes pre-tool updates as thinking, which these tests exercise.
   const assistantBlock = (
     uuid: string,
     content: ReadonlyArray<Record<string, unknown>>,
     messageId = uuid,
-  ) => F.assistantText("", { uuid, messageId, content });
+  ) => F.assistantText("", { uuid, messageId, content, model: "claude-sonnet-5-5" });
   const replyItems = (h: ClaudeHarness) =>
     h.harness
       .eventsOf("turn_item.updated")
