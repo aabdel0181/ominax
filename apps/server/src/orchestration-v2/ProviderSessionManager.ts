@@ -3659,6 +3659,14 @@ export const layerWithOptions = (
               yield* Scope.addFinalizer(sessionScope, Deferred.done(sessionClosed, Exit.void));
               yield* agentScope.clear(input.threadId);
               const viewedIdlePolicy = adapter.viewedIdlePolicy?.();
+              // Lessons and side chats never ask for a suggested next prompt (D145); ACP agents
+              // learn at initialize whether they may send one.
+              const lessonOrSideChat = yield* projectionStore.getThread(input.threadId).pipe(
+                Effect.map(
+                  (thread) => thread.lesson !== undefined || thread.sideChat !== undefined,
+                ),
+                Effect.orElseSucceed(() => false),
+              );
               const runtime = yield* installationGate
                 .execute(
                   input.modelSelection.instanceId,
@@ -3667,7 +3675,9 @@ export const layerWithOptions = (
                     providerSessionId: input.providerSessionId,
                     modelSelection: input.modelSelection,
                     runtimePolicy: input.runtimePolicy,
-                    promptSuggestions: promptSuggestionsEnabled,
+                    promptSuggestions: lessonOrSideChat
+                      ? Effect.succeed(false)
+                      : promptSuggestionsEnabled,
                     backgroundCompaction: backgroundCompactionEnabled,
                     ...(input.resumeFromSession === undefined
                       ? {}
