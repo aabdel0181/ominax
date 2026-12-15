@@ -109,6 +109,12 @@ describe("desktop update prompt", () => {
     [{ status: "available", autoUpdate: false, availableVersion: "1.1.0" }, "available", undefined],
     [{ status: "available", autoUpdate: true, availableVersion: "1.1.0" }, null, undefined],
     [{ status: "downloaded", autoUpdate: true, downloadedVersion: "1.1.0" }, "ready", undefined],
+    [
+      { status: "downloaded", autoUpdate: false, downloadedVersion: "1.1.0" },
+      "available",
+      undefined,
+    ],
+    [{ status: "downloaded", autoUpdate: false, downloadedVersion: "1.1.0" }, null, "1.1.0"],
     [{ status: "checking", autoUpdate: false, availableVersion: "1.1.0" }, "available", undefined],
     [
       {

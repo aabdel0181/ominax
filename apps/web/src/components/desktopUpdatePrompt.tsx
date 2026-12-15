@@ -23,7 +23,10 @@ export function DesktopUpdatePrompt() {
   const [autoUpdate, setAutoUpdate] = useState(false);
   if (!isElectron || !state) return null;
   const prompt = getDesktopUpdatePrompt(state, dismissedVersion);
-  const version = prompt === "available" ? state.availableVersion : state.downloadedVersion;
+  // A background check keeps the downloaded version, as getDesktopUpdatePrompt does.
+  const downloaded = state.downloadedVersion !== null && state.status !== "available";
+  const version =
+    prompt === "available" && !downloaded ? state.availableVersion : state.downloadedVersion;
   const bridge = window.desktopBridge;
   if (!prompt || !version || !bridge) return null;
   const dismiss = () => setDismissedVersion(version);
@@ -34,9 +37,11 @@ export function DesktopUpdatePrompt() {
   // Close first: the sidebar pill shows download progress, and failures toast.
   const update = async () => {
     later();
-    if (prompt === "available" && !(await downloadLocalUpdate(bridge, { notifyDownloaded: false })))
-      return;
-    await installLocalUpdate(bridge, version);
+    // A refreshed download can fetch a newer release than the one shown.
+    const target = downloaded
+      ? version
+      : await downloadLocalUpdate(bridge, { notifyDownloaded: false });
+    if (target) await installLocalUpdate(bridge, target);
   };
   const title =
     prompt === "available" ? `OminaX ${version} is available` : `OminaX ${version} is ready`;

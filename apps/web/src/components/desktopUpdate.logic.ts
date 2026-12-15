@@ -37,6 +37,10 @@ export function getDesktopUpdatePrompt(
   if (status === "available" && !state.autoUpdate) {
     return state.availableVersion !== dismissedVersion ? "available" : null;
   }
+  // Updates download in advance, so a user who installs by hand is asked once it is downloaded.
+  if (status === "downloaded" && !state.autoUpdate) {
+    return state.downloadedVersion !== dismissedVersion ? "available" : null;
+  }
   return null;
 }
 
