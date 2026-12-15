@@ -56,6 +56,7 @@ function captureCitation(viewport: HTMLElement, threadRef: ScopedThreadRef) {
 
 export function AssistantSelectionToolbar({
   viewport,
+  isWorking,
   threadRef,
   onCite,
   getShortcutContext,
@@ -66,6 +67,7 @@ export function AssistantSelectionToolbar({
   streamingMessageId = null,
 }: {
   viewport: HTMLElement | null;
+  isWorking: boolean;
   threadRef: ScopedThreadRef;
   onCite?: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
   getShortcutContext?: ((target?: EventTarget | null) => ShortcutMatchContext) | undefined;
@@ -166,6 +168,11 @@ export function AssistantSelectionToolbar({
     toolbar.style.left = `${position.x - originX}px`;
     toolbar.style.top = `${position.y - originY}px`;
   });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the working row can move the selection without a scroll or selectionchange
+  useEffect(() => {
+    if (!isWorking && toolbarRef.current) actionsRef.current?.selectionChanged();
+  }, [isWorking]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document selectionchange and keydown to track text selections in the viewport
   useEffect(() => {

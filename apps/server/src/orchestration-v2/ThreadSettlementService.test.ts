@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   ProjectId,
   ProviderInstanceId,
+  RunId,
   RuntimeRequestId,
   ThreadId,
   type OrchestrationV2ThreadShell,
@@ -72,7 +73,7 @@ function shell(overrides: Partial<SettlementShell> = {}): SettlementShell {
 }
 
 function persistedLink(
-  state: "open" | null,
+  state: "open" | "merged" | null,
   linkedAt: DateTime.Utc,
 ): NonNullable<SettlementShell["pullRequests"]>[number] {
   return {
@@ -93,6 +94,7 @@ function persistedLink(
             isDraft: false,
             updatedAt: DateTime.formatIso(linkedAt),
             syncedAt: DateTime.formatIso(linkedAt),
+            ...(state === "merged" && { mergedAt: DateTime.formatIso(at(-1_000)) }),
           },
     stack: null,
   };
@@ -179,6 +181,15 @@ describe("isAutoSettlementCandidate", () => {
   });
 });
 
+describe("settlesAtRunEnd", () => {
+  it("settles a quiet scheduled check at its run's end, except in a learning project", () => {
+    const runId = RunId.make("run-quiet");
+    const quiet = shell({ latestRunId: runId, latestRunQuiet: true });
+    expect(ThreadSettlementService.settlesAtRunEnd(quiet, runId, false)).toBe(true);
+    expect(ThreadSettlementService.settlesAtRunEnd(quiet, runId, true)).toBe(false);
+  });
+});
+
 describe("resolveAutoSettlementAt", () => {
   it("keeps learning-project threads open while ordinary threads settle", () => {
     const input = {
@@ -192,6 +203,33 @@ describe("resolveAutoSettlementAt", () => {
       ThreadSettlementService.resolveAutoSettlementAt({ ...input, learningProject: true }),
     ).toBeNull();
     expect(ThreadSettlementService.resolveAutoSettlementAt(input)).toEqual(at(-4 * DAY_MS));
+  });
+
+  it("keeps a planning thread active when the agent merges a PR from another checkout", () => {
+    const link = { ...persistedLink("merged", at(-5 * 60_000)), source: "agent" as const };
+    const thread = shell({
+      branch: "planning",
+      latestUserMessageAt: at(-6 * 60_000),
+      latestRunCompletedAt: at(-100),
+      pullRequests: [link],
+    });
+    const input = {
+      thread,
+      pullRequest: null,
+      nowMs: NOW_MS,
+      autoSettleAfterDays: 7,
+      autoSettleOnMerge: true,
+    };
+    expect(ThreadSettlementService.resolveAutoSettlementAt(input)).toBeNull();
+
+    // A checked-out fork can have a different local branch name.
+    const branchPullRequest = { ...link, projectId: thread.projectId };
+    expect(
+      ThreadSettlementService.resolveAutoSettlementAt({
+        ...input,
+        thread: { ...thread, branchPullRequest },
+      }),
+    ).toEqual(thread.latestRunCompletedAt);
   });
 
   it("keeps threads with a PR from inactivity settlement only when asked", () => {
@@ -230,7 +268,7 @@ describe("resolveAutoSettlementAt", () => {
     const input = {
       thread: shell({
         latestUserMessageAt: at(-4 * DAY_MS),
-        pullRequests: [persistedLink("open", at(-5 * DAY_MS))],
+        pullRequests: [{ ...persistedLink("open", at(-5 * DAY_MS)), source: "agent" }],
       }),
       pullRequest: null,
       nowMs: NOW_MS,
@@ -245,7 +283,7 @@ describe("resolveAutoSettlementAt", () => {
         autoSettleKeepPullRequests: true,
       }),
     ).toBeNull();
-    // The open link outranks a merged lookup, so only inactivity can settle it.
+    // Even a PR from another checkout keeps the thread's own merge from settling it.
     expect(
       ThreadSettlementService.resolveAutoSettlementAt({
         ...input,

@@ -157,7 +157,7 @@ function composer(props: Partial<ComponentProps<typeof SideChatComposer>> = {}) 
       onAdvancePendingUserInput={() => {}}
       onOptimisticMessage={() => {}}
       onOptimisticMessageFailed={() => {}}
-      onPageScrollKeyDown={() => {}}
+      onPageScrollKeyDown={() => false}
       onPageScrollKeyUp={() => {}}
       onPageScrollRelease={() => {}}
       {...props}

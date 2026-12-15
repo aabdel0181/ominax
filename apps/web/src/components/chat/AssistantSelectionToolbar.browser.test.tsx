@@ -22,6 +22,7 @@ function Reply({
   onCite = accept,
   sentMessage = false,
   proposedPlan = false,
+  isWorking = false,
   ...actions
 }: Partial<Omit<ToolbarProps, "viewport" | "threadRef">> & {
   text?: string;
@@ -50,6 +51,7 @@ function Reply({
       <AssistantSelectionToolbar
         viewport={viewport}
         threadRef={threadRef}
+        isWorking={isWorking}
         onCite={onCite}
         {...actions}
       />
