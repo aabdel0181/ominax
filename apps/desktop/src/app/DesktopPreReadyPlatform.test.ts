@@ -121,6 +121,7 @@ describe("DesktopPreReadyPlatform", () => {
               DesktopConfig.layerTest({
                 XDG_DATA_HOME: "/xdg",
                 APPIMAGE: "/Applications/current.AppImage",
+                OMINAX_HOME: " /home/alice/.t3-desktop ",
               }),
             ),
           ),
@@ -132,6 +133,7 @@ describe("DesktopPreReadyPlatform", () => {
           "Exec=/xdg/io.github.aabdel0181.OminaX/open-url %U",
         );
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
+        assert.include(identity.handler ?? "", "OMINAX_HOME='/home/alice/.t3-desktop'");
         assert.include(identity.desktopEntry ?? "", "Name=OminaX (Beta)");
         assert.include(
           identity.desktopEntry ?? "",

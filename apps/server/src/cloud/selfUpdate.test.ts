@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import type { ManagedPolicyDocument } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { cliReleaseIndexPageUrl } from "@t3tools/shared/cliRelease";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -262,6 +263,8 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           (yield* harness.selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason,
         ).toBe("Example Corp manages OminaX updates.");
       }
+      yield* TestClock.adjust("1 hour");
+      expect([...service.urls, ...desktop.urls]).toEqual([]);
       expect([...service.order, ...desktop.order]).toEqual([]);
     }),
   );
@@ -303,11 +306,13 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         mode: "desktop",
         desktopAppUpdate: {
           available: true,
-          run: (reportProgress) =>
-            reportProgress("downloading").pipe(
+          run: (reportProgress, target) => {
+            expect(target).toEqual({ targetVersion: "1.1.0" });
+            return reportProgress("downloading").pipe(
               Effect.andThen(reportProgress("installing")),
               Effect.as({ targetVersion: "1.2.0", method: "desktop-app" as const }),
-            ),
+            );
+          },
           commit: () => Effect.never,
         },
       });
@@ -350,6 +355,40 @@ it.layer(NodeServices.layer)("server self update", (it) => {
       expect(order).toEqual(["download", "extract", "preflight"]);
       expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
       expect(order).toEqual(["download", "extract", "preflight", "preflight", "accept"]);
+    }),
+  );
+
+  it.effect("an update during a background download shares the archive and restarts once", () =>
+    Effect.gen(function* () {
+      const downloading = yield* Deferred.make<void>();
+      const release = yield* Deferred.make<void>();
+      const transfers: string[] = [];
+      // OminaX ignores managed update mirrors, so the background check reads its own releases.
+      const { selfUpdate, order } = yield* makeHarness({
+        httpClient: releaseHttpClient(
+          transfers,
+          [],
+          Deferred.succeed(downloading, undefined).pipe(Effect.andThen(Deferred.await(release))),
+        ).pipe(
+          HttpClient.transform((response, request) =>
+            request.url.startsWith(cliReleaseIndexPageUrl(1, 20))
+              ? Effect.succeed(
+                  HttpClientResponse.fromWeb(request, Response.json([{ tag_name: "v1.1.0" }])),
+                )
+              : response,
+          ),
+        ),
+      });
+      yield* TestClock.adjust("1 minute");
+      yield* Deferred.await(downloading);
+      expect(order).toEqual([]);
+      const install = yield* Effect.forkChild(selfUpdate.update({ targetVersion: "1.1.0" }), {
+        startImmediately: true,
+      });
+      yield* Deferred.succeed(release, undefined);
+      expect((yield* Fiber.join(install)).updateId).toBe("launcher-id");
+      expect(transfers).toEqual(["download"]);
+      expect(order).toEqual(["extract", "preflight", "preflight", "accept"]);
     }),
   );
 
@@ -424,7 +463,11 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
     const baseDir = input.symlinkedHome ? path.join(tempDir, "linked-home") : realHome;
     const versionsDir = path.join(baseDir, "runtime", "versions");
     yield* TestClock.setTime(24 * 60 * 60 * 1000);
-    for (const version of [staleVersion, packageJson.version]) {
+    for (const version of [
+      staleVersion,
+      packageJson.version,
+      ...(input.managed ? ["1.0.0", "1.1.0"] : []),
+    ]) {
       const directory = path.join(realHome, "runtime", "versions", version);
       yield* fs.makeDirectory(directory, { recursive: true });
       yield* fs.writeFileString(path.join(directory, "t3"), "");
@@ -452,7 +495,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
       input.executable === "own runtime"
         ? yield* fs.realPath(path.join(versionsDir, packageJson.version, "t3"))
         : "/usr/local/bin/node";
-    const removed = yield* ServerSelfUpdate.pruneRuntimesOnStart({
+    const removed = yield* ServerSelfUpdate.pruneRuntimes({
       baseDir,
       managed: input.managed ?? false,
     }).pipe(
@@ -476,8 +519,8 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
 
   it.effect("prunes for a boot-service server wherever it runs from", () =>
     Effect.gen(function* () {
-      const { removed } = yield* pruneOnStart({ executable: "elsewhere", managed: true });
-      expect(removed).toEqual([staleVersion]);
+      const { remaining } = yield* pruneOnStart({ executable: "elsewhere", managed: true });
+      expect(remaining).toEqual([packageJson.version, "1.1.0"].toSorted());
     }),
   );
 

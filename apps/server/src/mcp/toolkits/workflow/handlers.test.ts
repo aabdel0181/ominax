@@ -5,9 +5,12 @@ import {
   type OrchestrationV2ThreadShell,
   ProviderInstanceId,
   ThreadId,
+  type WorkflowHook,
+  type WorkflowRun,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import type * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { McpSchema, McpServer } from "effect/ai";
 
@@ -41,23 +44,46 @@ const handlersWith = (
           issuedAt: 0,
           ...scope,
         }),
-        Layer.mock(Workflows.Workflows)(workflows),
+        Layer.succeed(
+          Workflows.Workflows,
+          Workflows.Workflows.of({ ...Workflows.disabled, ...workflows }),
+        ),
       ),
     ),
   );
 
-const emptyRun = { run: undefined, steps: [], references: [] } as never;
-const call = (input: Record<string, unknown>) =>
+type WorkflowCallInput = { readonly [key: string]: Schema.Json };
+
+const makeRun = (runId: string): WorkflowRun => ({
+  runId,
+  workflow: "review",
+  version: 1,
+  title: runId,
+  status: "completed",
+  detail: null,
+  result: null,
+  pauses: 0,
+  retired: false,
+  resumesAt: null,
+  parentRunId: null,
+  parentStep: null,
+  startedAt: "2026-11-20T00:00:00.000Z",
+  updatedAt: "2026-11-20T00:00:00.000Z",
+  endedAt: "2026-11-20T00:00:00.000Z",
+});
+
+const emptyRun = { run: makeRun("run-1"), steps: [], references: [], questions: [] };
+const call = (input: WorkflowCallInput) =>
   Effect.gen(function* () {
     const toolkit = yield* WorkflowToolkit;
-    return yield* toolkit.handle("t3_workflow", input as never).pipe(
+    return yield* toolkit.handle("t3_workflow", input).pipe(
       Stream.unwrap,
       Stream.runCollect,
       Effect.map((parts) => parts.at(-1)?.result),
     );
   });
 
-const changes = [
+const changes: ReadonlyArray<WorkflowCallInput> = [
   { action: "start", workflow: "release", idempotencyKey: "trial" },
   { action: "signal", runId: "run-1", wait: "review", value: { choice: "yes" } },
   { action: "resume", runId: "run-1" },
@@ -72,7 +98,7 @@ it.effect("a caller below the broadest mode reads runs but does not start or cha
     const reached: Array<string> = [];
     const reach = (name: string) => () => Effect.sync(() => void reached.push(name));
     const results = yield* Effect.forEach(
-      [...changes, { action: "list" }, { action: "questions" }],
+      [...changes, { action: "list" as const }, { action: "questions" as const }],
       call,
     ).pipe(
       Effect.provide(
@@ -85,8 +111,6 @@ it.effect("a caller below the broadest mode reads runs but does not start or cha
             withdraw: () => Effect.sync(() => (reached.push("withdraw"), "withdrawn" as const)),
             storeSet: reach("storeSet"),
             storeDelete: reach("storeDelete"),
-            stored: () => Effect.succeed([]),
-            get: () => Effect.succeed(emptyRun),
             list: () => Effect.succeed([]),
             questions: Effect.succeed([]),
           },
@@ -104,10 +128,12 @@ it.effect("a caller below the broadest mode reads runs but does not start or cha
 
 it.effect("hook paths go only to a caller at the broadest mode", () =>
   Effect.gen(function* () {
-    const hooks = [{ workflow: "release", name: "push", path: "/api/hooks/wf-release.push/token" }];
+    const hooks: ReadonlyArray<WorkflowHook> = [
+      { workflow: "release", name: "push", path: "/api/hooks/wf-release.push/token" },
+    ];
     const read = (client: McpInvocationContext.McpClientCaller) =>
       call({ action: "hooks" }).pipe(
-        Effect.provide(handlersWith({ hooks: Effect.succeed(hooks as never) }, { client })),
+        Effect.provide(handlersWith({ hooks: Effect.succeed(hooks) }, { client })),
       );
     expect(yield* read(fullAccess)).toEqual({ hooks });
     const refused = yield* read(supervised);
@@ -118,7 +144,11 @@ it.effect("hook paths go only to a caller at the broadest mode", () =>
 
 it.effect("under an administrator's ceiling, a caller at the ceiling starts runs", () =>
   Effect.gen(function* () {
-    const start = { action: "start", workflow: "release", idempotencyKey: "trial" };
+    const start: WorkflowCallInput = {
+      action: "start",
+      workflow: "release",
+      idempotencyKey: "trial",
+    };
     const started: Array<string> = [];
     const workflows = {
       start: (name: string) => Effect.sync(() => (started.push(name), { runId: "run-1" })),
@@ -130,7 +160,7 @@ it.effect("under an administrator's ceiling, a caller at the ceiling starts runs
     });
     expect(
       yield* call(start).pipe(Effect.provide(handlersWith(workflows, narrowedTo("auto")))),
-    ).toEqual({ steps: [], references: [] });
+    ).toEqual(emptyRun);
     expect(started).toEqual(["release"]);
     expect(
       yield* call(start).pipe(
@@ -207,10 +237,14 @@ it.effect(
             Layer.provide(NodeCrypto.layer),
             Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
             Layer.provide(
-              Layer.mock(Workflows.Workflows)({
-                signal: (_address, _value, options) =>
-                  Effect.sync(() => (named.push(options.answeredBy), "delivered" as const)),
-              }),
+              Layer.succeed(
+                Workflows.Workflows,
+                Workflows.Workflows.of({
+                  ...Workflows.disabled,
+                  signal: (_address, _value, options) =>
+                    Effect.sync(() => (named.push(options.answeredBy), "delivered" as const)),
+                }),
+              ),
             ),
           ),
         ),
@@ -250,7 +284,7 @@ it.effect("refuses a lesson workflow without starting work", () =>
       );
     expect(yield* invoke({ tags: ["lesson"] })).toMatchObject({ code: "capability_denied" });
     expect(start).not.toHaveBeenCalled();
-    expect(yield* invoke({})).toEqual({ steps: [], references: [] });
+    expect(yield* invoke({})).toEqual(emptyRun);
     expect(start).toHaveBeenCalledOnce();
   }),
 );
@@ -258,28 +292,12 @@ it.effect("refuses a lesson workflow without starting work", () =>
 it.effect("a paged list asks for one run more than its limit to say whether more follow", () =>
   Effect.gen(function* () {
     const asked: Array<unknown> = [];
-    const runs = ["r1", "r2", "r3"].map((runId) => ({
-      runId,
-      workflow: "review",
-      version: 1,
-      title: runId,
-      status: "completed" as const,
-      detail: null,
-      result: null,
-      pauses: 0,
-      retired: false,
-      resumesAt: null,
-      parentRunId: null,
-      parentStep: null,
-      startedAt: "2026-11-20T00:00:00.000Z",
-      updatedAt: "2026-11-20T00:00:00.000Z",
-      endedAt: "2026-11-20T00:00:00.000Z",
-    }));
+    const runs = ["r1", "r2", "r3"].map(makeRun);
     const workflows = {
       list: (filter?: { readonly limit?: number }) =>
         Effect.sync(() => (asked.push(filter), runs.slice(0, filter?.limit))),
     };
-    const listed = (input: Record<string, unknown>) =>
+    const listed = (input: WorkflowCallInput) =>
       call({ action: "list", ...input }).pipe(Effect.provide(handlersWith(workflows)));
     expect(yield* listed({ limit: 2 })).toEqual({ runs: runs.slice(0, 2), more: true });
     expect(yield* listed({ limit: 3, before: "r0" })).toEqual({ runs, more: false });

@@ -1,4 +1,5 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
@@ -82,9 +83,7 @@ function backgroundScenarioIds(key: string): BackgroundScenarioIds {
   };
 }
 
-function childThreadCreatedEvent(
-  ids: BackgroundScenarioIds,
-): ProviderAdapter.ProviderAdapterV2Event {
+function childThreadCreatedEvent(ids: BackgroundScenarioIds): ProviderAdapter.ProviderAdapterEvent {
   return {
     type: "app_thread.created",
     driver,
@@ -96,7 +95,7 @@ function childThreadCreatedEvent(
         rootThreadId: ids.threadId,
       },
     },
-  } as ProviderAdapter.ProviderAdapterV2Event;
+  } as ProviderAdapter.ProviderAdapterEvent;
 }
 
 function makeRunOwnedSubagentFixture(input: {
@@ -174,7 +173,7 @@ function makeLinkedChildTurnItemFixture(input: {
 function rootTerminalEvent(
   ids: BackgroundScenarioIds,
   status: "completed" | "interrupted",
-): ProviderAdapter.ProviderAdapterV2Event {
+): ProviderAdapter.ProviderAdapterEvent {
   return {
     type: "turn.terminal",
     driver,
@@ -190,7 +189,7 @@ function rootTerminalEvent(
 function linkedSubagentEvent(
   ids: BackgroundScenarioIds,
   status: "running" | "completed",
-): ProviderAdapter.ProviderAdapterV2Event {
+): ProviderAdapter.ProviderAdapterEvent {
   return {
     type: "subagent.updated",
     driver,
@@ -209,9 +208,9 @@ function linkedSubagentEvent(
 
 function runBackgroundItemScenario(
   key: string,
-  makeEvents: (ids: BackgroundScenarioIds) => ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+  makeEvents: (ids: BackgroundScenarioIds) => ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
   options: {
-    readonly onIngest?: (event: ProviderAdapter.ProviderAdapterV2Event) => Effect.Effect<void>;
+    readonly onIngest?: (event: ProviderAdapter.ProviderAdapterEvent) => Effect.Effect<void>;
     readonly onFinalized?: (
       events: ReadonlyArray<OrchestrationV2DomainEvent>,
     ) => Effect.Effect<void>;
@@ -273,6 +272,7 @@ function runBackgroundItemScenario(
           }),
         ),
       ),
+      Layer.provide(NodeServices.layer),
     );
 
     yield* Effect.gen(function* () {
@@ -300,7 +300,7 @@ function runBackgroundItemScenario(
               close: Deferred.succeed(ingestionDone, undefined),
             })),
           startTurn: () => Effect.void,
-        } as unknown as ProviderAdapter.ProviderAdapterV2SessionRuntime,
+        } as unknown as ProviderAdapter.ProviderAdapterSessionRuntime,
         run: {
           id: ids.runId,
           threadId: ids.threadId,
@@ -388,7 +388,7 @@ it.effect.each([
             text: "Card answer: 30 N",
             streaming: false,
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         {
           type: "turn_item.updated",
           driver,
@@ -404,7 +404,7 @@ it.effect.each([
             input: { answer: "30 N" },
             output: { isError: true, content: [{ type: "text", text: "Refused." }] },
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         rootTerminalEvent(ids, "completed"),
       ],
       {
@@ -455,7 +455,7 @@ it.effect.each([
             patterns: ["8.01SC problem set solutions", "https://ocw.example/ps1-sol.pdf"],
             results: [{ title: "PS1 solutions", url: "https://ocw.example/ps1-sol.pdf" }],
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         rootTerminalEvent(ids, "completed"),
       ],
       {
@@ -505,7 +505,7 @@ it.effect("a lesson keeps the lesson plan from course_update but nothing else in
               structuredContent: { position: { unit: 2 }, lessonPlan, quiz: "answer 30 N" },
             },
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         rootTerminalEvent(ids, "completed"),
       ],
       {
@@ -583,7 +583,7 @@ it.effect.each([
             text: "answer 30 N",
             streaming: false,
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         {
           type: "turn_item.updated",
           driver,
@@ -599,7 +599,7 @@ it.effect.each([
             input: { pset: 1 },
             output: { references: [{ answers: "30 N" }], closedCardItemId: "card-1" },
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         {
           type: "turn_item.updated",
           driver,
@@ -615,7 +615,7 @@ it.effect.each([
             input: { url: "https://acme.example/pset-1.pdf" },
             output: { text: "Problem 1 solution: 30 N" },
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         {
           type: "turn_item.updated",
           driver,
@@ -631,7 +631,7 @@ it.effect.each([
             input: { solutionLeads: ["https://acme.example/solutions"] },
             output: { started: true, units: [1] },
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         rootTerminalEvent(ids, "completed"),
       ],
       {
@@ -671,7 +671,7 @@ it.effect("settles a lesson subagent's open thought without its text", () =>
             text: "Card answer: 30 N",
             streaming: false,
           },
-        } as ProviderAdapter.ProviderAdapterV2Event,
+        } as ProviderAdapter.ProviderAdapterEvent,
         linkedSubagentEvent(ids, "running"),
         rootTerminalEvent(ids, "interrupted"),
       ],

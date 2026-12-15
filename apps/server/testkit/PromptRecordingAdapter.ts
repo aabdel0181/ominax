@@ -23,7 +23,7 @@ export interface RecordedPrompt {
 }
 
 export interface RecordedInjection {
-  readonly history: ProviderAdapter.ProviderAdapterV2HistoricalContext;
+  readonly history: ProviderAdapter.ProviderAdapterHistoricalContext;
 }
 
 /**
@@ -50,12 +50,12 @@ export const makePromptRecordingAdapter = Effect.fn("makePromptRecordingAdapter"
     readonly unreadSteers?: boolean;
   }) {
     const { instanceId, driver, capabilities, replyText } = input;
-    const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
+    const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterEvent>();
     const prompts: Array<RecordedPrompt> = [];
     const injected: Array<RecordedInjection> = [];
     const heldTurns = new Map<
       ThreadId,
-      Deferred.Deferred<ProviderAdapter.ProviderAdapterV2TurnInput>
+      Deferred.Deferred<ProviderAdapter.ProviderAdapterTurnInput>
     >();
     let nativeThreadCount = 0;
 
@@ -63,16 +63,16 @@ export const makePromptRecordingAdapter = Effect.fn("makePromptRecordingAdapter"
     const heldTurn = (threadId: ThreadId) => {
       const existing = heldTurns.get(threadId);
       if (existing !== undefined) return existing;
-      const created = Deferred.makeUnsafe<ProviderAdapter.ProviderAdapterV2TurnInput>();
+      const created = Deferred.makeUnsafe<ProviderAdapter.ProviderAdapterTurnInput>();
       heldTurns.set(threadId, created);
       return created;
     };
 
-    const providerTurnId = (turn: ProviderAdapter.ProviderAdapterV2TurnInput) =>
+    const providerTurnId = (turn: ProviderAdapter.ProviderAdapterTurnInput) =>
       ProviderTurnId.make(`provider-turn:${turn.attemptId}`);
 
     const publishProviderTurn = Effect.fn("PromptRecordingAdapter.publishProviderTurn")(function* (
-      turn: ProviderAdapter.ProviderAdapterV2TurnInput,
+      turn: ProviderAdapter.ProviderAdapterTurnInput,
       status: "running" | "completed" | "interrupted",
       promptDropped?: true,
     ) {
@@ -100,7 +100,7 @@ export const makePromptRecordingAdapter = Effect.fn("makePromptRecordingAdapter"
     });
 
     const publishTerminal = Effect.fn("PromptRecordingAdapter.publishTerminal")(function* (
-      turn: ProviderAdapter.ProviderAdapterV2TurnInput,
+      turn: ProviderAdapter.ProviderAdapterTurnInput,
       status: "completed" | "interrupted",
       promptDropped?: true,
     ) {
@@ -119,7 +119,7 @@ export const makePromptRecordingAdapter = Effect.fn("makePromptRecordingAdapter"
     });
 
     const reply = Effect.fn("PromptRecordingAdapter.reply")(function* (
-      turn: ProviderAdapter.ProviderAdapterV2TurnInput,
+      turn: ProviderAdapter.ProviderAdapterTurnInput,
       text: string,
     ) {
       const now = yield* DateTime.now;
@@ -192,7 +192,7 @@ export const makePromptRecordingAdapter = Effect.fn("makePromptRecordingAdapter"
       yield* publishTerminal(turn, "interrupted", true);
     });
 
-    const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
+    const adapter: ProviderAdapter.ProviderAdapter["Service"] = {
       instanceId,
       driver,
       getCapabilities: () => Effect.succeed(capabilities),

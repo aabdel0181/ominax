@@ -7,6 +7,8 @@ import * as Schema from "effect/Schema";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { T3_LEARN_HOME_ENV } from "@t3tools/shared/t3LearnIdentity";
+
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as DesktopAssets from "./DesktopAssets.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -124,6 +126,7 @@ export function renderAppImageUrlHandler(input: {
   readonly appImagePath: string;
   readonly executablePath: string;
   readonly pid: number;
+  readonly t3Home: Option.Option<string>;
 }): string {
   return [
     "#!/bin/sh",
@@ -131,6 +134,12 @@ export function renderAppImageUrlHandler(input: {
     `app=${shellWord(input.appImagePath)}`,
     `exe=${shellWord(input.executablePath)}`,
     `pid=${input.pid}`,
+    ...(Option.isSome(input.t3Home)
+      ? [
+          // A packaged OminaX reads its home from OMINAX_HOME and ignores T3CODE_HOME.
+          `[ -n "$${T3_LEARN_HOME_ENV}" ] || export ${T3_LEARN_HOME_ENV}=${shellWord(input.t3Home.value)}`,
+        ]
+      : []),
     'if [ -O "/proc/$pid" ] && [ "$(readlink "/proc/$pid/exe")" = "$exe" ]; then',
     '  mount="/proc/$pid/root${exe%/*}"',
     '  APPDIR="$mount" APPIMAGE="$app" "$mount/AppRun" "$@"',
@@ -224,6 +233,7 @@ export const make = Effect.gen(function* () {
         appImagePath,
         executablePath: process.execPath,
         pid: process.pid,
+        t3Home: Option.map(environment.configuredT3Home, environment.path.resolve),
       });
       const currentScript = yield* fileSystem
         .readFileString(appImageHandlerPath)

@@ -36,7 +36,7 @@ export function DesktopUpdatePrompt() {
     later();
     if (prompt === "available" && !(await downloadLocalUpdate(bridge, { notifyDownloaded: false })))
       return;
-    await installLocalUpdate(bridge);
+    await installLocalUpdate(bridge, version);
   };
   const title =
     prompt === "available" ? `OminaX ${version} is available` : `OminaX ${version} is ready`;
