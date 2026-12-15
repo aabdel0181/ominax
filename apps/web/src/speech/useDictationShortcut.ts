@@ -64,7 +64,7 @@ function ownsShortcut(targets: ShortcutTargets, id: symbol, view: Window) {
     entries.find(([, read]) => read().targetRef?.current?.contains(view.document.activeElement));
   if (focused) return focused[0] === id;
   // T3 Learn's side-chat panel has its own composer; the lesson's must not take its keys.
-  if (document.activeElement?.closest(SIDE_CHAT_PANEL_SELECTOR)) return false;
+  if (view.document.activeElement?.closest(SIDE_CHAT_PANEL_SELECTOR)) return false;
   return entries.find(([, read]) => !read().targetRef && !read().ownsFocus)?.[0] === id;
 }
 
