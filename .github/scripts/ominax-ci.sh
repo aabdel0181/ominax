@@ -186,6 +186,11 @@ s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
 /^  lint:$/,/^  [a-z_]+:$/s/^    name: Lint$/&\
     needs: changes\
     if: ${{ !cancelled() \&\& needs.changes.outputs.lint != '\''false'\'' }}/
+# The Knip schema workers type-check every workspace; the default V8 heap on the 12 GB VMs
+# (about 3 GB) ran them out of memory after the 2026-12-16 sync. A 62 GB host gets 4 GB.
+s/^(        run: vp run knip:check)$/\1\
+        env:\
+          NODE_OPTIONS: --max-old-space-size=6144/
 /^      - name: Reject repository-owned PR assets$/i\
       - name: Require ominax-ci.yml to match ci.yml\
         run: bash .github/scripts/ominax-ci.sh && git diff --exit-code -- .github/workflows/ominax-ci.yml\
@@ -238,6 +243,7 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Test Web timeout flag not applied"
 [[ $(count '^    timeout-minutes: 20$') -eq 4 ]] || fail "Test, Test Web and Rust job timeouts not raised to 20"
 [[ $(count '^    timeout-minutes: 30$') -eq 1 ]] || fail "Release Smoke timeout not raised to 30"
+[[ $(count '^          NODE_OPTIONS: --max-old-space-size=6144$') -eq 1 ]] || fail "knip heap not raised"
 [[ $(count 'dpkg -s libsecret-1-dev pkg-config xvfb >/dev/null 2>&1 || { update || ') -eq 2 ]] ||
   fail "apt skip not applied"
 [[ $(count '^      - name: Run the scripted learner$') -eq 1 ]] ||
