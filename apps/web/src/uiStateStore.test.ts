@@ -141,6 +141,7 @@ describe("uiStateStore persistence", () => {
     local.markThreadVisited("local", earlier);
     local.markThreadVisited("shared", earlier);
     local.markThreadUnread("unread", earlier);
+    local.setSidebarLessonsOnly(true);
 
     persistState(
       makeUiState({
@@ -153,6 +154,7 @@ describe("uiStateStore persistence", () => {
 
     expect(JSON.parse(localStorageStub.getItem(PERSISTED_STATE_KEY)!)).toMatchObject({
       pullRequestMergeMethod: "squash",
+      sidebarLessonsOnly: true,
       projectExpandedById: { local: false, other: false },
       threadLastVisitedAtById: {
         local: earlier,

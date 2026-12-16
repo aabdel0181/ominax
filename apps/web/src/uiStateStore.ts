@@ -450,6 +450,9 @@ useUiStateStore.subscribe((state, previous) => {
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;
   }
+  if (state.sidebarLessonsOnly !== previous.sidebarLessonsOnly) {
+    pendingPreferences.sidebarLessonsOnly = state.sidebarLessonsOnly;
+  }
   if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
     pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;
   }
