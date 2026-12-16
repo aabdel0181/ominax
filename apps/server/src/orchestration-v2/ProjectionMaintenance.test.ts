@@ -572,18 +572,20 @@ it.effect("a deleted lesson and side chat keep no text in their tombstones", () 
     assert.equal(tombstone.sideChat?.anchor.messageId, anchorMessageId);
     assert.equal((yield* projections.getThread(lesson.id)).lesson?.depth, "overview");
 
-    // Tombstones an earlier build left with the text are found again by the sweep.
-    for (const [threadId, field] of [
-      [lesson.id, "$.lesson.topic"],
-      [sideChat.id, "$.sideChat.excerpt"],
-    ] as const) {
-      yield* sql`
-        UPDATE orchestration_v2_projection_threads
-        SET payload_json = json_set(payload_json, ${field}, 'secret again')
-        WHERE thread_id = ${threadId}
-      `;
-      yield* maintenance.pruneEventStore();
-      assert.equal((yield* leaks)[0]?.count, 0);
+    // Tombstones an earlier build left with the text are found again by either sweep.
+    for (const offline of [false, true]) {
+      for (const [threadId, field] of [
+        [lesson.id, "$.lesson.topic"],
+        [sideChat.id, "$.sideChat.excerpt"],
+      ] as const) {
+        yield* sql`
+          UPDATE orchestration_v2_projection_threads
+          SET payload_json = json_set(payload_json, ${field}, 'secret again')
+          WHERE thread_id = ${threadId}
+        `;
+        yield* maintenance.pruneEventStore(Effect.void, { offline });
+        assert.equal((yield* leaks)[0]?.count, 0);
+      }
     }
   }).pipe(Effect.provide(layerTest)),
 );
