@@ -92,8 +92,7 @@ import {
 } from "../ComposerPromptEditorTiptap";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
-import { msg } from "gt-react";
-import { m as resolveMessage } from "../../i18n/messages";
+import { msg, useMessages } from "gt-react";
 import { appendComposerSnippet, sideChatComposerStatus } from "./sideChatPanel.logic";
 import { alternateComposerDispatchAction } from "@t3tools/client-runtime/state/composer-dispatch";
 
@@ -290,6 +289,7 @@ export function SideChatComposer(props: {
   // The send-state ref dedupes across remounts; this state re-renders the button.
   const [sending, setSending] = useState(false);
   const canOperate = useEnvironmentScope(sideChatRef.environmentId, AuthOrchestrationOperateScope);
+  const m = useMessages();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const sendShortcut = useEnvironmentSettings(
     sideChatRef.environmentId,
@@ -331,18 +331,21 @@ export function SideChatComposer(props: {
       activeRunId: props.projection ? resolveActiveThreadRun(props.projection)?.id : null,
     });
   const planSend = (input: { readonly sendInFlight: boolean; readonly prompt: string }) =>
-    planSideChatSend({
-      canOperate,
-      sendInFlight: input.sendInFlight,
-      shellReady: shell !== null,
-      answeringPendingUserInput,
-      providerEntry: selectedProviderEntry,
-      model: modelSelection?.model ?? "",
-      attachmentCount:
-        (useComposerDraftStore.getState().getComposerDraft(sideChatRef)?.images.length ?? 0) +
-        countPreparingComposerImages(sideChatKey),
-      prompt: input.prompt,
-    });
+    planSideChatSend(
+      {
+        canOperate,
+        sendInFlight: input.sendInFlight,
+        shellReady: shell !== null,
+        answeringPendingUserInput,
+        providerEntry: selectedProviderEntry,
+        model: modelSelection?.model ?? "",
+        attachmentCount:
+          (useComposerDraftStore.getState().getComposerDraft(sideChatRef)?.images.length ?? 0) +
+          countPreparingComposerImages(sideChatKey),
+        prompt: input.prompt,
+      },
+      m,
+    );
 
   const send = async (alternateModifier = false) => {
     const { sendInFlight } = draftSendState(sideChatKey);
@@ -689,7 +692,7 @@ export function SideChatComposer(props: {
               event.preventDefault();
               toastManager.add({
                 type: "error",
-                title: resolveMessage(
+                title: m(
                   msg("The pasted image has not finished copying. Paste again in a moment."),
                 ),
               });

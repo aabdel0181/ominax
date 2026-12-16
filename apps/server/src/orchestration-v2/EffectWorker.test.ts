@@ -21,6 +21,8 @@ import * as Ref from "effect/Ref";
 import * as SqlError from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
 import * as CheckpointService from "./CheckpointService.ts";
@@ -49,10 +51,12 @@ function makeExecutorLayer(input: {
     threads: ThreadManagementService.ThreadManagementService["Service"],
   ) => ThreadManagementService.ThreadManagementService["Service"];
 }) {
+  const layerDatabase = SqlitePersistence.layerMemory;
   const baseRuntime = ProviderReplayHarness.layerWithRegistry(
     { name: "effect-worker-executor" },
     ProviderAdapterRegistry.layerFromAdapters([]),
     {
+      databaseLayer: layerDatabase,
       runEffectWorker: false,
       settings:
         input.continueAfterRestart === true ? { continueThreadsAfterServerUpdate: true } : {},
@@ -70,15 +74,9 @@ function makeExecutorLayer(input: {
     ServerSettings.layerTest(
       input.continueAfterRestart === true ? { continueThreadsAfterServerUpdate: true } : {},
     ),
-    Layer.succeed(
-      ProviderTurnControlService.ProviderTurnControlServiceV2,
-      ProviderTurnControlService.ProviderTurnControlServiceV2.of({
-        interrupt: () => Effect.void,
-        steer: () => Effect.void,
-        applyModelSelection: () => Effect.void,
-        applyThreadTitle: () => Effect.void,
-        interruptAndAwaitTerminal: () => Effect.void,
-      }),
+    ProviderTurnControlService.layer.pipe(
+      Layer.provide(McpAppModelContext.layer.pipe(Layer.provide(layerDatabase))),
+      Layer.provide(baseRuntime),
     ),
     Layer.succeed(
       ProviderTurnStartService.ProviderTurnStartServiceV2,
@@ -108,6 +106,7 @@ function makeExecutorLayer(input: {
     ),
     Layer.succeed(
       SideChatLifecycleService.SideChatLifecycleService,
+      // oxlint-disable-next-line t3code/no-mock-soup-in-tests -- the executor needs OminaX's side-chat lifecycle; these tests run no side-chat effects
       SideChatLifecycleService.SideChatLifecycleService.of({
         writeOutcome: () => Effect.void,
         awaitNotesForRunStart: () => Effect.void,

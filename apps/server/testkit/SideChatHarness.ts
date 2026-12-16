@@ -20,7 +20,7 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
 import type * as TextGeneration from "../src/textGeneration/TextGeneration.ts";
-import { CodexProviderCapabilitiesV2 } from "../src/orchestration-v2/Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "../src/orchestration-v2/Adapters/CodexAdapter.ts";
 import * as EventSink from "../src/orchestration-v2/EventSink.ts";
 import * as EffectWorker from "../src/orchestration-v2/EffectWorker.ts";
 import * as Orchestrator from "../src/orchestration-v2/Orchestrator.ts";
@@ -82,7 +82,7 @@ export const makeSideChatHarness = Effect.fn("makeSideChatHarness")(function* (
   const provider = yield* makePromptRecordingAdapter({
     instanceId: LESSON_SELECTION.instanceId,
     driver: ProviderDriverKind.make("codex"),
-    capabilities: CodexProviderCapabilitiesV2,
+    capabilities: CodexProviderCapabilities,
     cwd,
     replyText: SIDE_CHAT_HARNESS_REPLY,
     ...(options.unreadSteers === undefined ? {} : { unreadSteers: options.unreadSteers }),

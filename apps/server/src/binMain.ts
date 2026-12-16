@@ -45,10 +45,17 @@ export async function runCliCommand() {
         await extractRequestedPdfPages(Buffer.from(input.bytes, "base64"), input.pages),
       ),
     );
+  } else if (command === "__service-preflight") {
+    // The launcher checks the staged runtime again on the user's restart path.
+    enableCliCompileCache();
+    const { runServicePreflightCli } = await import("./cli/servicePreflight.ts");
+    runServicePreflightCli(process.argv.slice(3));
   } else if (command === "__managed-chatgpt-token") {
     const { runManagedChatGptTokenCli } = await import("./cli/managedChatGptToken.ts");
     await runManagedChatGptTokenCli(process.argv.slice(3));
   } else if (command === "acp-mcp-bridge" || command === "acp-mcp-call") {
+    // Spawned per ACP session and per fallback tool call, so reuse the compiled Effect chunks.
+    enableCliCompileCache();
     const { runAcpMcpCliFastPath } = await import("./mcp/AcpMcpStdioBridge.ts");
     await runAcpMcpCliFastPath(command, process.argv.slice(3));
   } else if (command === "__shell-open") {

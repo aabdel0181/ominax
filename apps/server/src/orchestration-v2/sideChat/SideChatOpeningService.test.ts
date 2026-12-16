@@ -20,7 +20,7 @@ import * as ServerConfig from "../../config.ts";
 import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
-import { CodexProviderCapabilitiesV2 } from "../Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "../Adapters/CodexAdapter.ts";
 import * as CommandReceiptStore from "../CommandReceiptStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "../ThreadManagementService.ts";
@@ -42,10 +42,10 @@ import * as SideChatOpening from "./SideChatOpeningService.ts";
 const adapter = {
   instanceId: LESSON_SELECTION.instanceId,
   driver: ProviderDriverKind.make("codex"),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("provider execution is disabled in side chat opening tests"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} as ProviderAdapter.ProviderAdapter["Service"];
 
 type GenerateSideChatText = TextGeneration.TextGeneration["Service"]["generateSideChatText"];
 

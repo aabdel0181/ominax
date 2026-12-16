@@ -1,6 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  ClaudeSettings,
   CommandId,
   MessageId,
   ProjectId,
@@ -9,10 +11,22 @@ import {
   ScheduledTaskId,
   ThreadId,
 } from "@t3tools/contracts";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
-import { CodexProviderCapabilitiesV2 } from "../Adapters/CodexAdapterV2.ts";
+import * as ClaudeAdapter from "../Adapters/ClaudeAdapter.ts";
+import { makeFakeClaudeQueryRunner } from "../Adapters/ClaudeQueryFake.ts";
+import { CodexProviderCapabilities } from "../Adapters/CodexAdapter.ts";
+import * as EffectWorker from "../EffectWorker.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as ProjectionStore from "../ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
@@ -20,13 +34,14 @@ import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.t
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
 const instanceId = ProviderInstanceId.make("claudeAgent");
+const claudeSettings = Schema.decodeSync(ClaudeSettings)({});
 const adapter = {
   instanceId,
   driver: ProviderDriverKind.make("claudeAgent"),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("No provider process needed"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} as ProviderAdapter.ProviderAdapter["Service"];
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerTest = Layer.mergeAll(
   layerDatabase,
@@ -200,3 +215,91 @@ it.layer(layerTest)("lesson Ultracode cap", (it) => {
     }),
   );
 });
+
+// A live effort change on a running Claude turn is capped too (provider-session.apply-model-selection).
+it.effect("a live effort change on a running lesson turn reaches Claude capped", () =>
+  Effect.gen(function* () {
+    const cwd = yield* checkpointWorkspace("lesson-ultracode-live-effort");
+    const fake = yield* makeFakeClaudeQueryRunner({ manual: true });
+    const claude = yield* ClaudeAdapter.makeClaudeAdapter({
+      instanceId,
+      settings: claudeSettings,
+      environment: {},
+      attachmentsDir: cwd,
+      fileSystem: yield* FileSystem.FileSystem,
+      path: yield* Path.Path,
+      random: yield* SecureRandom.SecureRandom,
+      idAllocator: yield* IdAllocator.IdAllocatorV2,
+      queryRunner: fake.runner,
+    });
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const threadId = ThreadId.make("thread:lesson-ultracode-live-effort");
+      const running = yield* orchestrator.streamDomainEvents.pipe(
+        Stream.filter(
+          (event) => event.type === "provider-turn.updated" && event.payload.status === "running",
+        ),
+        Stream.take(1),
+        Stream.runDrain,
+        Effect.forkScoped,
+      );
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("create:lesson-ultracode-live-effort"),
+        threadId,
+        projectId: ProjectId.make("project:lesson-ultracode"),
+        title: "Lesson",
+        lesson: { topic: "CW2", depth: "deep", purpose: "outcome" },
+        modelSelection: { ...ultracode, options: [{ id: "effort", value: "high" }] },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: cwd,
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("send:lesson-ultracode-live-effort"),
+        threadId,
+        messageId: MessageId.make("message:lesson-ultracode-live-effort"),
+        text: "Keep working.",
+        attachments: [],
+        dispatchMode: { type: "start_immediately" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* worker.drain();
+      yield* Fiber.join(running);
+      assert.deepEqual(fake.controller.flagSettingsWrites(), []);
+
+      yield* orchestrator.dispatch({
+        type: "thread.model-selection.set",
+        commandId: CommandId.make("set:lesson-ultracode-live-effort"),
+        threadId,
+        modelSelection: { ...ultracode, options: [{ id: "effort", value: "ultracode" }] },
+      });
+      yield* worker.drain();
+
+      assert.deepEqual(fake.controller.flagSettingsWrites(), [
+        { effortLevel: "xhigh", fastMode: false, ultracode: false },
+      ]);
+      assert.strictEqual(fake.controller.interrupts(), 0);
+    }).pipe(
+      Effect.provide(
+        ProviderReplayHarness.layerWithRegistry(
+          { name: "lesson-ultracode-live-effort" },
+          ProviderAdapterRegistry.layerSingle(claude),
+          { runEffectWorker: false },
+        ),
+      ),
+    );
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer).pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      ),
+    ),
+  ),
+);

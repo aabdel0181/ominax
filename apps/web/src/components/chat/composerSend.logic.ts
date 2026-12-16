@@ -3,8 +3,8 @@ import type {
   OrchestrationMessageContext,
   ThreadContextRecord,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
-import { m, type MessageResolver } from "../../i18n/messages";
+import { mSource, msg } from "gt-react";
+import type { MessageResolver } from "../../i18n/messages";
 import { collectInlineContextIds } from "../../lib/composerContextReferences";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
@@ -46,14 +46,38 @@ export function referencedThreadContexts(draft: {
   return draft.threadContexts.filter((record) => referenced.has(record.contextId));
 }
 
+interface ThreadReaders {
+  readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
+  readonly candidateEnvironmentIds: ReadonlyArray<EnvironmentId>;
+  /** The draft's machine and the machines it links to, which the send guard also checks. */
+  readonly draftEnvironmentId: EnvironmentId | null;
+  readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
+}
+
+/**
+ * The candidates whose agent can read every attached thread. A machine holding all of them
+ * comes first; only without one does the draft's machine count through its links.
+ */
+export function environmentsReadingEveryThread(input: ThreadReaders): EnvironmentId[] {
+  const owners = input.candidateEnvironmentIds.filter((environmentId) =>
+    input.threadContexts.every((record) => record.environmentId === environmentId),
+  );
+  if (owners.length > 0) return owners;
+  return input.candidateEnvironmentIds.filter(
+    (environmentId) =>
+      environmentId === input.draftEnvironmentId &&
+      input.threadContexts.every(
+        (record) =>
+          record.environmentId === environmentId ||
+          input.linkedEnvironments.has(record.environmentId),
+      ),
+  );
+}
+
 /** Why a send waits for the user to pick a machine when no machine was chosen automatically. */
 export function loadBalancingSendWarning(
-  input: {
-    readonly pending: boolean;
-    readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
-    readonly candidateEnvironmentIds: ReadonlyArray<EnvironmentId>;
-  },
-  resolve: MessageResolver = m,
+  input: ThreadReaders & { readonly pending: boolean },
+  resolve: MessageResolver = mSource,
 ) {
   if (input.pending) {
     return {
@@ -64,10 +88,7 @@ export function loadBalancingSendWarning(
     };
   }
   const noMachineReadsEveryThread =
-    input.threadContexts.length > 0 &&
-    !input.candidateEnvironmentIds.some((environmentId) =>
-      input.threadContexts.every((record) => record.environmentId === environmentId),
-    );
+    input.threadContexts.length > 0 && environmentsReadingEveryThread(input).length === 0;
   return {
     title: resolve(msg("Choose a machine to continue")),
     description: noMachineReadsEveryThread
@@ -115,7 +136,7 @@ export function approvalRedirectNotice(
     readonly approvalResponding: boolean;
     readonly approvalArrived: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (input.draftChanged) {
     return input.declined
@@ -156,19 +177,22 @@ export type SideChatSendPlan =
  * pending-input answer, provider, Antigravity, empty, then length. It reuses the lesson
  * composer's prompt helpers; `useComposerSend`'s own guards carry lesson-only concerns.
  */
-export function planSideChatSend(input: {
-  readonly canOperate: boolean;
-  readonly sendInFlight: boolean;
-  readonly shellReady: boolean;
-  readonly answeringPendingUserInput: boolean;
-  readonly providerEntry:
-    | (Pick<ProviderInstanceEntry, "driverKind" | "enabled" | "isAvailable" | "models"> &
-        Partial<Pick<ProviderInstanceEntry, "snapshot">>)
-    | undefined;
-  readonly model: string;
-  readonly attachmentCount?: number;
-  readonly prompt: string;
-}): SideChatSendPlan {
+export function planSideChatSend(
+  input: {
+    readonly canOperate: boolean;
+    readonly sendInFlight: boolean;
+    readonly shellReady: boolean;
+    readonly answeringPendingUserInput: boolean;
+    readonly providerEntry:
+      | (Pick<ProviderInstanceEntry, "driverKind" | "enabled" | "isAvailable" | "models"> &
+          Partial<Pick<ProviderInstanceEntry, "snapshot">>)
+      | undefined;
+    readonly model: string;
+    readonly attachmentCount?: number;
+    readonly prompt: string;
+  },
+  resolve: MessageResolver = mSource,
+): SideChatSendPlan {
   if (!input.canOperate) return { _tag: "Blocked", reason: "no-operate-scope" };
   if (input.sendInFlight) return { _tag: "Blocked", reason: "in-flight" };
   if (!input.shellReady) return { _tag: "Blocked", reason: "starting" };
@@ -184,7 +208,7 @@ export function planSideChatSend(input: {
         ? ATTACHMENT_ONLY_BOOTSTRAP_PROMPT
         : ""
       : text;
-  const antigravityBlock = getAntigravitySendBlockReason(entry.snapshot, input.model);
+  const antigravityBlock = getAntigravitySendBlockReason(entry.snapshot, input.model, resolve);
   if (antigravityBlock !== null)
     return { _tag: "Blocked", reason: "antigravity-unavailable", message: antigravityBlock };
   if (messageText.length === 0) return { _tag: "Blocked", reason: "empty" };
@@ -195,7 +219,7 @@ export function planSideChatSend(input: {
     effort: null,
     text: messageText,
   });
-  const lengthMessage = getComposerPromptLengthValidationMessage(outgoingText);
+  const lengthMessage = getComposerPromptLengthValidationMessage(outgoingText, resolve);
   if (lengthMessage !== null) return { _tag: "Invalid", message: lengthMessage };
   return {
     _tag: "Ready",

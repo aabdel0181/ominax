@@ -30,6 +30,17 @@ const baseState: DesktopUpdateState = {
 };
 
 describe("desktop update button state", () => {
+  it("explains a restart refused because the downloaded version changed", () => {
+    const result = {
+      accepted: false,
+      completed: false,
+      state: { ...baseState, status: "downloaded" as const, downloadedVersion: "1.2.0" },
+    };
+    expect(getDesktopUpdateActionError(result, "1.1.0")).toContain("1.2.0");
+    expect(getDesktopUpdateActionError(result, "1.2.0")).toBeNull();
+    expect(getDesktopUpdateActionError(result)).toBeNull();
+  });
+
   it("keeps retry action available after a download error", () => {
     const state: DesktopUpdateState = {
       ...baseState,
@@ -98,6 +109,12 @@ describe("desktop update prompt", () => {
     [{ status: "available", autoUpdate: false, availableVersion: "1.1.0" }, "available", undefined],
     [{ status: "available", autoUpdate: true, availableVersion: "1.1.0" }, null, undefined],
     [{ status: "downloaded", autoUpdate: true, downloadedVersion: "1.1.0" }, "ready", undefined],
+    [
+      { status: "downloaded", autoUpdate: false, downloadedVersion: "1.1.0" },
+      "available",
+      undefined,
+    ],
+    [{ status: "downloaded", autoUpdate: false, downloadedVersion: "1.1.0" }, null, "1.1.0"],
     [{ status: "checking", autoUpdate: false, availableVersion: "1.1.0" }, "available", undefined],
     [
       {

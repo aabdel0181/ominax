@@ -41,6 +41,7 @@ import {
 } from "../panelAnimations";
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
+import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
 import { DesktopUpdatePrompt } from "./desktopUpdatePrompt";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
@@ -511,6 +512,7 @@ export function AppSidebarLayout({
         ) : null}
         {children}
         <BackgroundThreadAnnouncer />
+        <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />
         <DesktopUpdatePrompt />
         {isElectron ? <HistorySwipeNavigation /> : null}

@@ -35,8 +35,8 @@ import * as TestClock from "effect/testing/TestClock";
 import * as SqlitePersistence from "../src/persistence/Sqlite.ts";
 import type * as TextGeneration from "../src/textGeneration/TextGeneration.ts";
 import { withWorkspaceLease } from "../src/workspace/workspaceLease.ts";
-import { ClaudeProviderCapabilitiesV2 } from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.ts";
-import { CodexProviderCapabilitiesV2 } from "../src/orchestration-v2/Adapters/CodexAdapterV2.ts";
+import { ClaudeProviderCapabilities } from "../src/orchestration-v2/Adapters/ClaudeAdapter.ts";
+import { CodexProviderCapabilities } from "../src/orchestration-v2/Adapters/CodexAdapter.ts";
 import * as EffectOutbox from "../src/orchestration-v2/EffectOutbox.ts";
 import * as EffectWorker from "../src/orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../src/orchestration-v2/EventSink.ts";
@@ -78,10 +78,10 @@ import {
   sideChatMessageCommand,
 } from "./sideChatFixtures.ts";
 
-const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
+const adapter: ProviderAdapter.ProviderAdapter["Service"] = {
   instanceId: LESSON_SELECTION.instanceId,
   driver: ProviderDriverKind.make("codex"),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
   openSession: () => Effect.die("Execution is paused: opening a side chat starts no provider turn"),
 };
@@ -496,7 +496,7 @@ describe("side chat opening context", () => {
     const lesson = yield* makePromptRecordingAdapter({
       instanceId: LESSON_SELECTION.instanceId,
       driver: ProviderDriverKind.make("codex"),
-      capabilities: CodexProviderCapabilitiesV2,
+      capabilities: CodexProviderCapabilities,
       cwd,
       ...(options.failResume === undefined ? {} : { failResume: options.failResume }),
       ...(options.loseNativeSessionOnce === undefined
@@ -507,7 +507,7 @@ describe("side chat opening context", () => {
     const switched = yield* makePromptRecordingAdapter({
       instanceId: CLAUDE_SELECTION.instanceId,
       driver: ProviderDriverKind.make("claudeAgent"),
-      capabilities: ClaudeProviderCapabilitiesV2,
+      capabilities: ClaudeProviderCapabilities,
       cwd,
     });
     const adapters = [
