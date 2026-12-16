@@ -27,12 +27,12 @@ settles on the lesson with it revealed in the panel
 
 ## Background text
 
-`side-chat.opening` and `side-chat.outcome` share a text-generation lane with `thread-title.generate`
-([EffectOutbox](../../apps/server/src/orchestration-v2/EffectOutbox.ts)). Lane effects never block the
-thread's other effects, and at most `TEXT_GENERATION_LANE_MAX_CONCURRENCY` (2) run at once. The worker
-has 4 slots (`DEFAULT_EFFECT_WORKER_CONCURRENCY` in
-[EffectWorker](../../apps/server/src/orchestration-v2/EffectWorker.ts)), so summaries cannot stall turn
-starts. Neither effect fails: errors are recorded on the side chat as `failed`, since a failed outbox
+`side-chat.opening` and `side-chat.outcome` run in the `titles` worker lane with `thread-title.generate`
+(`EFFECT_LANE_BY_TYPE` in [EffectOutbox](../../apps/server/src/orchestration-v2/EffectOutbox.ts);
+`side-chat.cascade` is housekeeping). Text-generation effects never block the thread's other effects,
+and the lane runs at most three at once on its own pool (`DEFAULT_EFFECT_LANE_OPTIONS` in
+[EffectWorker](../../apps/server/src/orchestration-v2/EffectWorker.ts)), apart from the `turns` lane, so
+summaries cannot stall turn starts. Neither effect fails: errors are recorded on the side chat as `failed`, since a failed outbox
 row pins the lesson's worktree. Text uses the lesson provider's text model, its small default or the
 global setting ([`resolveSideChatTextModel`](../../packages/shared/src/serverSettings.ts)), in one empty
 folder under the server's caches, so the project's `AGENTS.md` and `CLAUDE.md` cannot leak into
@@ -74,9 +74,9 @@ Notes attach at run start, not dispatch, so a queued message sees notes that bec
 [`awaitNotesForRunStart`](../../apps/server/src/orchestration-v2/sideChat/SideChatLifecycleService.ts)
 runs inside the `provider-turn.start` effect. It returns before any tree read unless a person sent the
 message, it is not a slash command (whose turn defers inline context) and `hasSideChatChildren` is true. It waits in the effect, not a command, because the
-completions it waits for take the lesson's lock. The wait holds one of the worker's 4 slots, and the
-notes need a lane slot and a worker slot of their own, so four waiting turn starts would hold every
-slot. `SIDE_CHAT_WAIT_CAP_MS` bounds that; a turn that misses it goes ahead and the note rides the next
+completions it waits for take the lesson's lock. The wait holds a `turns` lane slot while the notes run
+in the `titles` lane, so waiting turn starts cannot hold the slots their notes need, but a stuck note
+would hold the turn: `SIDE_CHAT_WAIT_CAP_MS` bounds that; a turn that misses it goes ahead and the note rides the next
 user message. The cap counts from the send (a queued message waits once), from Done for a parent's
 note, and from its start for the opening. Optional notes and late summaries have a 4 KB minimum
 allowance when they are the only pending handoffs. Notes too large to fit remain undelivered for the

@@ -88,7 +88,32 @@
     ["homeEnv"],
     ", install it from Settings → About, then pass `--base-dir` with this T3 home."
   ],
-  "2a2600b7efd45ea4": [
+  "2b4b91fc4756cfed": [
+    "Another ",
+    ["app"],
+    " server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `",
+    ["command"],
+    " update`. If the older launcher cannot update, run `",
+    ["command"],
+    " service uninstall` and optionally reinstall with `",
+    ["command"],
+    " service install` from a current CLI. Pass `",
+    ["flag"],
+    "` to each command. Then reopen ",
+    ["app"],
+    ". You can also set a separate ",
+    ["homeEnv"],
+    " and pair with the running server. If `",
+    ["command"],
+    "` is missing or outdated, start ",
+    ["app"],
+    " with a separate ",
+    ["homeEnv"],
+    ", install it from Settings → About, then pass `",
+    ["flag"],
+    "`."
+  ],
+  "25f249f4c94b7369": [
     "O serviço em segundo plano do ",
     ["app"],
     " está usando este T3 home (PID ",
@@ -99,13 +124,13 @@
     ["version"],
     "). Pare-o com `",
     ["command"],
-    " service uninstall`, passando `--base-dir` com este T3 home, e reabra o ",
+    "` e reabra o ",
     ["app"],
     ". Você também pode definir um ",
     ["homeEnv"],
     " separado e parear com o servidor em execução."
   ],
-  "c26448aef114aa73": [
+  "4d2db16cb223891c": [
     "O serviço em segundo plano do ",
     ["app"],
     " está usando este T3 home (PID ",
@@ -114,7 +139,7 @@
     ["port"],
     "). Pare-o com `",
     ["command"],
-    " service uninstall`, passando `--base-dir` com este T3 home, e reabra o ",
+    "` e reabra o ",
     ["app"],
     ". Você também pode definir um ",
     ["homeEnv"],

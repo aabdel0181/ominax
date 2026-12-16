@@ -66,7 +66,10 @@ import type { TimelineScrollKey } from "../chat/pageScrollController";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { readResizeImageAttachments } from "../../hooks/useResizeImageAttachments";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
-import { useSoftwareKeyboardOpen } from "../../hooks/useSoftwareKeyboardOpen";
+import {
+  useHasSoftwareKeyboard,
+  useSoftwareKeyboardOpen,
+} from "../../hooks/useSoftwareKeyboardOpen";
 import type { AssistantCitationSourceAnchor } from "../../lib/assistantTextSelection";
 import { isMacPlatform, newMessageId } from "../../lib/utils";
 import { providerInstanceEntriesFor } from "../../providerInstances";
@@ -300,6 +303,7 @@ export function SideChatComposer(props: {
     (settings) => settings.followUpBehavior,
   );
   const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
+  const hasSoftwareKeyboard = useHasSoftwareKeyboard();
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
   const interruptTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
     reportFailure: false,
@@ -664,6 +668,7 @@ export function SideChatComposer(props: {
               // The panel sits in the open right panel.
               context: { rightPanelOpen: true },
               isSoftwareKeyboardOpen,
+              hasSoftwareKeyboard,
               isDraftThread: false,
               isRunning: turnRunning,
               sendShortcut,
