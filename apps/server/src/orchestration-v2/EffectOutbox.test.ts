@@ -287,13 +287,13 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
     }).pipe(Effect.provide(Layer.fresh(layerEffectOutbox))),
   );
 
-  it.effect("caps running text generation and still starts provider turns", () =>
+  it.effect("claims side-chat text generation from the titles lane, not the turns lane", () =>
     Effect.gen(function* () {
       const outbox = yield* EffectOutbox.EffectOutboxV2;
-      const commandId = CommandId.make("command:outbox-text-generation-cap");
+      const commandId = CommandId.make("command:outbox-text-generation-lane");
       const threadFor = (name: string) =>
-        ThreadId.make(`thread:outbox-text-generation-cap:${name}`);
-      const effectIdFor = (name: string) => `effect:outbox-text-generation-cap:${name}`;
+        ThreadId.make(`thread:outbox-text-generation-lane:${name}`);
+      const effectIdFor = (name: string) => `effect:outbox-text-generation-lane:${name}`;
       yield* outbox.enqueue([
         {
           id: effectIdFor("a-opening"),
@@ -308,10 +308,10 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
           request: { type: "thread-title.generate", kind: { type: "regenerate" } },
         },
         {
-          id: effectIdFor("c-opening"),
+          id: effectIdFor("c-outcome"),
           commandId,
           threadId: threadFor("c"),
-          request: { type: "side-chat.opening" },
+          request: { type: "side-chat.outcome", requestId: "request:outbox-text-generation-lane" },
         },
         {
           id: effectIdFor("d-start"),
@@ -319,21 +319,44 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
           threadId: threadFor("d"),
           request: {
             type: "provider-turn.start",
-            runId: RunId.make("run:outbox-text-generation-cap"),
+            runId: RunId.make("run:outbox-text-generation-lane"),
           },
         },
       ]);
 
-      const workerId = "text-generation-cap-worker";
-      const claimNext = outbox.claimNext({ workerId });
-      assert.equal(Option.getOrUndefined(yield* claimNext)?.id, effectIdFor("a-opening"));
-      assert.equal(Option.getOrUndefined(yield* claimNext)?.id, effectIdFor("b-title"));
-      assert.equal(Option.getOrUndefined(yield* claimNext)?.id, effectIdFor("d-start"));
-      assert.isTrue(Option.isNone(yield* claimNext));
-
-      yield* outbox.succeed({ effectId: effectIdFor("a-opening"), workerId });
-      assert.equal(Option.getOrUndefined(yield* claimNext)?.id, effectIdFor("c-opening"));
+      const claim = (lane: EffectOutbox.EffectLane) =>
+        outbox
+          .claimNext({ workerId: "text-generation-lane-worker", lane })
+          .pipe(Effect.map((claimed) => Option.getOrUndefined(claimed)?.id));
+      assert.equal(yield* claim("turns"), effectIdFor("d-start"));
+      assert.isUndefined(yield* claim("turns"));
+      assert.equal(yield* claim("titles"), effectIdFor("a-opening"));
+      assert.equal(yield* claim("titles"), effectIdFor("b-title"));
+      assert.equal(yield* claim("titles"), effectIdFor("c-outcome"));
     }).pipe(Effect.provide(Layer.fresh(layerEffectOutbox))),
+  );
+
+  it.effect("fails an effect type this build does not know from the housekeeping lane", () =>
+    Effect.gen(function* () {
+      const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const sql = yield* SqlClient.SqlClient;
+      const now = DateTime.formatIso(yield* DateTime.now);
+      yield* sql`
+        INSERT INTO orchestration_v2_effect_outbox (
+          effect_id, command_id, thread_id, effect_type, payload_json, status,
+          available_at, created_at, updated_at
+        )
+        VALUES ('effect:unknown-type', 'command:unknown-type', 'thread:unknown-type',
+          'future.effect', '{"type":"future.effect"}', 'pending', ${now}, ${now}, ${now})
+      `;
+      assert.isTrue(
+        Option.isNone(yield* outbox.claimNext({ workerId: "unknown-type", lane: "housekeeping" })),
+      );
+      const [row] = yield* sql<{ readonly status: string }>`
+        SELECT status FROM orchestration_v2_effect_outbox WHERE effect_id = 'effect:unknown-type'
+      `;
+      assert.equal(row?.status, "failed");
+    }).pipe(Effect.provide(layerIsolatedOutbox)),
   );
 
   it.effect("prunes settled effects past retention in batches and keeps the rest", () =>
@@ -439,7 +462,7 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
       });
       yield* outbox.signalCancellations(cancelledIds);
 
-      const wake = yield* outbox.awaitAvailable.pipe(Effect.forkChild);
+      const wake = yield* outbox.awaitAvailable("housekeeping").pipe(Effect.forkChild);
       yield* Effect.yieldNow;
       assert.isDefined(wake.pollUnsafe());
 
@@ -629,7 +652,9 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
       });
 
       yield* Effect.gen(function* () {
-        yield* EffectWorker.runDaemonWithOptions({ concurrency: 2 }).pipe(Effect.forkScoped);
+        yield* EffectWorker.runDaemonWithOptions({ lanes: { turns: { concurrency: 2 } } }).pipe(
+          Effect.forkScoped,
+        );
         yield* Effect.yieldNow;
         yield* Effect.yieldNow;
         yield* outbox.enqueue([
@@ -652,7 +677,7 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
             request: { type: "provider-turn.start", runId: RunId.make("run:outbox-conc:b1") },
           },
         ]);
-        yield* outbox.notifyAvailable(3);
+        yield* outbox.notifyAvailable(["turns"], 3);
 
         yield* Effect.all([
           Deferred.await(gates.get(effectA1)!.started),
@@ -679,7 +704,7 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
     }),
   );
 
-  it.effect("keeps both turn slots available while limiting slow title generations", () =>
+  it.effect("starts turns while slow title generations hold every title slot", () =>
     Effect.gen(function* () {
       const outbox = yield* EffectOutbox.EffectOutboxV2;
       const commandId = CommandId.make("command:outbox-title-starvation");
@@ -713,12 +738,16 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
             },
           })),
         ];
-        yield* EffectWorker.runDaemonWithOptions({ concurrency: 2 }).pipe(Effect.forkScoped);
+        yield* EffectWorker.runDaemonWithOptions({ lanes: { turns: { concurrency: 2 } } }).pipe(
+          Effect.forkScoped,
+        );
         yield* outbox.enqueue(effects);
-        yield* outbox.notifyAvailable(effects.length);
-        assert.deepEqual((yield* Queue.takeN(started, 3)).toSorted(), [
+        yield* outbox.notifyAvailable(EffectOutbox.EFFECT_LANES, effects.length);
+        assert.deepEqual((yield* Queue.takeN(started, 5)).toSorted(), [
           "provider-turn.start",
           "provider-turn.start",
+          "thread-title.generate",
+          "thread-title.generate",
           "thread-title.generate",
         ]);
 
@@ -751,7 +780,9 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
       );
 
       yield* Effect.gen(function* () {
-        yield* EffectWorker.runDaemonWithOptions({ concurrency: 2 }).pipe(Effect.forkScoped);
+        yield* EffectWorker.runDaemonWithOptions({ lanes: { turns: { concurrency: 2 } } }).pipe(
+          Effect.forkScoped,
+        );
         yield* Deferred.await(stopStarted);
         yield* outbox.enqueue([
           {
@@ -832,9 +863,9 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
         );
 
         yield* Effect.gen(function* () {
-          yield* EffectWorker.runDaemonWithOptions({ concurrency: wedgedThreadIds.length }).pipe(
-            Effect.forkScoped,
-          );
+          yield* EffectWorker.runDaemonWithOptions({
+            lanes: { turns: { concurrency: wedgedThreadIds.length } },
+          }).pipe(Effect.forkScoped);
           yield* Deferred.await(wedgedStarted);
           yield* outbox.enqueue([
             {
@@ -875,6 +906,266 @@ it.layer(layerTest)("EffectOutboxV2 and EffectWorkerV2", (it) => {
           ),
         );
       }),
+  );
+
+  it.effect("runs control effects immediately when every turn slot and hard permit is wedged", () =>
+    Effect.gen(function* () {
+      const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const key = "outbox-control-lane-isolation";
+      const wedgedThreads = [0, 1].map((index) => ThreadId.make(`thread:${key}:wedged:${index}`));
+      const controlThread = ThreadId.make(`thread:${key}:control`);
+      const wedgedStarted = yield* Deferred.make<void>();
+      const controlStarted = yield* Deferred.make<void>();
+      const wedgedCount = yield* Ref.make(0);
+
+      const layerWorker = makeWorkerLayer("control-lane-isolation-worker", outbox, (effect) =>
+        effect.request.type === "provider-turn.interrupt"
+          ? Deferred.succeed(controlStarted, undefined).pipe(Effect.asVoid)
+          : Ref.updateAndGet(wedgedCount, (count) => count + 1).pipe(
+              Effect.flatMap((count) =>
+                count === wedgedThreads.length
+                  ? Deferred.succeed(wedgedStarted, undefined)
+                  : Effect.void,
+              ),
+              Effect.andThen(Effect.never),
+            ),
+      );
+
+      yield* Effect.gen(function* () {
+        yield* EffectWorker.runDaemonWithOptions({
+          livenessPollIntervalMs: 10_000_000,
+          lanes: {
+            turns: { concurrency: 2, hardCap: 2, slotWait: Duration.seconds(30) },
+          },
+        }).pipe(Effect.forkScoped);
+        yield* outbox.enqueue(
+          wedgedThreads.map((threadId, index) => ({
+            id: `effect:${key}:wedged:${index}`,
+            commandId: CommandId.make(`command:${key}:wedged:${index}`),
+            threadId,
+            request: {
+              type: "provider-turn.start" as const,
+              runId: RunId.make(`run:${key}:wedged:${index}`),
+            },
+          })),
+        );
+        yield* outbox.notifyAvailable(["turns"], wedgedThreads.length);
+        yield* Deferred.await(wedgedStarted);
+
+        const interruptId = `effect:${key}:interrupt`;
+        yield* outbox.enqueue([
+          {
+            id: interruptId,
+            commandId: CommandId.make(`command:${key}:interrupt`),
+            threadId: controlThread,
+            request: {
+              type: "provider-turn.interrupt",
+              providerSessionId: ProviderSessionId.make(`provider-session:${key}`),
+              providerThreadId: ProviderThreadId.make(`provider-thread:${key}`),
+              providerTurnId: ProviderTurnId.make(`provider-turn:${key}`),
+            },
+          },
+        ]);
+        yield* outbox.notifyAvailable(["control"]);
+
+        yield* Deferred.await(controlStarted);
+        yield* outbox.awaitSettled(interruptId);
+        assert.equal(Option.getOrThrow(yield* outbox.get(interruptId)).status, "succeeded");
+      }).pipe(
+        Effect.provide(layerWorker),
+        Effect.scoped,
+        Effect.ensuring(
+          Effect.forEach(
+            wedgedThreads,
+            (threadId) =>
+              outbox.cancelUnsettled({
+                threadId,
+                effectTypes: ["provider-turn.start"],
+                reason: "fixture complete",
+              }),
+            { discard: true },
+          ).pipe(Effect.orDie),
+        ),
+      );
+    }),
+  );
+
+  it.effect(
+    "preserves per-thread FIFO across lanes and wakes turns immediately when housekeeping settles",
+    () =>
+      Effect.gen(function* () {
+        const outbox = yield* EffectOutbox.EffectOutboxV2;
+        const key = "outbox-cross-lane-wakeup";
+        const threadId = ThreadId.make(`thread:${key}`);
+        const captureStarted = yield* Deferred.make<void>();
+        const releaseCapture = yield* Deferred.make<void>();
+        const turnStarted = yield* Deferred.make<void>();
+
+        const layerWorker = makeWorkerLayer("cross-lane-wakeup-worker", outbox, (effect) =>
+          effect.request.type === "checkpoint.capture"
+            ? Deferred.succeed(captureStarted, undefined).pipe(
+                Effect.andThen(Deferred.await(releaseCapture)),
+              )
+            : Deferred.succeed(turnStarted, undefined).pipe(Effect.asVoid),
+        );
+
+        yield* Effect.gen(function* () {
+          yield* EffectWorker.runDaemonWithOptions({
+            livenessPollIntervalMs: 10_000_000,
+          }).pipe(Effect.forkScoped);
+
+          const turnEffectId = `effect:${key}:turn`;
+          yield* outbox.enqueue([
+            {
+              id: `effect:${key}:capture`,
+              commandId: CommandId.make(`command:${key}:capture`),
+              threadId,
+              request: {
+                type: "checkpoint.capture",
+                runId: RunId.make(`run:${key}:capture`),
+                scopeId: CheckpointScopeId.make(`scope:${key}`),
+              },
+            },
+            {
+              id: turnEffectId,
+              commandId: CommandId.make(`command:${key}:turn`),
+              threadId,
+              request: {
+                type: "provider-turn.start",
+                runId: RunId.make(`run:${key}:turn`),
+              },
+            },
+          ]);
+          yield* outbox.notifyAvailable(["housekeeping", "turns"]);
+
+          yield* Deferred.await(captureStarted);
+          assert.equal(Option.getOrThrow(yield* outbox.get(turnEffectId)).status, "pending");
+
+          yield* Deferred.succeed(releaseCapture, undefined);
+          yield* Deferred.await(turnStarted);
+          yield* outbox.awaitSettled(turnEffectId);
+          assert.equal(Option.getOrThrow(yield* outbox.get(turnEffectId)).status, "succeeded");
+        }).pipe(Effect.provide(layerWorker), Effect.scoped);
+      }),
+  );
+
+  it.effect(
+    "bounds abandoned fibers at the lane hard cap and recovers as soon as a wedged turn is cancelled",
+    () =>
+      Effect.gen(function* () {
+        const outbox = yield* EffectOutbox.EffectOutboxV2;
+        const key = "outbox-hard-cap-recovery";
+        const threadIds = [0, 1, 2].map((index) => ThreadId.make(`thread:${key}:${index}`));
+        const started = yield* Queue.unbounded<ThreadId>();
+        const startedThird = yield* Deferred.make<void>();
+
+        const layerWorker = makeWorkerLayer("hard-cap-recovery-worker", outbox, (effect) =>
+          effect.threadId === threadIds[2]
+            ? Deferred.succeed(startedThird, undefined).pipe(Effect.asVoid)
+            : Queue.offer(started, effect.threadId).pipe(Effect.andThen(Effect.never)),
+        );
+
+        yield* Effect.gen(function* () {
+          yield* EffectWorker.runDaemonWithOptions({
+            livenessPollIntervalMs: 10_000_000,
+            lanes: {
+              turns: { concurrency: 1, hardCap: 2, slotWait: Duration.seconds(5) },
+            },
+          }).pipe(Effect.forkScoped);
+
+          yield* outbox.enqueue(
+            threadIds.map((threadId, index) => ({
+              id: `effect:${key}:${index}`,
+              commandId: CommandId.make(`command:${key}:${index}`),
+              threadId,
+              request: {
+                type: "provider-turn.start" as const,
+                runId: RunId.make(`run:${key}:${index}`),
+              },
+            })),
+          );
+          yield* outbox.notifyAvailable(["turns"], threadIds.length);
+
+          assert.equal(yield* Queue.take(started), threadIds[0]);
+          assert.isFalse(yield* Deferred.isDone(startedThird));
+
+          yield* TestClock.adjust(Duration.seconds(5));
+          assert.equal(yield* Queue.take(started), threadIds[1]);
+          assert.isFalse(yield* Deferred.isDone(startedThird));
+
+          yield* TestClock.adjust(Duration.minutes(10));
+          assert.isFalse(yield* Deferred.isDone(startedThird));
+
+          const cancelled = yield* outbox.cancelUnsettled({
+            threadId: threadIds[0]!,
+            effectTypes: ["provider-turn.start"],
+            reason: "user cancelled wedged turn",
+          });
+          yield* outbox.signalCancellations(cancelled);
+
+          yield* Deferred.await(startedThird);
+          yield* outbox.awaitSettled(`effect:${key}:2`);
+        }).pipe(
+          Effect.provide(layerWorker),
+          Effect.scoped,
+          Effect.ensuring(
+            Effect.forEach(
+              threadIds,
+              (threadId) =>
+                outbox.cancelUnsettled({
+                  threadId,
+                  effectTypes: ["provider-turn.start"],
+                  reason: "fixture complete",
+                }),
+              { discard: true },
+            ).pipe(Effect.orDie),
+          ),
+        );
+      }),
+  );
+
+  it.effect("runs a batch of 16 turn starts concurrently without 4-slot wave serialization", () =>
+    Effect.gen(function* () {
+      const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const key = "outbox-swarm-batch";
+      const batchSize = 16;
+      const threadIds = Array.from({ length: batchSize }, (_, index) =>
+        ThreadId.make(`thread:${key}:${index}`),
+      );
+      const startedCount = yield* Ref.make(0);
+      const allStarted = yield* Deferred.make<void>();
+      const releaseAll = yield* Deferred.make<void>();
+
+      const layerWorker = makeWorkerLayer("swarm-batch-worker", outbox, () =>
+        Ref.updateAndGet(startedCount, (count) => count + 1).pipe(
+          Effect.flatMap((count) =>
+            count === batchSize ? Deferred.succeed(allStarted, undefined) : Effect.void,
+          ),
+          Effect.andThen(Deferred.await(releaseAll)),
+        ),
+      );
+
+      yield* Effect.gen(function* () {
+        yield* EffectWorker.runDaemonWithOptions().pipe(Effect.forkScoped);
+        const effects = threadIds.map((threadId, index) => ({
+          id: `effect:${key}:${index}`,
+          commandId: CommandId.make(`command:${key}:${index}`),
+          threadId,
+          request: {
+            type: "provider-turn.start" as const,
+            runId: RunId.make(`run:${key}:${index}`),
+          },
+        }));
+        yield* outbox.enqueue(effects);
+        yield* outbox.notifyAvailable(["turns"], effects.length);
+
+        yield* Deferred.await(allStarted);
+        yield* Deferred.succeed(releaseAll, undefined);
+        yield* Effect.forEach(effects, (effect) => outbox.awaitSettled(effect.id), {
+          discard: true,
+        });
+      }).pipe(Effect.provide(layerWorker), Effect.scoped);
+    }),
   );
 
   it.effect(

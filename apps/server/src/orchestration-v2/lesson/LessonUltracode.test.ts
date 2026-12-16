@@ -25,7 +25,7 @@ import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
 import * as ClaudeAdapter from "../Adapters/ClaudeAdapter.ts";
 import { makeFakeClaudeQueryRunner } from "../Adapters/ClaudeQueryFake.ts";
-import { CodexProviderCapabilities } from "../Adapters/CodexAdapter.ts";
+import { CodexProviderCapabilities } from "../Adapters/CodexAdapterSupport.ts";
 import * as EffectWorker from "../EffectWorker.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as ProjectionStore from "../ProjectionStore.ts";

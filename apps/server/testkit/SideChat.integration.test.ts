@@ -36,7 +36,7 @@ import * as SqlitePersistence from "../src/persistence/Sqlite.ts";
 import type * as TextGeneration from "../src/textGeneration/TextGeneration.ts";
 import { withWorkspaceLease } from "../src/workspace/workspaceLease.ts";
 import { ClaudeProviderCapabilities } from "../src/orchestration-v2/Adapters/ClaudeAdapter.ts";
-import { CodexProviderCapabilities } from "../src/orchestration-v2/Adapters/CodexAdapter.ts";
+import { CodexProviderCapabilities } from "../src/orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as EffectOutbox from "../src/orchestration-v2/EffectOutbox.ts";
 import * as EffectWorker from "../src/orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../src/orchestration-v2/EventSink.ts";

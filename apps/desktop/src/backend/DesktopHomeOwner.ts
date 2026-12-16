@@ -225,12 +225,24 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
   return true;
 });
 
-export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
-  Option.match(owner, {
-    onNone: () =>
-      m(
+/**
+ * For a home whose owner is unknown. `baseDir` is the T3 home itself (not its `userdata`), or null
+ * when the backend's home is not known here, as for a WSL distro without an absolute OMINAX_HOME.
+ */
+export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
+  baseDir === null
+    ? m(
         msg`Another ${{ app: T3_LEARN_PRODUCT_NAME }} server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`${{ command: T3_LEARN_COMMAND }} update\`. If the older launcher cannot update, run \`${{ command: T3_LEARN_COMMAND }} service uninstall\` and optionally reinstall with \`${{ command: T3_LEARN_COMMAND }} service install\` from a current CLI. Pass \`--base-dir\` with the service's T3 home to each command. Then reopen ${{ app: T3_LEARN_PRODUCT_NAME }}. You can also set a separate ${{ homeEnv: T3_LEARN_HOME_ENV }} and pair with the running server. If \`${{ command: T3_LEARN_COMMAND }}\` is missing or outdated, start ${{ app: T3_LEARN_PRODUCT_NAME }} with a separate ${{ homeEnv: T3_LEARN_HOME_ENV }}, install it from Settings → About, then pass \`--base-dir\` with this T3 home.`,
-      ),
+      )
+    : m(
+        msg`Another ${{ app: T3_LEARN_PRODUCT_NAME }} server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`${{ command: T3_LEARN_COMMAND }} update\`. If the older launcher cannot update, run \`${{ command: T3_LEARN_COMMAND }} service uninstall\` and optionally reinstall with \`${{ command: T3_LEARN_COMMAND }} service install\` from a current CLI. Pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen ${{ app: T3_LEARN_PRODUCT_NAME }}. You can also set a separate ${{ homeEnv: T3_LEARN_HOME_ENV }} and pair with the running server. If \`${{ command: T3_LEARN_COMMAND }}\` is missing or outdated, start ${{ app: T3_LEARN_PRODUCT_NAME }} with a separate ${{ homeEnv: T3_LEARN_HOME_ENV }}, install it from Settings → About, then pass \`${{ flag: `--base-dir "${baseDir}"` }}\`.`,
+      );
+
+/** `baseDir` is the T3 home itself, not its `userdata` state directory. */
+export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
+  const uninstallCommand = `${T3_LEARN_COMMAND} service uninstall --base-dir "${baseDir}"`;
+  return Option.match(owner, {
+    onNone: () => unknownHomeOwnerMessage(baseDir),
     onSome: (owner) => {
       const variables = {
         pid: String(owner.pid),
@@ -240,10 +252,10 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`The ${{ app: T3_LEARN_PRODUCT_NAME }} background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: T3_LEARN_COMMAND }} service uninstall\`, passing \`--base-dir\` with this T3 home, and reopen ${{ app: T3_LEARN_PRODUCT_NAME }}. You can also set a separate ${{ homeEnv: T3_LEARN_HOME_ENV }} and pair with the running server.`,
+              msg`The ${{ app: T3_LEARN_PRODUCT_NAME }} background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen ${{ app: T3_LEARN_PRODUCT_NAME }}. You can also set a separate ${{ homeEnv: T3_LEARN_HOME_ENV }} and pair with the running server.`,
             )
           : m(
-              msg`The ${{ app: T3_LEARN_PRODUCT_NAME }} background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: T3_LEARN_COMMAND }} service uninstall\`, passing \`--base-dir\` with this T3 home, and reopen ${{ app: T3_LEARN_PRODUCT_NAME }}. You can also set a separate ${{ homeEnv: T3_LEARN_HOME_ENV }} and pair with the running server.`,
+              msg`The ${{ app: T3_LEARN_PRODUCT_NAME }} background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen ${{ app: T3_LEARN_PRODUCT_NAME }}. You can also set a separate ${{ homeEnv: T3_LEARN_HOME_ENV }} and pair with the running server.`,
             );
       }
       return owner.serverVersion
@@ -255,3 +267,4 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
           );
     },
   });
+};

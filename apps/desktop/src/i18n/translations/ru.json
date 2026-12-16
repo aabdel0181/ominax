@@ -87,7 +87,32 @@
     ["homeEnv"],
     ", install it from Settings → About, then pass `--base-dir` with this T3 home."
   ],
-  "2a2600b7efd45ea4": [
+  "2b4b91fc4756cfed": [
+    "Another ",
+    ["app"],
+    " server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `",
+    ["command"],
+    " update`. If the older launcher cannot update, run `",
+    ["command"],
+    " service uninstall` and optionally reinstall with `",
+    ["command"],
+    " service install` from a current CLI. Pass `",
+    ["flag"],
+    "` to each command. Then reopen ",
+    ["app"],
+    ". You can also set a separate ",
+    ["homeEnv"],
+    " and pair with the running server. If `",
+    ["command"],
+    "` is missing or outdated, start ",
+    ["app"],
+    " with a separate ",
+    ["homeEnv"],
+    ", install it from Settings → About, then pass `",
+    ["flag"],
+    "`."
+  ],
+  "25f249f4c94b7369": [
     "Этот домашний каталог T3 использует фоновая служба ",
     ["app"],
     " (PID ",
@@ -98,13 +123,13 @@
     ["version"],
     "). Остановите её командой `",
     ["command"],
-    " service uninstall`, передав `--base-dir` с этим домашним каталогом T3, и снова откройте ",
+    "` и снова откройте ",
     ["app"],
     ". Также можно задать отдельный ",
     ["homeEnv"],
     " и выполнить сопряжение с запущенным сервером."
   ],
-  "c26448aef114aa73": [
+  "4d2db16cb223891c": [
     "Этот домашний каталог T3 использует фоновая служба ",
     ["app"],
     " (PID ",
@@ -113,7 +138,7 @@
     ["port"],
     "). Остановите её командой `",
     ["command"],
-    " service uninstall`, передав `--base-dir` с этим домашним каталогом T3, и снова откройте ",
+    "` и снова откройте ",
     ["app"],
     ". Также можно задать отдельный ",
     ["homeEnv"],
