@@ -5,10 +5,18 @@ import { expect, it, vi } from "vite-plus/test";
 import { act, render } from "../../test/render";
 
 const state = vi.hoisted(() => ({ sideChat: false }));
+vi.mock("../state/server", async (original) => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    ...(await original<typeof import("../state/server")>()),
+    environmentServerConfigsAtom: Atom.make(
+      new Map([["local", { environment: { capabilities: { issues: true } } }]]),
+    ),
+  };
+});
 vi.mock("../state/entities", async (original) => ({
   ...(await original<typeof import("../state/entities")>()),
-  useProjects: () => [project],
-  useServerConfigs: () => new Map([["local", { environment: { capabilities: { issues: true } } }]]),
+  readProjects: () => [project],
   readThreadShell: () => ({
     projectId: "project",
     ...(state.sideChat ? { sideChat: { lessonThreadId: "lesson" } } : {}),

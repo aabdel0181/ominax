@@ -770,6 +770,7 @@ it("copies the Markdown selected in a thread pop-out", async () => {
 });
 
 it("focuses the composer without accepting a suggestion when clicking the Tab hint", async () => {
+  using _welcomeGuide = skipLessonGuides();
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   await using _viewport = {
     [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
