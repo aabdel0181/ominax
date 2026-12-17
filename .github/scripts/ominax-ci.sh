@@ -191,6 +191,9 @@ s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
 s/^(        run: vp run knip:check)$/\1\
         env:\
           NODE_OPTIONS: --max-old-space-size=6144/
+# The whole-workspace check outgrew the 12 GB VMs after the 2026-12-17 sync; ominax-lint-check.sh
+# runs it as two passes over the same files.
+s#^        run: vpr check$#        run: bash .github/scripts/ominax-lint-check.sh#
 /^      - name: Reject repository-owned PR assets$/i\
       - name: Require ominax-ci.yml to match ci.yml\
         run: bash .github/scripts/ominax-ci.sh && git diff --exit-code -- .github/workflows/ominax-ci.yml\
@@ -244,6 +247,8 @@ count() { grep -c "$1" <<<"$generated" || true; }
 [[ $(count '^    timeout-minutes: 20$') -eq 4 ]] || fail "Test, Test Web and Rust job timeouts not raised to 20"
 [[ $(count '^    timeout-minutes: 30$') -eq 1 ]] || fail "Release Smoke timeout not raised to 30"
 [[ $(count '^          NODE_OPTIONS: --max-old-space-size=6144$') -eq 1 ]] || fail "knip heap not raised"
+[[ $(count '^        run: bash .github/scripts/ominax-lint-check.sh$') -eq 1 && $(count 'run: vpr check') -eq 0 ]] ||
+  fail "Lint check not split"
 [[ $(count 'dpkg -s libsecret-1-dev pkg-config xvfb >/dev/null 2>&1 || { update || ') -eq 2 ]] ||
   fail "apt skip not applied"
 [[ $(count '^      - name: Run the scripted learner$') -eq 1 ]] ||

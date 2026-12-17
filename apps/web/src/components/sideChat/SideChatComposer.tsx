@@ -79,7 +79,7 @@ import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { useEnvironmentProviders } from "../../state/environments";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
-import { threadEnvironment } from "../../state/threads";
+import { startComposerTurn, threadEnvironment } from "../../state/threads";
 import {
   ORCHESTRATION_OPERATE_DENIED_MESSAGE,
   useOrchestrationCommand,
@@ -304,7 +304,7 @@ export function SideChatComposer(props: {
   );
   const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
   const hasSoftwareKeyboard = useHasSoftwareKeyboard();
-  const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
+  const startTurn = useOrchestrationCommand(startComposerTurn, { reportFailure: false });
   const interruptTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
     reportFailure: false,
   });

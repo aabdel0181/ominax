@@ -442,6 +442,7 @@ const serviceProtectCommand = Command.make("protect", {
             return yield* Console.log(unsupported);
           }
           const userUnitDir = (yield* Path.Path).dirname(unitPath);
+          const restart = yield* resolveHostCliHint("service restart", flags.baseDir);
 
           if (flags.undo) {
             const installed = yield* ServiceProtection.installedProtection(
@@ -469,7 +470,7 @@ const serviceProtectCommand = Command.make("protect", {
               return;
             yield* ServiceProtection.removeProtection(installed);
             return yield* Console.log(
-              `Removed ${T3_LEARN_PRODUCT_NAME} service protection. The server's OOM score returns to normal after \`${T3_LEARN_COMMAND} service restart\`.`,
+              `Removed ${T3_LEARN_PRODUCT_NAME} service protection. The server's OOM score returns to normal after \`${restart}\`.`,
             );
           }
 
@@ -509,8 +510,8 @@ const serviceProtectCommand = Command.make("protect", {
           yield* ServiceProtection.applyProtection(plan);
           yield* Console.log(
             memoryController
-              ? `Protected ${T3_LEARN_PRODUCT_NAME}. Memory protection applies now; the server takes its OOM score after \`${T3_LEARN_COMMAND} service restart\`. Undo with \`${T3_LEARN_COMMAND} service protect --undo\`.`
-              : `Protected ${T3_LEARN_PRODUCT_NAME}'s OOM score; the server takes it after \`${T3_LEARN_COMMAND} service restart\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`${T3_LEARN_COMMAND} service protect --undo\`.`,
+              ? `Protected ${T3_LEARN_PRODUCT_NAME}. Memory protection applies now; the server takes its OOM score after \`${restart}\`. Undo with \`${T3_LEARN_COMMAND} service protect --undo\`.`
+              : `Protected ${T3_LEARN_PRODUCT_NAME}'s OOM score; the server takes it after \`${restart}\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`${T3_LEARN_COMMAND} service protect --undo\`.`,
           );
         }).pipe(Effect.provide(ProcessRunner.layer)),
       );

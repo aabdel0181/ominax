@@ -27,7 +27,9 @@ import {
   type ServerProvider,
   type ServerProviderSkill,
   type ServerSettings as ServerSettingsType,
+  idleCompactionOf,
   isCompactionCommandMessage,
+  isDelegatedAppThread,
   isDeliveredProviderTurn,
   parseGoalCommand,
   RunId,
@@ -67,6 +69,7 @@ import {
   ThreadWorktreeRestore,
 } from "../workspace/restoreMissingWorktree.ts";
 import type * as TaskFolders from "../workspace/TaskFolders.ts";
+import * as DelegateLaunches from "./DelegateLaunches.ts";
 import * as EventSink from "./EventSink.ts";
 import {
   backgroundCompactionApplyReason,
@@ -122,10 +125,12 @@ import {
   pendingRestartCancelledBackgroundWork,
   stoppedRunIdsOnProviderThread,
   pendingStoppedDelegatedTasks,
+  pendingStoppedPullRequestWatches,
   previousTurnInterruptedOnFailure,
   SERVER_FAILURE_INTERRUPT_NOTE,
   restartCancelledBackgroundWorkNote,
   stoppedDelegatedTasksNote,
+  stoppedPullRequestWatchesNote,
 } from "./RestartBackgroundNote.ts";
 import {
   awaitWithinSideChatWaitCap,
@@ -284,6 +289,7 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
 const CUT_TURN_SETTLED = "cut-turn-settled";
 // A side chat whose skills need a workspace scan starts without them rather than wait longer.
 const SIDE_CHAT_SKILL_SCAN_TIMEOUT = "15 seconds";
+const RETRY_ADMISSION = "retry-admission";
 
 /**
  * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later
@@ -466,6 +472,7 @@ export interface ProviderTurnStartServiceV2Shape {
     readonly threadId: ThreadId;
     readonly runId: RunId;
     readonly willRetry?: boolean;
+    readonly launchSlot?: DelegateLaunches.LaunchSlot | undefined;
   }) => Effect.Effect<void, ProviderTurnStartError>;
   readonly failStartingRun: (input: {
     readonly threadId: ThreadId;
@@ -485,6 +492,7 @@ export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
   never,
   | BackgroundCompactionService.BackgroundCompactions
+  | DelegateLaunches.DelegateLaunches
   | EventSink.EventSinkV2
   | ContextHandoffService.ContextHandoffServiceV2
   | IdAllocator.IdAllocatorV2
@@ -510,6 +518,7 @@ export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
     const threadDispatch = yield* ThreadCommandExecutor.ThreadCommandExecutor;
+    const launches = yield* DelegateLaunches.DelegateLaunches;
     const eventSink = yield* EventSink.EventSinkV2;
     const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const contextHandoffService = yield* ContextHandoffService.ContextHandoffServiceV2;
@@ -786,6 +795,7 @@ export const layer: Layer.Layer<
         // A steering restart that cannot start still ends a run whose earlier turns counted.
         if (!written.committed) return "stopped" as const;
         if (status === "starting") return "switched" as const;
+        yield* launches.finish(attempt.id, false);
         yield* turnAnalytics.runSettled({
           runId,
           status,
@@ -984,6 +994,7 @@ export const layer: Layer.Layer<
         readonly willRetry?: boolean;
       },
       captureStartingRun: (run: OrchestrationV2Run) => void,
+      admissionValid: Effect.Effect<boolean> | undefined,
     ) {
       const { runId, threadId } = input;
       const projection = yield* projectionStore.getTurnStartContext(input.threadId, runId);
@@ -1369,6 +1380,51 @@ export const layer: Layer.Layer<
           return;
         }
       }
+      // Compacting only rewrites the conversation. A worktree removed after its work landed stays
+      // removed; the next message recreates it. Automatic compactions restore it as before, so
+      // a finished thread never gets this error without anyone asking to compact.
+      const removedWorktree =
+        projection.thread.branch === null ? null : projection.thread.worktreePath;
+      if (
+        isCompactionCommandMessage(providerMessage) &&
+        idleCompactionOf(providerMessage) === undefined &&
+        removedWorktree !== null &&
+        !(yield* fileSystem.exists(removedWorktree).pipe(Effect.orElseSucceed(() => true)))
+      ) {
+        const now = yield* DateTime.now;
+        yield* writeBeforeStart({
+          run,
+          rootNode,
+          attempt,
+          turnItems: projection.turnItems,
+          signal: "removed-worktree-compaction",
+          status: "failed",
+          now,
+          startedAt: now,
+          providerInstanceId: run.providerInstanceId,
+          itemProviderThreadId: providerThread.id,
+          item: {
+            type: "error",
+            title: "Cannot compact without the thread's worktree",
+            failure: makeProviderFailure({
+              class: "validation_error",
+              message:
+                "This thread's worktree was removed. Send a message to recreate it before compacting.",
+            }),
+          },
+          providerThreadUpdate: {
+            ...providerThread,
+            status:
+              providerThread.status === "error"
+                ? "error"
+                : providerThread.nativeThreadRef === null
+                  ? "not_loaded"
+                  : "idle",
+            updatedAt: now,
+          },
+        });
+        return;
+      }
       const recreateResult = yield* Effect.result(restoreMissingWorktree(projection.thread));
       if (recreateResult._tag === "Failure") {
         if (input.willRetry === true) return yield* recreateResult.failure;
@@ -1433,9 +1489,9 @@ export const layer: Layer.Layer<
                 error: setupResult.failure,
                 message: setupResult.failure.message,
               });
-              return;
+              return false;
             }
-            yield* startWithWorkspaceLease(input);
+            return true;
           }),
         };
       }
@@ -1548,6 +1604,7 @@ export const layer: Layer.Layer<
         );
         providerTurns = providerTurns.map((turn) => repairedTurns.get(turn.id) ?? turn);
       }
+      if (admissionValid && !(yield* admissionValid)) return RETRY_ADMISSION;
       const sourceOrdinalWithinScope = yield* findBaselineSourceOrdinal(
         projection.runs,
         run,
@@ -1953,6 +2010,16 @@ export const layer: Layer.Layer<
                 { subagentRunIds: stoppedRunIds },
               )).subagents,
             });
+      const stoppedPullRequestWatches = compactionMessageIds().has(run.userMessageId)
+        ? []
+        : pendingStoppedPullRequestWatches({
+            providerThreadId: run.providerThreadId,
+            runs: projection.runs,
+            providerTurns: projection.providerTurns,
+            attempts: projection.attempts,
+            pullRequests: projection.thread.pullRequests,
+            compactionMessageIds: compactionMessageIds(),
+          });
       const turnContext = [
         !compactionMessageIds().has(run.userMessageId) &&
         previousTurnInterruptedOnFailure({ run, runs: projection.runs, providerTurns })
@@ -1962,6 +2029,9 @@ export const layer: Layer.Layer<
           ? ""
           : restartCancelledBackgroundWorkNote(restartCancelledWork),
         stoppedTasks.length === 0 ? "" : stoppedDelegatedTasksNote(stoppedTasks),
+        stoppedPullRequestWatches.length === 0
+          ? ""
+          : stoppedPullRequestWatchesNote(stoppedPullRequestWatches),
         scheduledContext,
       ]
         .filter((part) => part !== "")
@@ -3899,6 +3969,35 @@ export const layer: Layer.Layer<
           if (thread.sideChat?.opening.status === "pending") {
             yield* awaitSideChatOpening(input, thread.sideChat.opening);
           }
+          let admission;
+          if (input.launchSlot && isDelegatedAppThread(thread)) {
+            const { runs, messages } = yield* projectionStore.getThreadRecords(
+              input.threadId,
+              ["runs", "messages"],
+              {
+                runIds: [input.runId],
+                messageRunIds: [input.runId],
+                messageRoles: ["user"],
+              },
+            );
+            const run = runs[0];
+            if (
+              run?.status === "starting" &&
+              run.activeAttemptId !== null &&
+              messages.some(
+                (message) => message.id === run.userMessageId && message.createdBy === "agent",
+              )
+            ) {
+              admission = yield* launches.acquire(
+                run.providerInstanceId,
+                thread.delegatedFrom?.threadId ?? thread.lineage.parentThreadId ?? thread.id,
+                run.activeAttemptId,
+                input.launchSlot,
+                run.modelSelection.model,
+                thread.worktreePath === null ? undefined : path.resolve(thread.worktreePath),
+              );
+            }
+          }
           const cwd =
             thread.worktreePath ??
             (yield* projects
@@ -3906,30 +4005,42 @@ export const layer: Layer.Layer<
               .pipe(Effect.map((project) => Option.getOrUndefined(project)?.workspaceRoot)));
           // Settling a turn a restart cut off, or moving to a compacted session, changes what a
           // start reads, so it starts again; each can happen once.
-          const startSettled = start(input, captureStartingRun).pipe(
+          const startAttempt = start(input, captureStartingRun, admission?.valid);
+          const startSettled = startAttempt.pipe(
             Effect.filterOrElse(
               (started) => started !== CUT_TURN_SETTLED,
-              () => start(input, captureStartingRun),
+              () => startAttempt,
             ),
             Effect.filterOrElse(
               (started) => started !== CUT_TURN_SETTLED,
-              () => start(input, captureStartingRun),
+              () => startAttempt,
             ),
             Effect.map((started) => (started === CUT_TURN_SETTLED ? undefined : started)),
           );
-          const providerTurn = yield* cwd === undefined
-            ? startSettled
-            : withTurnStartReservation(
-                fileSystem,
-                path,
-                path.resolve(cwd),
-                thread.worktreePath === null
-                  ? startSettled
-                  : withTurnStartLease(path.resolve(thread.worktreePath), startSettled),
-              );
-          if (providerTurn !== undefined && "worktreeSetup" in providerTurn) {
-            yield* providerTurn.worktreeSetup;
-          } else if (providerTurn !== undefined) {
+          const withLease =
+            cwd === undefined
+              ? startSettled
+              : withTurnStartReservation(
+                  fileSystem,
+                  path,
+                  path.resolve(cwd),
+                  thread.worktreePath === null
+                    ? startSettled
+                    : withTurnStartLease(path.resolve(thread.worktreePath), startSettled),
+                );
+          // Keep the checkout's queue position across setup, without holding the git lease.
+          let providerTurn = yield* withLease;
+          while (
+            providerTurn === RETRY_ADMISSION ||
+            (providerTurn && "worktreeSetup" in providerTurn)
+          ) {
+            if (providerTurn === RETRY_ADMISSION) {
+              if (!admission) return;
+              yield* admission.retry;
+            } else if (!(yield* providerTurn.worktreeSetup)) return;
+            providerTurn = yield* withLease;
+          }
+          if (providerTurn !== undefined) {
             // Run execution owns finalization after the running write. A later
             // failure must not settle a replacement attempt committed by steering.
             yield* providerTurn.pipe(
@@ -3945,6 +4056,7 @@ export const layer: Layer.Layer<
             );
           }
         }).pipe(
+          Effect.scoped,
           Effect.catchCauseIf(
             (cause) => !Cause.hasInterruptsOnly(cause),
             (cause) =>
