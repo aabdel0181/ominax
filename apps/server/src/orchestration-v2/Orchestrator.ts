@@ -20656,8 +20656,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       // The keyed semaphores are neither reentrant nor deadlock-aware.
       // A side chat's writes take its lesson's lock first, as its commands do.
       const terminal = delegatedTaskTerminalStatus(run.status) !== null;
-      // One lesson lookup for the whole reaction: a side chat's lesson never changes.
-      const lessonLookup = yield* Effect.cached(sideChatLessonLockThreadId(threadId));
+      // One lesson lookup for the whole reaction (a side chat's lesson never changes); a failed
+      // read is not kept, so it skips only its own step.
+      const lessonLookup = yield* Effect.cachedWithTTL(
+        sideChatLessonLockThreadId(threadId),
+        (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero),
+      );
       if (terminal) checkedSteers.delete(threadId);
       const awaitingCapture = terminal && (yield* awaitsCheckpointCapture(run));
       if (awaitingCapture) yield* reactAfterFailedCapture(stored);
