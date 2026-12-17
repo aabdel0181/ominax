@@ -18027,8 +18027,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
 
   /** `threadId`'s lock, taken after its lesson's lock when it is a side chat. */
-  const withSideChatLessonLock = <A, E, R>(threadId: ThreadId, effect: Effect.Effect<A, E, R>) =>
-    sideChatLessonLockThreadId(threadId).pipe(
+  const withSideChatLessonLock = <A, E, R>(
+    threadId: ThreadId,
+    effect: Effect.Effect<A, E, R>,
+    lessonLookup = sideChatLessonLockThreadId(threadId),
+  ) =>
+    lessonLookup.pipe(
       Effect.mapError((cause) => new OrchestratorProjectionError({ threadId, cause })),
       Effect.flatMap((lessonThreadId) => {
         const locked = threadDispatch.withLock(threadId, effect);
@@ -20652,6 +20656,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       // The keyed semaphores are neither reentrant nor deadlock-aware.
       // A side chat's writes take its lesson's lock first, as its commands do.
       const terminal = delegatedTaskTerminalStatus(run.status) !== null;
+      // One lesson lookup for the whole reaction: a side chat's lesson never changes.
+      const lessonLookup = yield* Effect.cached(sideChatLessonLockThreadId(threadId));
       if (terminal) checkedSteers.delete(threadId);
       const awaitingCapture = terminal && (yield* awaitsCheckpointCapture(run));
       if (awaitingCapture) yield* reactAfterFailedCapture(stored);
@@ -20660,7 +20666,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           // Before the parent hears of the failure: a pending continuation keeps the task open.
           const retries =
             run.status === "failed" &&
-            (yield* withSideChatLessonLock(threadId, retryContinuationStart(threadId, run.id)).pipe(
+            (yield* withSideChatLessonLock(
+              threadId,
+              retryContinuationStart(threadId, run.id),
+              lessonLookup,
+            ).pipe(
               Effect.catchCause((cause) =>
                 Effect.logWarning("Failed to schedule a restart continuation retry", {
                   threadId,
@@ -20677,6 +20687,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           finalizeDelegatedCompletionDelivery(threadId, run.id).pipe(
             Effect.andThen(reopenUnreadDelegatedSteers(threadId, run.id)),
           ),
+          lessonLookup,
         ).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("Failed to settle a delegated completion delivery", {
@@ -20686,7 +20697,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             }),
           ),
         );
-        yield* withSideChatLessonLock(threadId, retitleVoiceThread(threadId, run)).pipe(
+        yield* withSideChatLessonLock(
+          threadId,
+          retitleVoiceThread(threadId, run),
+          lessonLookup,
+        ).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("Failed to retitle a voice thread", {
               threadId,
@@ -20722,6 +20737,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               }),
             ),
           ),
+          lessonLookup,
         ).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("Failed to start the next queued V2 run", { threadId, cause }),
