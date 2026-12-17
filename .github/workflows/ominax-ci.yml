@@ -173,7 +173,7 @@ jobs:
 
       # Format, lint and type errors in one pass, with the Effect diagnostics.
       - name: Check
-        run: vpr check
+        run: bash .github/scripts/ominax-lint-check.sh
 
   build:
     permissions:
