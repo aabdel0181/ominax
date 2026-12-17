@@ -33,8 +33,10 @@ import { layerNoTaskFolders } from "../../testkit/ProviderTurnStartFixtures.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as BackgroundCompactionService from "./BackgroundCompactionService.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
+import * as DelegateLaunches from "./DelegateLaunches.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -330,6 +332,7 @@ function makeLocalCommandHarness(input: {
           refreshWorkspaceSnapshot: () => Effect.succeed(input.providers ?? []),
         }),
         BackgroundCompactionService.layer,
+        DelegateLaunches.layer.pipe(Layer.provide(ProviderInstanceRegistry.layerEmpty)),
         Layer.mock(ContextHandoffService.ContextHandoffServiceV2)({}),
         Layer.mock(EventSink.EventSinkV2)({
           writeIfRunCurrent,

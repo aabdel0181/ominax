@@ -20,6 +20,7 @@ import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 
 const INVALID_PAGE_ERRORS = new Set([
   "HtmlRenderFileError",
+  "HtmlRenderFileNotFoundError",
   "HtmlRenderFileTooLargeError",
   "HtmlRenderImagesNotFoundError",
   "HtmlRenderImageTooLargeError",

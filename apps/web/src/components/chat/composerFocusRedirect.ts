@@ -157,7 +157,7 @@ export function shouldTypeToFocusComposer(
   event: KeyboardEvent,
   scope: ComposerInputScope = "lesson",
 ): boolean {
-  if (event.isComposing) return false;
+  if (event.isComposing || event.keyCode === 229) return false;
   if (event.metaKey || event.ctrlKey || event.altKey) return false;
   if (event.key.length !== 1) return false;
   if (!shouldRedirectInputToComposer(event, scope)) return false;

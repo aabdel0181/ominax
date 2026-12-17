@@ -13,6 +13,7 @@ import {
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { QrCode } from "@t3tools/shared/qrCode";
 import { buildPairingAppLink } from "@t3tools/shared/remote";
+import { T3_LEARN_COMMAND, T3_LEARN_HOME_DIRECTORY } from "@t3tools/shared/t3LearnIdentity";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -21,7 +22,9 @@ import * as NetAddress from "effect/net/NetAddress";
 
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
+import { hostShellWord } from "./cli/invocation.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
+import { resolveBaseDir } from "./os-jank.ts";
 
 export interface HeadlessServeAccessInfo {
   readonly connectionString: string;
@@ -356,10 +359,16 @@ export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* (o
       ),
     );
   }
+  const { baseDir } = yield* ServerConfig.ServerConfig;
+  // The `ominax` command defaults to ~/.ominax, not T3 Code's ~/.t3.
+  const pairCommand =
+    baseDir === (yield* resolveBaseDir(`~/${T3_LEARN_HOME_DIRECTORY}`))
+      ? `${T3_LEARN_COMMAND} pair`
+      : `${T3_LEARN_COMMAND} pair --base-dir ${hostShellWord(yield* HostProcess.Platform, baseDir)}`;
   return [
     "OminaX server is ready.",
     `Connection string: ${yield* resolveServeConnectionString}`,
-    "Run `ominax pair` on this machine to connect a device.",
+    `Run \`${pairCommand}\` on this machine to connect a device.`,
     "",
   ].join("\n");
 });
