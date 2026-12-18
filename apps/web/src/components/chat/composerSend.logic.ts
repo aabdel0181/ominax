@@ -5,7 +5,7 @@ import type {
 } from "@t3tools/contracts";
 import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
-import { collectInlineContextIds } from "../../lib/composerContextReferences";
+import { collectInlineContextIds } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
 import { getAntigravitySendBlockReason } from "../ChatView.logic";

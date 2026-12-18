@@ -27,7 +27,7 @@ import {
   shortcutForContext,
   shortcutKeyFromEvent,
 } from "../../keybindings";
-import { getKeyboardLayoutMap } from "../../keyboardLayout";
+import { getKeyboardLayoutMap } from "@t3tools/shared/keyboardLayout";
 import { isMacPlatform } from "../../lib/utils";
 import { METRIC_OPTIONS, WINDOW_OPTIONS } from "../usage/usageShortcuts";
 
@@ -553,11 +553,17 @@ export function buildKeybindingCommandOptions(
   for (const binding of keybindings) {
     commands.add(binding.command);
   }
+  const labels = new Map<KeybindingCommand, string>();
+  const label = (command: KeybindingCommand) => {
+    const cached = labels.get(command);
+    if (cached !== undefined) return cached;
+    const text = commandLabel(command, resolve);
+    labels.set(command, text);
+    return text;
+  };
   return [...commands]
     .filter((command) => isAvailableCommand(command, lessonSideChats))
-    .toSorted((left, right) =>
-      compareCommands(left, right, (command) => commandLabel(command, resolve)),
-    );
+    .toSorted((left, right) => compareCommands(left, right, label));
 }
 
 const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {

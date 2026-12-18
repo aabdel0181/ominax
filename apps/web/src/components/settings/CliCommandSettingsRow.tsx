@@ -67,25 +67,37 @@ export function CliCommandSettingsRow() {
     ? resolve(
         msg`Another ${{ command: T3_LEARN_COMMAND }} at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use this one.`,
       )
-    : !installed
-      ? resolve(
-          msg`Run ${{ app: APP_BASE_NAME }}'s CLI as \`${{ command: T3_LEARN_COMMAND }}\` from any terminal.`,
-        )
-      : state.onPath
+    : state.wslDistro !== undefined
+      ? !installed
         ? resolve(
-            msg`Installed at ${{ path: state.installedPath }}. Open a new terminal to use it.`,
+            msg`Run ${{ app: APP_BASE_NAME }}'s CLI as \`${{ command: T3_LEARN_COMMAND }}\` from any terminal in WSL (${{ distro: state.wslDistro }}).`,
           )
-        : state.pathSetup?.added
+        : state.onPath
           ? resolve(
-              msg`Installed at ${{ path: state.installedPath }} and added to PATH in ${{ file: state.pathSetup.file }}. Open a new terminal to use it.`,
+              msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}. Open a new WSL terminal to use it.`,
             )
-          : state.pathSetup
+          : resolve(
+              msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`${{ command: T3_LEARN_COMMAND }}\`.`,
+            )
+      : !installed
+        ? resolve(
+            msg`Run ${{ app: APP_BASE_NAME }}'s CLI as \`${{ command: T3_LEARN_COMMAND }}\` from any terminal.`,
+          )
+        : state.onPath
+          ? resolve(
+              msg`Installed at ${{ path: state.installedPath }}. Open a new terminal to use it.`,
+            )
+          : state.pathSetup?.added
             ? resolve(
-                msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.`,
+                msg`Installed at ${{ path: state.installedPath }} and added to PATH in ${{ file: state.pathSetup.file }}. Open a new terminal to use it.`,
               )
-            : resolve(
-                msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`${{ command: T3_LEARN_COMMAND }}\`.`,
-              );
+            : state.pathSetup
+              ? resolve(
+                  msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.`,
+                )
+              : resolve(
+                  msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`${{ command: T3_LEARN_COMMAND }}\`.`,
+                );
 
   return (
     <SettingsRow
