@@ -510,6 +510,9 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
         expect(runT3()).toMatchObject({ status: 127 });
 
         // Each app version stages a new runtime and prunes old ones; the backend moves `current`.
+        // A pre-rename install's ~/.ominax is a link to ~/.t3-learn.
+        yield* fs.makeDirectory(path.join(linuxHome, ".t3-learn"));
+        yield* fs.symlink(".t3-learn", path.join(linuxHome, ".ominax"));
         const runtimes = path.join(linuxHome, ".ominax", "wsl-runtime");
         for (const id of ["sha256-old", "sha256-new"]) {
           yield* fs.makeDirectory(path.join(runtimes, id), { recursive: true });
@@ -522,9 +525,9 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
           yield* fs.symlink(id, path.join(runtimes, "current"));
         }
         yield* fs.remove(path.join(runtimes, "sha256-old"), { recursive: true });
-        // Pruning spares a runtime only while a process names its real folder.
+        // Pruning spares a runtime only while a process names the folder it checks, under ~/.ominax.
         expect(runT3().stdout).toBe(
-          `${path.join(yield* fs.realPath(runtimes), "sha256-new", "t3")} --version via ${installed} in ${linuxHome}/.ominax\n`,
+          `${path.join(runtimes, "sha256-new", "t3")} --version via ${installed} in ${linuxHome}/.ominax\n`,
         );
 
         const theirs = path.join(linuxHome, "bin", "ominax");
