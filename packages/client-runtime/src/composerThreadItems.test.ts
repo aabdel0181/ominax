@@ -8,6 +8,7 @@ import {
   type ComposerProjectCandidate,
   type ComposerThreadCandidate,
 } from "./composerThreadItems.ts";
+import { makeThreadOpenLedger } from "./state/threadSearch.ts";
 
 const environmentId = EnvironmentId.make("env-composer");
 
@@ -63,6 +64,7 @@ function shell(
 
 it("ranks thread mentions like the palette and leaves out subagent, remote-delegate, and departed threads", () => {
   const items = matchComposerThreadItems({
+    threadOpens: makeThreadOpenLedger(),
     shells: [
       shell("newer-mid-word", "Remodel the settings page", {
         updatedAt: "2026-10-20T00:00:00.000Z",
@@ -122,6 +124,7 @@ it("leaves T3 Learn side chats and other threads' side chats out of thread menti
     excludeThreadId: null,
     query: "model",
     now: Date.parse("2026-10-23T00:00:00.000Z"),
+    threadOpens: makeThreadOpenLedger(),
   });
   expect(items).toEqual([]);
 });
@@ -129,6 +132,7 @@ it("leaves T3 Learn side chats and other threads' side chats out of thread menti
 it("also offers threads on linked machines, naming the machine, but no other machine's", () => {
   const vps = EnvironmentId.make("env-vps");
   const items = matchComposerThreadItems({
+    threadOpens: makeThreadOpenLedger(),
     shells: [
       shell("here", "Deploy script"),
       shell("there", "Deploy script", { environmentId: vps }),
@@ -150,6 +154,7 @@ it("also offers threads on linked machines, naming the machine, but no other mac
   ]);
 
   const sameIdItems = matchComposerThreadItems({
+    threadOpens: makeThreadOpenLedger(),
     shells: [
       shell("same", "Deploy script"),
       shell("same", "Deploy script", { environmentId: vps }),

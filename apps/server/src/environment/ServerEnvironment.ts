@@ -321,6 +321,7 @@ export const make = Effect.gen(function* () {
       lessonProjects: true,
       courses: true,
       peerLinks: true,
+      threadHandoffBlocked: true,
       threadGroups: true,
       mcpModeLimitHeader: true,
       linkFence: true,
