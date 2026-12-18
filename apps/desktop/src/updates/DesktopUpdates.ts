@@ -1265,7 +1265,7 @@ export const make = Effect.gen(function* () {
     const changes = yield* PubSub.subscribe(stateChanges);
     // The poll usually started the download already; a skipped one still downloads here.
     if ((yield* Ref.get(updateStateRef)).status === "available") {
-      const { completed } = yield* downloadAvailableUpdate(false);
+      const { completed } = yield* downloadAvailableUpdate("background");
       if (!completed) return;
     }
     if (reason !== "startup") return;

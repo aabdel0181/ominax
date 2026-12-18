@@ -1,6 +1,7 @@
 import {
   type EnvironmentId,
   isMovedThreadId,
+  isSideChatThread,
   linkOriginIsFenced,
   type OrchestrationV2ThreadShell,
   type PeerLinkSummary,
@@ -255,10 +256,11 @@ export const hostReportsMoveBlockers = (
 export const threadCanMoveNow = (
   thread: Pick<
     EnvironmentThreadShell,
-    "handoff" | "runtime" | "source" | "archivedAt" | "pendingBackgroundTasks"
+    "handoff" | "runtime" | "source" | "archivedAt" | "pendingBackgroundTasks" | "sideChat"
   >,
 ): boolean =>
   thread.archivedAt === null &&
+  !isSideChatThread(thread) &&
   (thread.source.linkOrigin === undefined || !linkOriginIsFenced(thread.source.linkOrigin)) &&
   threadCanStartHandoff(thread.handoff) &&
   !threadRuntimeIsActive(thread.runtime) &&

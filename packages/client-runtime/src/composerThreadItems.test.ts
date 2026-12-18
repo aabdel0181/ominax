@@ -124,6 +124,7 @@ it("leaves T3 Learn side chats and other threads' side chats out of thread menti
     excludeThreadId: null,
     query: "model",
     now: Date.parse("2026-10-23T00:00:00.000Z"),
+    threadOpens: makeThreadOpenLedger(),
   });
   expect(items).toEqual([]);
 });
