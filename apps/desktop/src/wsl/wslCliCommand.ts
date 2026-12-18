@@ -31,8 +31,10 @@ const LAUNCHER = [
   `# ${MARKER}`,
   // Lets the CLI name this launcher, not the versioned runtime, in the commands it suggests.
   'export T3CODE_CLI_PATH="$0"',
+  // The runtime is T3 Code's CLI, which reads only T3CODE_HOME, so hand it OminaX's home.
+  `export T3CODE_HOME="\${${T3_LEARN_HOME_ENV}:-\${${T3_LEARN_LEGACY.homeEnv}:-$HOME/${T3_LEARN_HOME_DIRECTORY}}}"`,
   // Exec the resolved folder: pruning keeps a runtime only while a process names its real path.
-  `runtime_dir=$(cd -P "\${${T3_LEARN_HOME_ENV}:-\${${T3_LEARN_LEGACY.homeEnv}:-$HOME/${T3_LEARN_HOME_DIRECTORY}}}/wsl-runtime/${WSL_RUNTIME_CURRENT_LINK}" 2>/dev/null && pwd -P)`,
+  `runtime_dir=$(cd -P "$T3CODE_HOME/wsl-runtime/${WSL_RUNTIME_CURRENT_LINK}" 2>/dev/null && pwd -P)`,
   'runtime="$runtime_dir/t3"',
   'if [ -z "$runtime_dir" ] || [ ! -x "$runtime" ]; then',
   `  echo "${T3_LEARN_PRODUCT_NAME} has not started its server in WSL yet. Open the app once to set up this command." >&2`,
