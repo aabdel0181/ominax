@@ -63,7 +63,6 @@ import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.t
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   makeFindRemovedWorktree,
@@ -531,8 +530,6 @@ export const layer: Layer.Layer<
     const path = yield* Path.Path;
     const projects = yield* ProjectStore.ProjectStoreV2;
     const setupScripts = yield* ProjectSetupScriptRunner.ProjectSetupScriptRunner;
-    // Optional so the orchestration core keeps running without the provider registry in tests.
-    const providerRegistry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
     const providerAuth = yield* ProviderAuthService.ProviderAuthService;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
@@ -1478,9 +1475,7 @@ export const layer: Layer.Layer<
                       yield* setup.completion.pipe(Effect.forkDetach);
                     } else {
                       const { exitCode } = yield* setup.completion;
-                      if (Option.isSome(providerRegistry)) {
-                        yield* providerRegistry.value.rescanWorkspace(worktreePath);
-                      }
+                      yield* providerRegistry.rescanWorkspace(worktreePath);
                       if (exitCode !== 0)
                         return yield* new WorktreeSetupScriptFailedError({
                           worktreePath,

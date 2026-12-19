@@ -298,10 +298,12 @@ export function subscribeMovedThreadDrafts(input: {
 export const threadCanStartHandoff = (handoff: ThreadHandoff | null | undefined): boolean =>
   handoff == null || handoff.state === "failed";
 
+// A T3 Learn side chat stays in its lesson's project too; the server refuses its move.
 export const threadCanChangeProject = (
-  thread: Pick<EnvironmentThreadShell, "lineage" | "handoff">,
+  thread: Pick<EnvironmentThreadShell, "lineage" | "handoff" | "sideChat">,
 ): boolean =>
   thread.lineage.sideChat !== true &&
+  !isSideChatThread(thread) &&
   thread.lineage.relationshipToParent !== "subagent" &&
   threadCanStartHandoff(thread.handoff);
 
