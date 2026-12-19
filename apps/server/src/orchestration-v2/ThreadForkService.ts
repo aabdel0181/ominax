@@ -11,6 +11,7 @@ import {
   OrchestrationV2Run,
   OrchestrationV2SideChat,
   OrchestrationV2ThreadProjection,
+  sideChatContextThreadId,
   ThreadGroup,
   ThreadId,
 } from "@t3tools/contracts";
@@ -63,6 +64,8 @@ function planForkTargetThread(input: {
   readonly forkedFrom: OrchestrationV2AppThread["forkedFrom"];
   /** Upstream's hidden side-chat fork (`lineage.sideChat`), never a T3 Learn side chat. */
   readonly sideChat?: boolean;
+  /** On a regular fork of an upstream side chat, the thread that supplied its context. */
+  readonly sideChatContextThreadId?: ThreadId | null;
   /** The group the fork joins. Never given for a side chat of either kind. */
   readonly group?: ThreadGroup;
   readonly createdBy: OrchestrationV2Actor;
@@ -85,8 +88,10 @@ function planForkTargetThread(input: {
   return {
     ...sourceThread,
     ...(input.group === undefined ? {} : { group: input.group }),
-    // PR context follows the conversation; watching remains the source thread's responsibility.
-    pullRequests: sourceThread.pullRequests?.map(({ watch: _watch, ...link }) => link),
+    // PR context follows the conversation; watches and review ownership stay with the source.
+    pullRequests: sourceThread.pullRequests?.map(
+      ({ watch: _watch, reviewTarget: _reviewTarget, ...link }) => link,
+    ),
     createdBy: input.createdBy,
     creationSource: input.creationSource,
     id: input.targetThreadId,
@@ -99,6 +104,9 @@ function planForkTargetThread(input: {
       parentThreadId: sourceThread.id,
       relationshipToParent: "fork",
       rootThreadId: sourceThread.lineage.rootThreadId,
+      ...(input.sideChatContextThreadId == null
+        ? {}
+        : { sideChatContextThreadId: input.sideChatContextThreadId }),
       ...(input.sideChat ? { sideChat: true } : {}),
     },
     forkedFrom: input.forkedFrom,
@@ -226,6 +234,7 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
             ? null
             : { type: "run", threadId: input.sourceProjection.thread.id, runId: sourceRun.id },
         ...(input.sideChat ? { sideChat: true } : {}),
+        sideChatContextThreadId: input.sideChat ? null : sideChatContextThreadId(sourceLineage),
         ...(input.group === undefined ? {} : { group: input.group }),
         createdBy: input.createdBy,
         creationSource: input.creationSource,

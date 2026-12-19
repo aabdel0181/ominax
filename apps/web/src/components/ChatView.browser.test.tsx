@@ -234,6 +234,15 @@ it("offers lesson side chats while hiding upstream side chat entry points", asyn
 it("a first New worktree send reaches launch while Git status is pending", async () => {
   using _welcomeGuide = skipLessonGuides();
   using _environment = installFakeEnvironment([]);
+  using _refs = answerRpc(WS_METHODS.vcsListRefs, () =>
+    Effect.succeed({
+      refs: [],
+      isRepo: true,
+      hasPrimaryRemote: false,
+      nextCursor: null,
+      totalCount: 0,
+    }),
+  );
   using _layoutCommands = answerRpc(WS_METHODS.workspaceLayoutCommands, () =>
     Effect.succeed({ commands: [] }),
   );
