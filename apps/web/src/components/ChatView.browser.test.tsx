@@ -1234,6 +1234,7 @@ it("a sent message keeps its prompt in the saved draft until its file finishes u
 });
 
 it("recovers a saved voice recording from IndexedDB when reloaded mid-upload", async () => {
+  using _welcomeGuide = skipLessonGuides();
   const thread = threadWithHistory("thread-voice-reload", 1);
   const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
   const recording = new File([new Uint8Array(32_044)], "recording-1700000000000.wav", {
@@ -1374,6 +1375,7 @@ it("F2 right after clicking the open thread's sidebar row still starts its renam
 });
 
 it("/fork in an embedded side chat forks from its last completed response", async () => {
+  using _welcomeGuide = skipLessonGuides();
   await page.viewport(1400, 900);
   const parent = threadWithHistory("parent-fork", 1);
   const sideChat = { ...threadWithHistory("side-fork", 1), sideChatOf: parent.id };
