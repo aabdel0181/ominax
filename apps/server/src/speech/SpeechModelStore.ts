@@ -418,6 +418,12 @@ const make = Effect.gen(function* () {
         for (let failures = 0; ;) {
           const offset = Number((yield* statFile(partialPath))?.size ?? 0);
           if (offset === model.size) break;
+          if (offset > model.size) {
+            yield* fs.remove(partialPath, { force: true });
+            // The removed bytes are no part of the file that gets verified.
+            attempts.length = 0;
+            continue;
+          }
           attemptBytes = 0;
           const hops: DownloadAuditHop[] = [];
           lastHops = hops;
