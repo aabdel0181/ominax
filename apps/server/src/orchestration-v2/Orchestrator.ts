@@ -3291,7 +3291,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             Effect.retry({ schedule: Schedule.exponential("100 millis"), times: 3 }),
             Effect.ignore({ log: "Warn" }),
             Effect.andThen((): Effect.Effect<void, unknown> =>
-              threadDispatch.withLock(
+              withSideChatLessonLock(
                 threadId,
                 Effect.suspend(() => {
                   if (rewindStarts.get(threadId) !== start) return Effect.void;
