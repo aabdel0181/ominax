@@ -34,7 +34,9 @@ export function EnvironmentContextChip(props: {
         </ContextChip>
       }
       label={
-        knownLabel !== null ? gt`${{ app: APP_BASE_NAME }} environment` : gt`Machine not in this app`
+        knownLabel !== null
+          ? gt`${{ app: APP_BASE_NAME }} environment`
+          : gt`Machine not in this app`
       }
     />
   );
