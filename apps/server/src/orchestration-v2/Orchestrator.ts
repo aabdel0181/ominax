@@ -21767,7 +21767,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     }),
     settleThreadIfUnchanged: Effect.fn("OrchestratorV2.settleThreadIfUnchanged")(function (input) {
-      return threadDispatch.withLock(
+      // A side chat's settle takes its lesson's lock first, as its public dispatch did.
+      return withSideChatLessonLock(
         input.threadId,
         Effect.gen(function* () {
           const latestSequence = yield* eventSink
