@@ -81,6 +81,9 @@ function planForkTargetThread(input: {
     // Nor is a fork a step of the run its source was one of, or part of its move.
     workflowRun: _workflowRun,
     handoff: _handoff,
+    movedSubagentBranches: _movedSubagentBranches,
+    // The source's rewind is not the fork's to wait on.
+    rollbackRequestId: _rollbackRequestId,
     // A side chat or a hidden fork joins no group, and no fork does while Thread groups is off.
     group: _group,
     ...sourceThread
@@ -98,6 +101,7 @@ function planForkTargetThread(input: {
     title: input.title,
     // The source's title job and rename stay with the source thread.
     titleRegeneration: null,
+    lastTitleRegeneration: null,
     titleRenamed: false,
     activeProviderThreadId: null,
     lineage: {
@@ -115,9 +119,13 @@ function planForkTargetThread(input: {
     archivedAt: null,
     settledOverride: null,
     settledAt: null,
+    unsettledAt: null,
     snoozedUntil: null,
     snoozedAt: null,
     lastSnoozeWakeAt: null,
+    limitRecovery: null,
+    rollbackFailure: null,
+    rollbackUnrestored: null,
     pinnedAt: null,
     pinOrderKey: null,
     activeOrderKey: null,

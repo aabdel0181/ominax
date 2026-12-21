@@ -3,7 +3,6 @@ import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import {
   dropThreadContext,
   endThreadContextDrag,
@@ -161,7 +160,7 @@ import {
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
   useProjects,
-  useServerConfigs,
+  useServerConfigEnvironmentIds,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
 } from "../state/entities";
@@ -365,6 +364,37 @@ export const sidebarProviderEntriesAtom = Atom.make((get) => {
   return !changed && previous !== null ? previous : next;
 }).pipe(Atom.withLabel("sidebar-provider-entries"));
 
+// Kept stable so config pushes that change neither skip Sidebar renders, as upstream's id set does.
+const sidebarLessonConfigAtom = Atom.make((get) => {
+  const learningProjectKeys: string[] = [];
+  const lessonEnvironmentIds: EnvironmentId[] = [];
+  for (const [environmentId, config] of get(environmentPresentations.serverConfigsAtom)) {
+    if (supportsLessons(config.environment)) lessonEnvironmentIds.push(environmentId);
+    for (const [projectId, override] of Object.entries(
+      config.settings?.projectSettingsOverrides ?? {},
+    )) {
+      if (override.learningProject === true) {
+        learningProjectKeys.push(`${environmentId}:${projectId}`);
+      }
+    }
+  }
+  const key = JSON.stringify([learningProjectKeys, lessonEnvironmentIds]);
+  const previous = Option.getOrNull(
+    get.self<{
+      readonly key: string;
+      readonly learningProjectKeys: ReadonlySet<string>;
+      readonly lessonEnvironmentIds: ReadonlySet<EnvironmentId>;
+    }>(),
+  );
+  return previous?.key === key
+    ? previous
+    : {
+        key,
+        learningProjectKeys: new Set(learningProjectKeys),
+        lessonEnvironmentIds: new Set(lessonEnvironmentIds),
+      };
+}).pipe(Atom.withLabel("sidebar-lesson-config"));
+
 // Most sidebar renders, such as each environment's reconnect, leave a row's props unchanged.
 const MemoSortableThreadRow = memo(SortableThreadRow);
 
@@ -439,7 +469,7 @@ interface SidebarThreadPartitionInput {
   readonly learningProjectKeys: ReadonlySet<string>;
   /** Tasks linked environments run for a listed thread; they show under it. */
   readonly delegatedUnderParent: ReadonlySet<string>;
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly workingShelfEnabled: boolean;
@@ -532,7 +562,7 @@ function useSidebarThreads(input: {
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   readonly lessonsOnly: boolean;
   readonly learningProjectKeys: ReadonlySet<string>;
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
@@ -937,11 +967,11 @@ function isOptimisticDropReleased(input: {
 function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
-  const allServerConfigs = useServerConfigs();
+  const allServerConfigs = useServerConfigEnvironmentIds();
   const serverConfigs =
     excludedEnvironmentIds.size === 0
       ? allServerConfigs
-      : new Map([...allServerConfigs].filter(([id]) => !excludedEnvironmentIds.has(id)));
+      : new Set([...allServerConfigs].filter((id) => !excludedEnvironmentIds.has(id)));
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const projectGroups = useSidebarProjectGroups(excludedEnvironmentIds);
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
@@ -1063,6 +1093,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     unpinThread,
     confirmAndUnpinThread,
     requestThreadGroupUnpinConfirmation,
+    requestThreadsUnpinConfirmation,
     turnThreadIntoProject,
     reorderPinnedThread,
     reorderActiveThread,
@@ -1249,13 +1280,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
-  const learningProjectKeys = new Set(
-    [...serverConfigs].flatMap(([environmentId, config]) =>
-      Object.entries(config.settings?.projectSettingsOverrides ?? {})
-        .filter(([, override]) => override.learningProject === true)
-        .map(([projectId]) => `${environmentId}:${projectId}`),
-    ),
-  );
+  const { learningProjectKeys, lessonEnvironmentIds } = useAtomValue(sidebarLessonConfigAtom);
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
@@ -2495,6 +2520,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       !Object.entries(store.draftThreadsByThreadKey).some(
         ([draftKey, session]) =>
           session.promotedTo == null &&
+          !excludedEnvironmentIds.has(session.environmentId) &&
           (scopedProjectKeys === null ||
             scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
           (draftTerminalLabel(session, draftTerminalLabels) !== null ||
@@ -3210,8 +3236,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       if (clicked.value === "unpin") {
+        const confirmation =
+          pinnedSelectedThreads.length > 1
+            ? requestThreadsUnpinConfirmation(pinnedSelectedThreads.length)
+            : undefined;
         for (const thread of pinnedSelectedThreads) {
-          attemptUnpin(scopeThreadRef(thread.environmentId, thread.id));
+          attemptUnpin(scopeThreadRef(thread.environmentId, thread.id), confirmation);
         }
         clearSelection();
         return;
@@ -3768,14 +3798,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const canCreateLesson = useAtomValue(
     serverEnvironment.createLesson.permissionAtom(newLessonProjectRef?.environmentId ?? null),
   );
-  const lessonEnvironment = newLessonProjectRef
-    ? serverConfigs.get(newLessonProjectRef.environmentId)?.environment
-    : undefined;
   const showNewLesson =
     newLessonProjectRef !== null &&
     canCreateLesson &&
-    lessonEnvironment !== undefined &&
-    supportsLessons(lessonEnvironment);
+    serverConfigs.has(newLessonProjectRef.environmentId) &&
+    lessonEnvironmentIds.has(newLessonProjectRef.environmentId);
   const emptyListNotice = sidebarEmptyListNotice({
     hasProjects: projects.length > 0,
     lessonsOnly,
@@ -4102,6 +4129,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
                   >
                     <T>Show all projects</T>
+                  </button>
+                </>
+              ) : hasEnvironmentFilter ? (
+                <>
+                  <span>
+                    <T>No threads in the selected environments</T>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => changeEnvironmentFilter(new Set())}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                  >
+                    <T>Show all environments</T>
                   </button>
                 </>
               ) : (

@@ -13,6 +13,7 @@ import * as Electron from "electron";
 import {
   AppImageUpdater,
   autoUpdater,
+  CancellationToken,
   DebUpdater,
   MacUpdater,
   type UpdateDownloadedEvent,
@@ -417,15 +418,21 @@ export const make = ElectronUpdater.of({
       catch: (cause) => new ElectronUpdaterCheckForUpdatesError({ channel, cause }),
     }).pipe(Effect.asVoid);
   }),
-  downloadUpdate: Effect.suspend(() => {
+  downloadUpdate: Effect.callback<void, ElectronUpdaterDownloadUpdateError>((resume) => {
     const channel = autoUpdater.channel;
     autoUpdater.once("update-downloaded", (event: UpdateDownloadedEvent) => {
       macDownloadedZip = event.downloadedFile.endsWith(".zip") ? event.downloadedFile : undefined;
     });
-    return Effect.tryPromise({
-      try: () => autoUpdater.downloadUpdate(),
-      catch: (cause) => new ElectronUpdaterDownloadUpdateError({ channel, cause }),
-    }).pipe(Effect.asVoid);
+    const token = new CancellationToken();
+    const settled = Promise.try(() => autoUpdater.downloadUpdate(token)).then(
+      () => resume(Effect.void),
+      (cause) => resume(Effect.fail(new ElectronUpdaterDownloadUpdateError({ channel, cause }))),
+    );
+    // electron-updater reuses the same promise across channels until cancellation cleanup finishes.
+    return Effect.promise(() => {
+      token.cancel();
+      return settled;
+    });
   }),
   prepareInstall: prepareInstall(),
   quitAndInstall: Effect.fn("ElectronUpdater.quitAndInstall")(function ({

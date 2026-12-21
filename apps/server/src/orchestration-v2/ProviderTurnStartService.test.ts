@@ -286,6 +286,7 @@ function makeLocalCommandHarness(input: {
   const getTurnStartContext = vi.fn(() =>
     Effect.succeed({
       ...projection,
+      omittedCompletedRuns: false,
       routableSubagents: (projection.subagents ?? [])
         .filter(
           (subagent) => subagent.origin === "provider_native" && subagent.status === "completed",
@@ -368,10 +369,16 @@ function makeLocalCommandHarness(input: {
           : ServerSettings.layerTest(input.settings),
         layerNoTaskFolders,
         FileSystem.layerNoop({ exists: () => Effect.succeed(true) }),
-        Layer.mock(GitWorkflow.GitWorkflowService)({}),
+        Layer.mock(GitWorkflow.GitWorkflowService)({
+          repositoryRoot: () => Effect.succeed(null),
+        }),
         Layer.mock(ProjectService.ProjectService)({}),
         Layer.mock(ProjectStore.ProjectStoreV2)({
-          get: () => Effect.succeedSome({ workspaceRoot: "/tmp/native-account-project" } as never),
+          get: () =>
+            Effect.succeedSome({
+              workspaceRoot: "/tmp/native-account-project",
+              trackedFolders: [],
+            } as never),
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getThreadRecords,

@@ -20,6 +20,7 @@ import {
   sharedServerCommandFlags,
 } from "./config.ts";
 import { T3_LEARN_COMMAND, T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
+import { markServerRunning } from "./serverStop.ts";
 
 const encodeCommand = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
@@ -55,6 +56,7 @@ const runServerCommand = Effect.fnUntraced(function* (
       cause: `Project paths cannot end in whitespace. Rename the folder or start ${T3_LEARN_PRODUCT_NAME} from another directory.`,
     });
   }
+  yield* markServerRunning;
   const run = Effect.raceFirst(
     DatabaseMaintenance.withReclaimOnExit(
       config,
