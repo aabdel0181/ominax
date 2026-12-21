@@ -161,7 +161,7 @@ export const make = Effect.gen(function* () {
     const host = telemetryConfig.posthogHost.trim() || late("T3CODE_POSTHOG_HOST");
     return key && host ? { key, host } : undefined;
   };
-  // A cached PATH does not establish consent from the current login shell.
+  // The desktop's startup preference can come from the previous login shell's cache.
   const telemetryEnabled = Effect.suspend(() => {
     if (!policyAllows || endpoint() === undefined || isDoNotTrackSet(hostEnvironment))
       return Effect.succeed(false);

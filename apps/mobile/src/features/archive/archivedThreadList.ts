@@ -1,3 +1,4 @@
+import { foldSearchText } from "@t3tools/shared/path";
 import {
   listedArchivedThreads,
   type ArchivedSnapshotEntry,
@@ -35,7 +36,7 @@ function archiveTimestamp(thread: EnvironmentThreadShell): number {
 }
 
 function matchesQuery(value: string | null, query: string): boolean {
-  return value?.toLocaleLowerCase().includes(query) ?? false;
+  return value !== null && foldSearchText(value).includes(query);
 }
 
 export function buildArchivedThreadGroups(input: {
@@ -45,7 +46,7 @@ export function buildArchivedThreadGroups(input: {
   readonly searchQuery: string;
   readonly sortOrder: ArchivedThreadSortOrder;
 }): ReadonlyArray<ArchivedThreadGroup> {
-  const query = input.searchQuery.trim().toLocaleLowerCase();
+  const query = foldSearchText(input.searchQuery.trim());
   const foldedQuery = foldSearchQuery(input.searchQuery);
   const groups: ArchivedThreadGroup[] = [];
 
