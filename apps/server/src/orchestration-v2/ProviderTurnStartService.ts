@@ -1490,11 +1490,7 @@ export const layer: Layer.Layer<
                     if (setup.async) {
                       // A composer may have scanned the worktree before the script linked its skills.
                       yield* setup.completion.pipe(
-                        Effect.andThen(() =>
-                          Option.isSome(providerRegistry)
-                            ? providerRegistry.value.rescanWorkspace(worktreePath)
-                            : Effect.void,
-                        ),
+                        Effect.andThen(() => providerRegistry.rescanWorkspace(worktreePath)),
                         Effect.forkDetach,
                       );
                     } else {

@@ -313,7 +313,9 @@ export const installedProtection = Effect.fn("ServiceProtection.installed")(func
       .pipe(Effect.orElseSucceed(() => []));
     for (const entry of entries) {
       if (!entry.startsWith("user@") || !entry.endsWith(".service.d")) continue;
-      if (yield* pathExists(`${plan.systemUnitDir}/${entry}/${PROTECT_DROP_IN}`)) return undefined;
+      for (const suffix of [PROTECT_DROP_IN, LEGACY_PROTECT_DROP_IN]) {
+        if (yield* pathExists(`${plan.systemUnitDir}/${entry}/${suffix}`)) return undefined;
+      }
     }
   }
   return { ...plan, system, user };
