@@ -1414,6 +1414,7 @@ it("F2 right after clicking the open thread's sidebar row still starts its renam
 });
 
 it("a confirmed sidebar rename shows the new title while the server is saving it", async () => {
+  using _welcomeGuide = skipLessonGuides();
   await page.viewport(1400, 900);
   const thread = threadWithHistory("rename-pending", 1);
   using _environment = installFakeEnvironment([thread], {

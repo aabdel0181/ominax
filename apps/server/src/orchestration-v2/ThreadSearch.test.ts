@@ -329,7 +329,8 @@ it.layer(layerTest)("ThreadSearch", (it) => {
       const payloadExtracts = olderSettled.filter(
         (row) => row.opcode.includes("Function") && row.p4?.startsWith("json_extract("),
       );
-      assert.isAtMost(payloadExtracts.length, 3);
+      // OminaX's side-chat exemption is one more extract, outside the scored fields.
+      assert.isAtMost(payloadExtracts.length, 4);
     }),
   );
 

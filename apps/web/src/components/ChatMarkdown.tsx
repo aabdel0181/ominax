@@ -2420,7 +2420,14 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
     components: CHAT_MARKDOWN_COMPONENTS,
     variant: String(headingLevelOffset),
     // The inline code map only holds spans the resolver below accepts, so it cannot change an island.
-    islandInputs: [skills, cwd, imageBaseDir ?? cwd, homeDirectory, onTaskListChange !== undefined],
+    islandInputs: [
+      skills,
+      cwd,
+      imageBaseDir ?? cwd,
+      homeDirectory,
+      onTaskListChange !== undefined,
+      inline,
+    ],
     isIsland: (node) => {
       switch (node.tagName) {
         case "a":
