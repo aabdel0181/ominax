@@ -2,26 +2,12 @@
   "9b7f54e5cd7a2a77": ["Nie udało się uruchomić ", ["app"]],
   "eb7a98801da6a8d7": "Ten katalog domowy T3 jest niedostępny",
   "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
-  "0ce4afa127b42905": [
-    "Przełączenie zamknie ",
-    ["runningApp"],
-    ". Polecenia w lokalnych terminalach zostaną zatrzymane, a uruchomieni agenci mogą zostać przerwani."
-  ],
+  "0ce4afa127b42905": ["Przełączenie zamknie ", ["runningApp"], ". Polecenia w lokalnych terminalach zostaną zatrzymane, a uruchomieni agenci mogą zostać przerwani."],
   "ca6445ddae9080f7": ["Przełącz na ", ["requestedApp"]],
   "a1f25b9eb19f653d": ["Nie można przełączyć na ", ["requestedApp"]],
   "e596d72661bcd5cc": "Sprawdź, czy aplikacja jest nadal zainstalowana i czy masz uprawnienia do jej otwarcia.",
-  "bc6141a0927f0417": [
-    "Po tym komunikacie nastąpi zamknięcie ",
-    ["runningApp"],
-    ". Aby kontynuować, otwórz ",
-    ["requestedApp"],
-    " samodzielnie."
-  ],
-  "db6cb872dddab08e": [
-    "Podaj główny adres URL działającego serwera deweloperskiego ",
-    ["app"],
-    " na tym urządzeniu, w sieci LAN lub w sieci Tailscale."
-  ],
+  "bc6141a0927f0417": ["Po tym komunikacie nastąpi zamknięcie ", ["runningApp"], ". Aby kontynuować, otwórz ", ["requestedApp"], " samodzielnie."],
+  "db6cb872dddab08e": ["Podaj główny adres URL działającego serwera deweloperskiego ", ["app"], " na tym urządzeniu, w sieci LAN lub w sieci Tailscale."],
   "be9c862bf6362cf6": "Podaj pełną ścieżkę do folderu kompilacji z plikiem index.html.",
   "2fcf62b16083c240": "Nie udało się zapisać wyboru interfejsu",
   "e65bbe9fcd576a10": "OK",
@@ -32,41 +18,18 @@
   "c94fd55a1205c79a": ["Pobieranie wersji ", ["version"], " (", ["percent"], "%)."],
   "542df728e6d87def": "Sprawdź dostępne aktualizacje na stronie wydań.",
   "c53bda742e62e95f": "Otwórz stronę wydań",
-  "b3482fb91d936ac9": [
-    "Zarządzana zasada Twojej organizacji zablokowała uruchomienie ",
-    ["app"],
-    ". Przekaż poniższe szczegóły administratorowi IT."
-  ],
+  "b3482fb91d936ac9": ["Zarządzana zasada Twojej organizacji zablokowała uruchomienie ", ["app"], ". Przekaż poniższe szczegóły administratorowi IT."],
   "2a1bb6d6e945a5e9": "Skopiuj szczegóły",
   "36376190a4b2e0fa": "Zakończ",
   "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
-  "8b6a7c81a34ea09c": [
-    "Ta wersja ",
-    ["app"],
-    " nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację."
-  ],
+  "8b6a7c81a34ea09c": ["Ta wersja ", ["app"], " nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację."],
   "4b99117c06a10209": ["Wersja ", ["version"], ". Dzienniki: ", ["logDir"]],
-  "aa6eeb9c240619e9": [
-    "Wersja ",
-    ["version"],
-    ". ",
-    ["app"],
-    " spróbuje ponownie w tle. Dzienniki: ",
-    ["logDir"]
-  ],
+  "aa6eeb9c240619e9": ["Wersja ", ["version"], ". ", ["app"], " spróbuje ponownie w tle. Dzienniki: ", ["logDir"]],
   "ed48b2c65dbadf71": ["Nie udało się uruchomić ", ["app"]],
   "4f12f349194f1c68": "Backend WSL nadal jest niedostępny",
-  "9849139077027e9d": [
-    "Przy tym uruchomieniu ",
-    ["app"],
-    " użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji."
-  ],
+  "9849139077027e9d": ["Przy tym uruchomieniu ", ["app"], " użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji."],
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
-  "d1b4b439c7bb4723": [
-    "Przechodzimy na backend Windows, aby ",
-    ["app"],
-    " mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp."
-  ],
+  "d1b4b439c7bb4723": ["Przechodzimy na backend Windows, aby ", ["app"], " mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp."],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],
@@ -130,21 +93,7 @@
     ["homeEnv"],
     " i sparować się z uruchomionym serwerem."
   ],
-  "4d2db16cb223891c": [
-    "Usługa w tle ",
-    ["app"],
-    " korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz ",
-    ["app"],
-    " ponownie. Możesz też ustawić oddzielne ",
-    ["homeEnv"],
-    " i sparować się z uruchomionym serwerem."
-  ],
+  "4d2db16cb223891c": ["Usługa w tle ", ["app"], " korzysta z tego katalogu domowego T3 (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz ", ["app"], " ponownie. Możesz też ustawić oddzielne ", ["homeEnv"], " i sparować się z uruchomionym serwerem."],
   "693a01a0fe58c254": [
     "Inny serwer ",
     ["app"],
@@ -191,11 +140,7 @@
   "b4083a48aa3b4572": "Skonfiguruj pełny dostęp do dysku",
   "399c67c8d01fcfa7": "Zamknij pomocnika uprawnień",
   "d0884c1de80b2fd9": ["↑ Przeciągnij ", ["app"], " na powyższą listę"],
-  "ec8e197e2ab58e91": [
-    "Przeciągnij ",
-    ["app"],
-    " do Ustawień systemowych albo kliknij, aby pokazać go w Finderze"
-  ],
+  "ec8e197e2ab58e91": ["Przeciągnij ", ["app"], " do Ustawień systemowych albo kliknij, aby pokazać go w Finderze"],
   "8930286b4c6e67d8": "Tego certyfikatu nie wydał żaden zaufany urząd.",
   "fafa28a9a0c86ad8": "Ten certyfikat nie jest przeznaczony dla tego adresu.",
   "534feb3050ddeb82": "Ten certyfikat wygasł albo jeszcze nie obowiązuje.",
@@ -217,21 +162,12 @@
   "b6885e2f5a4dda1a": ["Odcisk: ", ["fingerprint"]],
   "adb80c5e0028772a": "Zaufaj, tylko jeśli wiesz, że ten certyfikat należy do tej witryny. Wyczyszczenie plików cookie tego profilu przeglądarki spowoduje utratę zaufania.",
   "08b5d738539b7463": ["Nie udało się oznaczyć certyfikatu dla ", ["host"], " jako zaufanego"],
-  "ccfe65265b5c4543": [
-    ["app"],
-    " nie mógł zapisać tej zgody, więc strona pozostaje zablokowana. Sprawdź, czy dysk nie jest pełny i czy folder danych umożliwia zapis, a następnie spróbuj ponownie."
-  ],
+  "ccfe65265b5c4543": [["app"], " nie mógł zapisać tej zgody, więc strona pozostaje zablokowana. Sprawdź, czy dysk nie jest pełny i czy folder danych umożliwia zapis, a następnie spróbuj ponownie."],
   "68efd8afc5acda41": "Zezwól",
   "b99b41c2bbd45a69": "Zablokuj",
   "50f30c68d9047924": [["origin"], " chce poznać Twoją lokalizację"],
   "d2531b5fc19c58b3": [["origin"], " chce zobaczyć tekst i obrazy skopiowane do schowka"],
-  "816b0f683d76032c": [
-    "Zezwól ",
-    ["app"],
-    " w Ustawieniach systemowych › Prywatność i ochrona, a następnie uruchom ",
-    ["app"],
-    " ponownie."
-  ],
+  "816b0f683d76032c": ["Zezwól ", ["app"], " w Ustawieniach systemowych › Prywatność i ochrona, a następnie uruchom ", ["app"], " ponownie."],
   "3dc72d36f773ee32": "Opuść",
   "21da1557b49dac2b": "Zostań",
   "91e43e48467582a4": "Opuścić tę stronę?",
@@ -256,24 +192,11 @@
   "e53efea34895f488": "Aktualizacja gotowa",
   "b3eae75a41acd729": ["Nowa wersja ", ["app"], " jest gotowa do instalacji."],
   "a8f2aeda5e676080": [["app"], " ", ["version"], " jest gotowy do instalacji."],
-  "51de04e34ceff189": [
-    ["app"],
-    " uruchomi się ponownie, aby ją zainstalować. Wszystkie uruchomione zadania zostaną przerwane."
-  ],
+  "51de04e34ceff189": [["app"], " uruchomi się ponownie, aby ją zainstalować. Wszystkie uruchomione zadania zostaną przerwane."],
   "2a756fa33474e953": "Uruchom ponownie",
   "ff98238d55935e08": "Nie udało się sprawdzić aktualizacji",
   "fd5639b545281ae6": "Nie można sprawdzić aktualizacji.",
-  "e370358afa225f8f": [
-    "Ta kompilacja ",
-    ["build"],
-    " nie może samodzielnie zaktualizować się z kanału ",
-    ["saved"],
-    ". Przełącz kanał aktualizacji z powrotem na ",
-    ["build"],
-    " albo użyj opcji Przejrzyj obok ustawienia Kanał aktualizacji, aby ponowić przełączenie na ",
-    ["saved"],
-    "."
-  ],
+  "e370358afa225f8f": ["Ta kompilacja ", ["build"], " nie może samodzielnie zaktualizować się z kanału ", ["saved"], ". Przełącz kanał aktualizacji z powrotem na ", ["build"], " albo użyj opcji Przejrzyj obok ustawienia Kanał aktualizacji, aby ponowić przełączenie na ", ["saved"], "."],
   "1f5f812f6dfbddce": "Wystąpił nieznany błąd. Spróbuj ponownie później.",
   "21f3082feec7a4a3": "Aktualizacje niedostępne",
   "f50c240922fc42a6": "Automatyczne aktualizacje są obecnie niedostępne.",
@@ -322,10 +245,7 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Własny interfejs",
-  "5b3851cab65966a2": [
-    ["app"],
-    " wczyta ten interfejs przy uruchomieniu. W każdej chwili możesz wrócić do wbudowanego interfejsu w menu Widok."
-  ],
+  "5b3851cab65966a2": [["app"], " wczyta ten interfejs przy uruchomieniu. W każdej chwili możesz wrócić do wbudowanego interfejsu w menu Widok."],
   "8186594f19285dea": "Adres URL serwera deweloperskiego lub folder kompilacji",
   "d0e24bc088b596e9": "Przeglądaj…",
   "823f1de841139edb": "Używaj tylko zaufanego kodu.",

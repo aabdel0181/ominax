@@ -2,26 +2,12 @@
   "9b7f54e5cd7a2a77": ["O ", ["app"], " não conseguiu iniciar"],
   "eb7a98801da6a8d7": "Este T3 home não está disponível",
   "a296e790f9a214aa": ["Mudar para ", ["requestedApp"], "?"],
-  "0ce4afa127b42905": [
-    "Ao mudar, ",
-    ["runningApp"],
-    " será fechado. Os comandos nos terminais locais vão parar, e os agentes em execução podem ser interrompidos."
-  ],
+  "0ce4afa127b42905": ["Ao mudar, ", ["runningApp"], " será fechado. Os comandos nos terminais locais vão parar, e os agentes em execução podem ser interrompidos."],
   "ca6445ddae9080f7": ["Mudar para ", ["requestedApp"]],
   "a1f25b9eb19f653d": ["Não é possível mudar para ", ["requestedApp"]],
   "e596d72661bcd5cc": "Verifique se o aplicativo ainda está instalado e se você tem permissão para abri-lo.",
-  "bc6141a0927f0417": [
-    "Depois desta mensagem, ",
-    ["runningApp"],
-    " será fechado. Abra ",
-    ["requestedApp"],
-    " manualmente para continuar."
-  ],
-  "db6cb872dddab08e": [
-    "Digite a URL raiz de um servidor de desenvolvimento do ",
-    ["app"],
-    " ativo neste dispositivo, na sua rede local ou na sua tailnet."
-  ],
+  "bc6141a0927f0417": ["Depois desta mensagem, ", ["runningApp"], " será fechado. Abra ", ["requestedApp"], " manualmente para continuar."],
+  "db6cb872dddab08e": ["Digite a URL raiz de um servidor de desenvolvimento do ", ["app"], " ativo neste dispositivo, na sua rede local ou na sua tailnet."],
   "be9c862bf6362cf6": "Digite o caminho completo de uma pasta de compilação com index.html.",
   "2fcf62b16083c240": "Não foi possível salvar a preferência da interface",
   "e65bbe9fcd576a10": "OK",
@@ -32,41 +18,18 @@
   "c94fd55a1205c79a": ["Baixando ", ["version"], " (", ["percent"], "%)."],
   "542df728e6d87def": "Confira se há atualizações na página de versões.",
   "c53bda742e62e95f": "Abrir versões",
-  "b3482fb91d936ac9": [
-    "A política gerenciada da sua organização impediu o ",
-    ["app"],
-    " de iniciar. Envie os detalhes abaixo para o administrador de TI."
-  ],
+  "b3482fb91d936ac9": ["A política gerenciada da sua organização impediu o ", ["app"], " de iniciar. Envie os detalhes abaixo para o administrador de TI."],
   "2a1bb6d6e945a5e9": "Copiar detalhes",
   "36376190a4b2e0fa": "Sair",
   "8ac85f6f6b935f15": "O servidor não gerou saída.",
-  "8b6a7c81a34ea09c": [
-    "Esta versão do ",
-    ["app"],
-    " não é compatível com o histórico de migrações do banco de dados. Use a versão que gravou dados nele pela última vez ou instale uma atualização compatível."
-  ],
+  "8b6a7c81a34ea09c": ["Esta versão do ", ["app"], " não é compatível com o histórico de migrações do banco de dados. Use a versão que gravou dados nele pela última vez ou instale uma atualização compatível."],
   "4b99117c06a10209": ["Versão ", ["version"], ". Logs: ", ["logDir"]],
-  "aa6eeb9c240619e9": [
-    "Versão ",
-    ["version"],
-    ". O ",
-    ["app"],
-    " tenta novamente em segundo plano. Logs: ",
-    ["logDir"]
-  ],
+  "aa6eeb9c240619e9": ["Versão ", ["version"], ". O ", ["app"], " tenta novamente em segundo plano. Logs: ", ["logDir"]],
   "ed48b2c65dbadf71": ["O ", ["app"], " não pôde iniciar"],
   "4f12f349194f1c68": "O backend do WSL continua indisponível",
-  "9849139077027e9d": [
-    "O ",
-    ["app"],
-    " vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar."
-  ],
+  "9849139077027e9d": ["O ", ["app"], " vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar."],
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
-  "d1b4b439c7bb4723": [
-    "Usando o backend do Windows para que o ",
-    ["app"],
-    " possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida."
-  ],
+  "d1b4b439c7bb4723": ["Usando o backend do Windows para que o ", ["app"], " possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida."],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],
@@ -113,38 +76,8 @@
     ["flag"],
     "`."
   ],
-  "25f249f4c94b7369": [
-    "O serviço em segundo plano do ",
-    ["app"],
-    " está usando este T3 home (PID ",
-    ["pid"],
-    ", porta ",
-    ["port"],
-    ", versão ",
-    ["version"],
-    "). Pare-o com `",
-    ["command"],
-    "` e reabra o ",
-    ["app"],
-    ". Você também pode definir um ",
-    ["homeEnv"],
-    " separado e parear com o servidor em execução."
-  ],
-  "4d2db16cb223891c": [
-    "O serviço em segundo plano do ",
-    ["app"],
-    " está usando este T3 home (PID ",
-    ["pid"],
-    ", porta ",
-    ["port"],
-    "). Pare-o com `",
-    ["command"],
-    "` e reabra o ",
-    ["app"],
-    ". Você também pode definir um ",
-    ["homeEnv"],
-    " separado e parear com o servidor em execução."
-  ],
+  "25f249f4c94b7369": ["O serviço em segundo plano do ", ["app"], " está usando este T3 home (PID ", ["pid"], ", porta ", ["port"], ", versão ", ["version"], "). Pare-o com `", ["command"], "` e reabra o ", ["app"], ". Você também pode definir um ", ["homeEnv"], " separado e parear com o servidor em execução."],
+  "4d2db16cb223891c": ["O serviço em segundo plano do ", ["app"], " está usando este T3 home (PID ", ["pid"], ", porta ", ["port"], "). Pare-o com `", ["command"], "` e reabra o ", ["app"], ". Você também pode definir um ", ["homeEnv"], " separado e parear com o servidor em execução."],
   "693a01a0fe58c254": [
     "Outro servidor do ",
     ["app"],
@@ -191,11 +124,7 @@
   "b4083a48aa3b4572": "Configurar Acesso Total ao Disco",
   "399c67c8d01fcfa7": "Fechar o assistente de permissões",
   "d0884c1de80b2fd9": ["↑ Arraste o ", ["app"], " para a lista acima"],
-  "ec8e197e2ab58e91": [
-    "Arraste o ",
-    ["app"],
-    " para os Ajustes do Sistema ou clique para mostrar no Finder"
-  ],
+  "ec8e197e2ab58e91": ["Arraste o ", ["app"], " para os Ajustes do Sistema ou clique para mostrar no Finder"],
   "8930286b4c6e67d8": "Nenhuma autoridade confiável emitiu este certificado.",
   "fafa28a9a0c86ad8": "Este certificado não é para este endereço.",
   "534feb3050ddeb82": "Este certificado expirou ou ainda não é válido.",
@@ -217,25 +146,12 @@
   "b6885e2f5a4dda1a": ["Impressão digital: ", ["fingerprint"]],
   "adb80c5e0028772a": "Confie nele só se você souber que este certificado pertence ao site. Limpar os cookies deste perfil do navegador faz com que ele seja esquecido.",
   "08b5d738539b7463": ["Não foi possível confiar no certificado de ", ["host"]],
-  "ccfe65265b5c4543": [
-    "O ",
-    ["app"],
-    " não conseguiu salvar esta aprovação, então a página continua bloqueada. Verifique se o disco não está cheio e se a pasta de dados permite gravação e tente novamente."
-  ],
+  "ccfe65265b5c4543": ["O ", ["app"], " não conseguiu salvar esta aprovação, então a página continua bloqueada. Verifique se o disco não está cheio e se a pasta de dados permite gravação e tente novamente."],
   "68efd8afc5acda41": "Permitir",
   "b99b41c2bbd45a69": "Bloquear",
   "50f30c68d9047924": [["origin"], " quer saber sua localização"],
-  "d2531b5fc19c58b3": [
-    ["origin"],
-    " quer ver textos e imagens copiados para a área de transferência"
-  ],
-  "816b0f683d76032c": [
-    "Permita o ",
-    ["app"],
-    " em Ajustes do Sistema › Privacidade e Segurança e reinicie o ",
-    ["app"],
-    "."
-  ],
+  "d2531b5fc19c58b3": [["origin"], " quer ver textos e imagens copiados para a área de transferência"],
+  "816b0f683d76032c": ["Permita o ", ["app"], " em Ajustes do Sistema › Privacidade e Segurança e reinicie o ", ["app"], "."],
   "3dc72d36f773ee32": "Sair",
   "21da1557b49dac2b": "Permanecer",
   "91e43e48467582a4": "Sair desta página?",
@@ -260,25 +176,11 @@
   "e53efea34895f488": "Atualização pronta",
   "b3eae75a41acd729": ["Uma nova versão do ", ["app"], " está pronta para instalar."],
   "a8f2aeda5e676080": ["O ", ["app"], " ", ["version"], " está pronto para instalar."],
-  "51de04e34ceff189": [
-    "O ",
-    ["app"],
-    " será reiniciado para instalá-la. As tarefas em execução serão interrompidas."
-  ],
+  "51de04e34ceff189": ["O ", ["app"], " será reiniciado para instalá-la. As tarefas em execução serão interrompidas."],
   "2a756fa33474e953": "Reiniciar",
   "ff98238d55935e08": "Falha ao verificar atualizações",
   "fd5639b545281ae6": "Não foi possível verificar atualizações.",
-  "e370358afa225f8f": [
-    "Esta build ",
-    ["build"],
-    " não consegue se atualizar sozinha pelo canal ",
-    ["saved"],
-    ". Volte o canal de atualização para ",
-    ["build"],
-    " ou use Revisar ao lado de Canal de atualização para tentar de novo a mudança para ",
-    ["saved"],
-    "."
-  ],
+  "e370358afa225f8f": ["Esta build ", ["build"], " não consegue se atualizar sozinha pelo canal ", ["saved"], ". Volte o canal de atualização para ", ["build"], " ou use Revisar ao lado de Canal de atualização para tentar de novo a mudança para ", ["saved"], "."],
   "1f5f812f6dfbddce": "Ocorreu um erro desconhecido. Tente novamente mais tarde.",
   "21f3082feec7a4a3": "Atualizações indisponíveis",
   "f50c240922fc42a6": "As atualizações automáticas não estão disponíveis no momento.",
@@ -327,11 +229,7 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Interface personalizada",
-  "5b3851cab65966a2": [
-    "O ",
-    ["app"],
-    " carregará esta interface ao iniciar. Você pode voltar à anterior em Exibir."
-  ],
+  "5b3851cab65966a2": ["O ", ["app"], " carregará esta interface ao iniciar. Você pode voltar à anterior em Exibir."],
   "8186594f19285dea": "URL do servidor de desenvolvimento ou pasta de compilação",
   "d0e24bc088b596e9": "Procurar…",
   "823f1de841139edb": "Use apenas código em que você confia.",

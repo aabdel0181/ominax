@@ -1268,7 +1268,7 @@ function RightPanelTab(
                   sideChatTitle === null &&
                   surface.kind !== "device" &&
                   surface.kind !== "lesson-side-chat"
-                    ? undefined
+                    ? "auto"
                     : textDirection(title)
                 }
               >

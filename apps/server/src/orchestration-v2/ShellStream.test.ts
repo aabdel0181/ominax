@@ -532,7 +532,28 @@ describe("omitOlderSettledShells", () => {
           sideChat: { lessonThreadId: ThreadId.make("new-0") } as never,
         });
         const moved = row("thread:import:moved", 35);
-        const all = [...newest, old, moved, box, remoteParent, remoteChildParent, idleChild];
+        // Hidden from thread lists: neither counted nor among the 25 newest.
+        const step = (id: string, settledDaysAgo: number) =>
+          row(id, settledDaysAgo, {
+            lineage: {
+              parentThreadId: null,
+              relationshipToParent: null,
+              rootThreadId: ThreadId.make(id),
+              workflowStep: true,
+            },
+          });
+        // "late-step" is newer than the 25th listed thread, but not among the 25 newest settled.
+        const steps = [step("new-step", 0), step("late-step", 2.35), step("old-step", 30)];
+        const all = [
+          ...newest,
+          ...steps,
+          old,
+          moved,
+          box,
+          remoteParent,
+          remoteChildParent,
+          idleChild,
+        ];
         const { snapshot } = yield* loadSubscriberShellSnapshot({
           sql,
           listShellIndex: Effect.succeed(
@@ -559,6 +580,7 @@ describe("omitOlderSettledShells", () => {
         });
         expect(snapshot.threads.map((thread) => thread.id)).toEqual([
           ...newest.map((thread) => thread.id),
+          "new-step",
           "thread:import:moved",
           "box",
           "remote-parent",

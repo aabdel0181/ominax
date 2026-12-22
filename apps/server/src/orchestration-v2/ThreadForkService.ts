@@ -76,8 +76,9 @@ function planForkTargetThread(input: {
     sideChat: _sideChat,
     sideChatNoteDeliveries: _sideChatNoteDeliveries,
     t3CodeCopiedAt: _t3CodeCopiedAt,
-    // The remote parent delegated the source thread, not its forks.
+    // The remote parent delegated the source thread, and an agent launched it, not its forks.
     delegatedFrom: _delegatedFrom,
+    launchedFrom: _launchedFrom,
     // Nor is a fork a step of the run its source was one of, or part of its move.
     workflowRun: _workflowRun,
     handoff: _handoff,
