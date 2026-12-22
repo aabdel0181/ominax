@@ -438,6 +438,8 @@ export type TelemetryTier = typeof TelemetryTier.Type;
 export const isTelemetryTier = Schema.is(TelemetryTier);
 // OminaX sends no telemetry until someone opts in (D16).
 export const DEFAULT_TELEMETRY_TIER: TelemetryTier = "off";
+/** OminaX: the lock detail of a computer held at Off only because it has no analytics server. */
+export const TELEMETRY_NO_DESTINATION_LOCK = "T3CODE_POSTHOG_HOST";
 
 const TELEMETRY_TIER_RANK = { off: 0, minimal: 1, full: 2 } as const satisfies Record<
   TelemetryTier,

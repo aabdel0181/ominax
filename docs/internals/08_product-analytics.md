@@ -38,12 +38,18 @@ The server owns delivery and tier enforcement for usage events. The web and desk
 - Delivery ([`AnalyticsService.ts`](../../apps/server/src/telemetry/AnalyticsService.ts)) posts batches to `POST ${ingestHost}/v2/events` with shared `context`, the declared `tier`, and a UUIDv7 per event. A batch holds one tier. An event without an install ID goes alone with `installId: null` and only `{ appVersion, channel }` as context.
 - OminaX has no default ingest host or key, and its default tier is `off` (D16,
   `DEFAULT_TELEMETRY_TIER`). With `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST` set, batches go to
-  that PostHog's `/batch/` API instead (one item per event: context and projected properties flat,
-  plus `telemetryTier`; `distinct_id` is the install id, or the event's own uuid when it has none);
-  else to an ingest host named in `T3CODE_TELEMETRY_HOST`. With neither, `AnalyticsService` locks
-  telemetry off (`lockDetail: T3CODE_POSTHOG_HOST`), so nothing can reach `ingest.t3.codes`.
-  `T3CODE_TELEMETRY_ENABLED=true` with no saved level means Full, what OminaX's opt-in sent before
-  tiers.
+  that PostHog's `/batch/` API instead: one item per event, the projected properties followed by
+  the server context under the box's pre-tier keys (`t3CodeVersion`, `serverOs`, ...) so a
+  client's `appVersion` or `os` never hides them, plus `telemetryTier`; `distinct_id` is the
+  install id, or the event's own uuid when it has none. Else batches go to an ingest host named in
+  `T3CODE_TELEMETRY_HOST`. With neither, nothing can reach `ingest.t3.codes`: a lock already in
+  place keeps its reason at `off`, otherwise the status is locked with
+  `TELEMETRY_NO_DESTINATION_LOCK`. `T3CODE_TELEMETRY_ENABLED=true` with no saved level means Full,
+  what OminaX's opt-in sent before tiers.
+- Two OminaX exceptions to the client cap below: a primary locked only by
+  `TELEMETRY_NO_DESTINATION_LOCK` does not lock the client, and a client whose saved level is the
+  untimed default Off follows a sending level its primary reports from its environment, so the
+  box's clients keep sending their client fields.
 - UI-only lesson uses (What's new, viewing the knowledge map) have no server request of their own,
   so clients report them through `learn.featureUsed`, whose payload is only closed enums (sent as
   `feature.used`). A quiz answer keeps only its grade, and a side chat that a lesson message

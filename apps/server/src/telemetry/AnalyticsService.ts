@@ -11,6 +11,7 @@ import {
   type ServerSettingsError,
   type ServerTelemetryStatus,
   TelemetryLockedError,
+  TELEMETRY_NO_DESTINATION_LOCK,
   type TelemetryTier,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
@@ -249,17 +250,19 @@ export const make = Effect.gen(function* () {
       configuredTier,
       deniedByPolicy,
     });
-    // OminaX: with nowhere to send, telemetry is locked off; an opt-out lock keeps its reason.
+    // OminaX: with nowhere to send, telemetry is held off. A lock already in place keeps its own
+    // reason, so a client never mistakes an environment cap for the missing server.
     const status: ServerTelemetryStatus =
-      destination() === undefined &&
-      (resolved.lockedBy === undefined || resolved.effectiveTier !== "off")
-        ? {
-            effectiveTier: "off",
-            configuredTier: resolved.configuredTier,
-            lockedBy: "environment",
-            lockDetail: "T3CODE_POSTHOG_HOST",
-          }
-        : resolved;
+      destination() !== undefined
+        ? resolved
+        : resolved.lockedBy !== undefined
+          ? { ...resolved, effectiveTier: "off" }
+          : {
+              effectiveTier: "off",
+              configuredTier: resolved.configuredTier,
+              lockedBy: "environment",
+              lockDetail: TELEMETRY_NO_DESTINATION_LOCK,
+            };
     // A cached PATH does not establish consent from the current login shell.
     return hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1" &&
       status.effectiveTier !== "off"

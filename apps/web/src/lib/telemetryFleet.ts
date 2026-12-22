@@ -3,7 +3,11 @@ import {
   type ServerTelemetryStatus,
   type TelemetryTier,
 } from "@t3tools/contracts";
-import { CLIENT_LABS_SETTING_KEYS, isTelemetryTier } from "@t3tools/contracts/settings";
+import {
+  CLIENT_LABS_SETTING_KEYS,
+  isTelemetryTier,
+  TELEMETRY_NO_DESTINATION_LOCK,
+} from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 
@@ -53,10 +57,6 @@ const hostsAtom = telemetryHostsAtom({
   sessionStateAtom: environmentSession.sessionStateAtom,
 });
 
-// OminaX: a computer with no analytics server set up is held at Off by that alone (D16). That
-// holds only that computer; this device can still choose its level and change other computers.
-const NO_DESTINATION_LOCK = "T3CODE_POSTHOG_HOST";
-
 /**
  * The lock of this device's own computer: the desktop app's server, or the server this page was
  * opened from. Undefined until that computer reports a status. While it is offline the last
@@ -68,7 +68,9 @@ const primaryLockStateAtom = Atom.make((get): PrimaryTelemetryLock | null | unde
   if (host?.status === undefined) {
     return Option.getOrUndefined(get.self<PrimaryTelemetryLock | null | undefined>());
   }
-  return host.status.lockedBy === undefined || host.status.lockDetail === NO_DESTINATION_LOCK
+  // OminaX: a computer held at Off only for want of an analytics server (D16) holds just itself.
+  return host.status.lockedBy === undefined ||
+    host.status.lockDetail === TELEMETRY_NO_DESTINATION_LOCK
     ? null
     : { ...host, status: host.status };
 }).pipe(Atom.withLabel("web-primary-telemetry-lock-state"));
@@ -108,14 +110,18 @@ const applyDeviceTier = () => {
   const state = appAtomRegistry.get(primaryLockStateAtom);
   if (state !== undefined) storeLockTier(state?.status.effectiveTier);
   const lock = state === undefined ? readStoredLockTier() : state?.status.effectiveTier;
-  // OminaX: a device whose level nobody chose follows an opt-in set in its own computer's
-  // environment, as every client did before tiers (D16).
+  // OminaX: a device whose level nobody chose follows an opt-in its own computer reports from its
+  // environment, as every client did before tiers (D16). Settings is locked meanwhile.
+  const local = readLocalTelemetryChoice();
+  const reported = state?.status.effectiveTier;
   const chosen =
     chosenTier === "off" &&
-    readLocalTelemetryChoice()?.updatedAt === undefined &&
-    lock !== undefined &&
-    lock !== "off"
-      ? lock
+    local !== null &&
+    local.tier === "off" &&
+    local.updatedAt === undefined &&
+    reported !== undefined &&
+    reported !== "off"
+      ? reported
       : chosenTier;
   setClientTelemetryTier(
     chosen !== null && lock !== undefined && isTelemetryTierBelow(lock, chosen) ? lock : chosen,

@@ -478,7 +478,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         { settings: {} },
       );
       assert.deepEqual(fresh, []);
-      // An opt-in without a PostHog or ingest host is locked off and says what is missing.
+      // A saved level without a PostHog or ingest host is locked off and says what is missing.
       const nowhere = yield* postedBy(
         (analytics) =>
           Effect.gen(function* () {
@@ -491,12 +491,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
             assert.equal(error._tag, "TelemetryLockedError");
             yield* record(analytics);
           }),
-        {
-          env: { T3CODE_TELEMETRY_ENABLED: "true" },
-          config: { T3CODE_POSTHOG_KEY: "phc_test_key" },
-        },
+        { config: { T3CODE_POSTHOG_KEY: "phc_test_key" } },
       );
       assert.deepEqual(nowhere, []);
+      // An environment cap with nowhere to send holds off under its own name, so clients keep it.
+      const capped = yield* postedBy(
+        (analytics) =>
+          Effect.gen(function* () {
+            assert.deepInclude(yield* analytics.status, {
+              effectiveTier: "off",
+              lockedBy: "environment",
+              lockDetail: "T3CODE_TELEMETRY_TIER",
+            });
+            yield* record(analytics);
+          }),
+        { env: { T3CODE_TELEMETRY_TIER: "minimal" }, config: {} },
+      );
+      assert.deepEqual(capped, []);
       // An opt-out lock keeps its own reason.
       yield* postedBy(
         (analytics) =>
