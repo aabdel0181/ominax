@@ -556,6 +556,16 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       });
       return;
     }
+    // A T3 Learn side chat opens in its lesson's panel, whichever link names it.
+    if (shell !== null && isSideChatThread(shell)) {
+      await openThreadTarget({
+        navigate,
+        environmentId: threadEnvironmentId,
+        target: resolveThreadOpenTarget(shell),
+        currentThreadRef: activeThreadRef,
+      });
+      return;
+    }
     // A subagent or side chat opens beside this thread or in its place; its own parent, like any
     // other thread, only in its place.
     if (

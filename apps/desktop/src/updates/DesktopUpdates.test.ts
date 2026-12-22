@@ -75,6 +75,37 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  it.effect("auto-update waits on a metered network but not on a laptop", () => {
+    const harness = makeHarness({
+      autoUpdate: true,
+      metered: true,
+      onCheck: (emit) => emit("update-available", { version: "1.2.4" }),
+      onDownload: (emit) => emit("update-downloaded", { version: "1.2.4" }),
+    });
+    const laptop = makeHarness({
+      autoUpdate: true,
+      alwaysOn: false,
+      onCheck: (emit) => emit("update-available", { version: "1.2.4" }),
+      onDownload: (emit) => emit("update-downloaded", { version: "1.2.4" }),
+    });
+    const startup = (h: typeof harness) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          yield* (yield* DesktopUpdates.DesktopUpdates).configure;
+          yield* TestClock.adjust("15 seconds");
+          yield* flushCallbacks;
+          yield* flushCallbacks;
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), h.layer)));
+    return Effect.gen(function* () {
+      yield* startup(harness);
+      assert.equal(harness.downloadCount(), 0);
+      yield* startup(laptop);
+      assert.equal(laptop.downloadCount(), 1);
+      assert.equal(laptop.quitAndInstalls(), 1);
+    });
+  });
+
   it.effect("does not install automatically when the setting is off", () => {
     const harness = makeHarness({
       autoUpdate: false,

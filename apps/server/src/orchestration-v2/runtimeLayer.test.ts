@@ -3984,7 +3984,11 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         ["42"],
       );
       const sideChat = yield* orchestrator.getThreadShell(sideChatId);
-      assert.deepEqual(sideChat?.pullRequests ?? [], []);
+      // Unlinking keeps a hidden `stack-dismissed` tombstone; no visible link is left.
+      assert.deepEqual(
+        (sideChat?.pullRequests ?? []).filter((link) => link.source !== "stack-dismissed"),
+        [],
+      );
       assert.deepEqual(sideChat?.issues ?? [], []);
     }),
   );

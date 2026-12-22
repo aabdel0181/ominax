@@ -539,14 +539,19 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         $process_person_profile: false,
         providerCliVersion: "2.1.34",
         platform: "linux",
-        wslDistro: "other",
+        serverOs: "Linux",
+        serverArch: "arm64",
+        serverWslDistro: "other",
       });
+      assert.property(sent?.properties, "telemetryChannel");
+      assert.equal(sent?.properties.serverAppVersion, sent?.properties.t3CodeVersion);
       assert.notProperty(sent?.properties, "prompt");
       // Feedback links to no install: its own person, release context only.
       const report = feedback?.batch[0];
       assert.equal(report?.distinct_id, report?.uuid);
       assert.notProperty(report?.properties, "installId");
       assert.notProperty(report?.properties, "platform");
+      assert.property(report?.properties, "t3CodeVersion");
     }),
   );
 

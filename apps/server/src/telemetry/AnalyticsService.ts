@@ -305,6 +305,23 @@ export const make = Effect.gen(function* () {
     serverMode: serverConfig.mode,
     clientType: serverConfig.mode === "desktop" ? "desktop-app" : "cli-web-client",
   };
+  // OminaX: PostHog gets the server context under the keys the box has recorded since before
+  // tiers, after the event's own fields, so a client's `appVersion` or `os` never hides it.
+  const posthogReleaseContext = {
+    t3CodeVersion: releaseContext.appVersion,
+    telemetryChannel: releaseContext.channel,
+  };
+  const posthogHostContext = {
+    ...posthogReleaseContext,
+    serverAppVersion: hostContext.appVersion,
+    platform: hostContext.platform,
+    arch: hostContext.arch,
+    serverOs: hostContext.os,
+    serverArch: hostContext.arch,
+    ...(wslDistro === undefined ? {} : { wsl: wslDistro, serverWslDistro: wslDistro }),
+    serverMode: hostContext.serverMode,
+    clientType: hostContext.clientType,
+  };
 
   /** What `events` may still send at `tier`: Full events lose their Full fields at Minimal. */
   const fitToTier = (
@@ -398,9 +415,10 @@ export const make = Effect.gen(function* () {
                 distinct_id: installId ?? event.uuid,
                 timestamp: event.capturedAt,
                 properties: {
-                  ...context,
                   ...event.properties,
-                  ...(installId === null ? {} : { installId }),
+                  ...(installId === null
+                    ? posthogReleaseContext
+                    : { ...posthogHostContext, installId }),
                   telemetryTier: tier,
                   $process_person_profile: false,
                 },

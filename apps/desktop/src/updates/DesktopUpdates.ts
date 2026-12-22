@@ -1298,8 +1298,12 @@ export const make = Effect.gen(function* () {
     const settings = yield* desktopSettings.get;
     if (!settings.autoUpdate) return;
     const changes = yield* PubSub.subscribe(stateChanges);
-    // The poll usually started the download already; a skipped one still downloads here.
-    if ((yield* Ref.get(updateStateRef)).status === "available") {
+    // The poll usually started the download already; a skipped one still downloads here, except
+    // on a metered network, where upstream waits for the user too (opting in counts on laptops).
+    if (
+      (yield* Ref.get(updateStateRef)).status === "available" &&
+      !(yield* networkCost.isMetered())
+    ) {
       const { completed } = yield* downloadAvailableUpdate("background");
       if (!completed) return;
     }

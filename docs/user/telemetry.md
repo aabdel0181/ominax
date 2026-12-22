@@ -15,7 +15,7 @@ Change the level in **Settings → General → Privacy & telemetry** in the web 
 
 ## Levels
 
-- **Minimal** sends [individual usage events](#what-minimal-sends) with hashed IDs. [T3 Connect diagnostics](#separate-diagnostics) are also on.
+- **Minimal** sends [individual usage events](#what-minimal-sends) with hashed IDs.
 - **Full** adds [custom model names and more diagnostics](#what-full-adds), such as crash and performance reports. A custom model name [can reveal a private deployment](#what-full-can-reveal). Full takes effect as soon as you select it.
 - [**Off**](#turning-telemetry-off) stops usage events, automatic error reports, connection diagnostics and agent feedback delivery. OminaX sends no event when you turn telemetry off. The mobile app's own reports have [separate switches](#separate-diagnostics).
 
@@ -73,12 +73,12 @@ Choose Off in Settings. Each device or host that applies Off stops sending telem
 These take precedence over the saved setting and lock it. Settings then shows the locked level, cannot change it, and names what locks it.
 
 - **Server / CLI:** set `T3CODE_TELEMETRY_TIER=off|minimal|full`, `T3CODE_TELEMETRY_ENABLED=true|false`, or `DO_NOT_TRACK=1` before starting. Precedence: managed policy, then `DO_NOT_TRACK`, then `T3CODE_TELEMETRY_ENABLED=false`, then `T3CODE_TELEMETRY_TIER`, then `T3CODE_TELEMETRY_ENABLED=true`, then CI detection, then the saved setting. An unknown `T3CODE_TELEMETRY_TIER` value means Off. In OminaX, `T3CODE_TELEMETRY_ENABLED=true` turns a saved Off into Full. CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`, and others) default to Off unless one of those two variables is set. With no `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST` (or `T3CODE_TELEMETRY_HOST`), every level is locked Off.
-- **Desktop app:** set the variables, including `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST`, in your login shell profile (macOS and Linux) or PowerShell profile (Windows), then restart the app. The app sends no telemetry until it reads them from your own login shell. With the WSL backend on Windows, set them as Windows user environment variables.
+- **Desktop app:** on macOS and Linux, set the variables, including `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST`, in your login shell profile, then restart the app. The app sends no telemetry until it reads them from your own login shell. On Windows, set `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST` as Windows user environment variables (the PowerShell profile is read only for `T3CODE_TELEMETRY_ENABLED`, `T3CODE_TELEMETRY_TIER` and `DO_NOT_TRACK`); with the WSL backend, set all of them that way.
 - **Managed policy:** administrators can set `"telemetry": false` in [managed policy](./managed-policy.md#other-capabilities) for servers and desktop apps.
 
 ## Separate diagnostics
 
-- **T3 Connect connection diagnostics.** At Minimal and Full, the server, desktop and web apps send connection traces to the T3 Connect relay, which stores them in Axiom. They contain step timings, request paths, environment and thread IDs, error types, an app session ID, and the app version, never addresses, logs, error messages, or stack frames. Off, the server environment variables above, or `T3CODE_OTEL_SDK_DISABLED` / `OTEL_SDK_DISABLED` stop them.
+- **T3 Connect connection diagnostics.** OminaX builds have no T3 Connect relay tracing endpoint, so they send no connection traces at any level.
 - **Mobile crash reports and connection traces.** The mobile app sends crash and error reports and its own connection traces through the T3 Connect relay. **Send crash reports** and **Send connection traces** in **Settings → About T3 Code → Diagnostics** turn them off. A computer's telemetry level does not change them.
 
 ## Agent feedback
