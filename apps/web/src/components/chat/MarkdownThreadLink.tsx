@@ -14,6 +14,7 @@ import {
 import { unknownThreadLinkLabel } from "@t3tools/shared/threadLinksCopy";
 import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
 
+import { configuredHostedAppUrl } from "../../hostedPairing";
 import { useThreadRefs } from "../../state/entities";
 import { readPreparedConnection } from "../../state/session";
 import { useEnvironmentConnected, useEnvironmentSaved } from "../../state/environments";

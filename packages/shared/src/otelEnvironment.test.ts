@@ -237,24 +237,28 @@ describe("isRelayTracingEnabled", () => {
         T3CODE_TELEMETRY_ENABLED: "1",
       }),
     );
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }));
+    // OminaX telemetry is off until chosen (D16), so these hosts saved Minimal.
+    const chosen = { configuredTier: "minimal" } as const;
+    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }, chosen));
+    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }, chosen));
   });
 
-  it("defaults on and respects the T3CODE SDK override of the standard kill switch", () => {
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}));
-    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }));
+  it("defaults off in OminaX and respects the T3CODE SDK override of the kill switch", () => {
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({}));
+    const chosen = { configuredTier: "minimal" } as const;
+    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}, chosen));
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }, chosen));
     assert.isTrue(
-      OtelEnvironment.isRelayTracingEnabled({
-        OTEL_SDK_DISABLED: "true",
-        T3CODE_OTEL_SDK_DISABLED: "false",
-      }),
+      OtelEnvironment.isRelayTracingEnabled(
+        { OTEL_SDK_DISABLED: "true", T3CODE_OTEL_SDK_DISABLED: "false" },
+        chosen,
+      ),
     );
     assert.isFalse(
-      OtelEnvironment.isRelayTracingEnabled({
-        OTEL_SDK_DISABLED: "false",
-        T3CODE_OTEL_SDK_DISABLED: "true",
-      }),
+      OtelEnvironment.isRelayTracingEnabled(
+        { OTEL_SDK_DISABLED: "false", T3CODE_OTEL_SDK_DISABLED: "true" },
+        chosen,
+      ),
     );
   });
 
@@ -293,8 +297,9 @@ describe("resolveTelemetryStatus", () => {
     return [status.effectiveTier, status.lockDetail ?? null] as const;
   };
 
-  it("uses the saved choice, with Minimal as the default", () => {
-    assert.deepStrictEqual(tierOf({}), ["minimal", null]);
+  it("uses the saved choice, with Off as OminaX's default (D16)", () => {
+    assert.deepStrictEqual(tierOf({}), ["off", null]);
+    assert.deepStrictEqual(tierOf({}, "minimal"), ["minimal", null]);
     assert.deepStrictEqual(tierOf({}, "full"), ["full", null]);
     assert.deepStrictEqual(tierOf({}, "off"), ["off", null]);
   });
@@ -324,8 +329,13 @@ describe("resolveTelemetryStatus", () => {
       "off",
       "T3CODE_TELEMETRY_TIER",
     ]);
-    // `T3CODE_TELEMETRY_ENABLED=true` turns telemetry on at the saved tier, never above it.
+    // `T3CODE_TELEMETRY_ENABLED=true` turns telemetry on at the saved tier; OminaX's opt-in
+    // with nothing saved means Full, what it sent before tiers.
     assert.deepStrictEqual(tierOf({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }, "off"), [
+      "full",
+      "T3CODE_TELEMETRY_ENABLED",
+    ]);
+    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_ENABLED: "true" }, "minimal"), [
       "minimal",
       "T3CODE_TELEMETRY_ENABLED",
     ]);

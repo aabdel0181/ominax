@@ -442,6 +442,7 @@ export function getThreadListOrderedSection(input: {
     delegatedUnderParent: input.delegatedUnderParent,
   });
   const threads = visible.filter((thread) => {
+    if (isSideChatThread(thread)) return false;
     const snoozed = effectiveSnoozed(thread, { now: input.now });
     const settled =
       thread.settledOverride === "settled" &&
@@ -1306,7 +1307,8 @@ export function buildThreadListItems(input: {
   sortSettledThreadsReusingLast ??= createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
   sortSectionsReusingLast ??= createMemoizedSectionThreadSorters<EnvironmentThreadShell>();
   const partition = partitionThreadList({
-    threads: input.threads,
+    // T3 Learn side chats live in their lesson's panel, never as rows (mobile; web pre-filters).
+    threads: input.threads.filter((thread) => !isSideChatThread(thread)),
     now,
     environmentId: input.environmentId,
     scopedProjectKeys,

@@ -36,8 +36,9 @@ export const TIER_DESCRIPTIONS = {
 } satisfies Record<TelemetryTier, string>;
 
 /** Shown before telemetry is turned off. */
+// OminaX: telemetry goes only to an analytics server its user set up (D16).
 export const OFF_CONFIRMATION = msg(
-  "T3 Code is open source. Telemetry tells us how many people use it and which providers and models they use.",
+  "Telemetry goes only to the analytics server set up for this computer, never to T3 Code.",
 );
 
 /** A telemetry choice and when the user made it. A default nobody chose has no time. */

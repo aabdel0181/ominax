@@ -249,6 +249,7 @@ export function SideChatComposer(props: {
     attachmentTargetKey: sideChatKey,
     attachmentDraftTarget: sideChatRef,
     fileStagingLimit: null,
+    indirectUploadRoute: null,
     promptRef,
     composerImagesRef,
     composerFilesRef,
