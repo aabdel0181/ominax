@@ -53,6 +53,7 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failure";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
+import { capToolItemForStorage } from "./toolItemStorage.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
 
 export class ProviderEventNormalizeError extends Schema.TaggedError<ProviderEventNormalizeError>()(
@@ -812,7 +813,9 @@ export const layer: Layer.Layer<
               const updated = yield* makeDomainEvent(input, {
                 type: "turn-item.updated",
                 threadId: item.threadId,
-                payload: boundFileChangeForStorage(stripUnservedToolOutputImageBytes(item)),
+                payload: capToolItemForStorage(
+                  boundFileChangeForStorage(stripUnservedToolOutputImageBytes(item)),
+                ),
                 runId: item.runId,
                 nodeId: item.nodeId,
               });
