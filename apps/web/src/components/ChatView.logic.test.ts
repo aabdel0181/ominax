@@ -986,7 +986,14 @@ describe("presentThreadShellFromProjection", () => {
           },
         },
       },
-      { updatedAt: projection.updatedAt, lastVisitedAt: null },
+      {
+        updatedAt: projection.updatedAt,
+        lastVisitedAt: null,
+        latestRun: null,
+        runtime: null,
+        itemCount: 0,
+        visibleItemCount: 0,
+      },
     );
     expect(shell.source.sideChat).toEqual({
       lessonThreadId,

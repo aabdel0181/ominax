@@ -523,6 +523,17 @@ export function HtmlRenderTimelineRow({
             : undefined
         }
       />
+      {/* The highlight observer needs a data-thread-find-text node to notice this row mounting. */}
+      <span
+        aria-hidden
+        data-thread-find-text
+        data-thread-find-visual
+        className={cn(
+          "pointer-events-none absolute inset-0 rounded-md",
+          active &&
+            "outline-2 outline-(color:--app-theme-search-match-active-background,oklch(0.774202_0.151946_74.331))",
+        )}
+      />
     </div>
   );
 }
@@ -538,17 +549,6 @@ export function QuizCardTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
         answer={row.answer}
         environmentId={ctx.threadRef?.environmentId}
         onSendMessage={ctx.onSendAppMessage}
-      />
-      {/* The highlight observer needs a data-thread-find-text node to notice this row mounting. */}
-      <span
-        aria-hidden
-        data-thread-find-text
-        data-thread-find-visual
-        className={cn(
-          "pointer-events-none absolute inset-0 rounded-md",
-          active &&
-            "outline-2 outline-(color:--app-theme-search-match-active-background,oklch(0.774202_0.151946_74.331))",
-        )}
       />
     </div>
   );

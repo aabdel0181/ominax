@@ -5,7 +5,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
   resolveActiveThreadRun,
   threadCanSteer,
@@ -137,7 +137,7 @@ export function SideChatComposer(props: {
   readonly shell: EnvironmentThreadShell | null;
   /** The environment's providers have loaded, so a missing entry means the provider is gone. */
   readonly providerCatalogKnown: boolean;
-  readonly projection?: Parameters<typeof threadSupportsProviderHandoff>[0];
+  readonly projection?: ThreadStructure | null;
   readonly openingStatus: OrchestrationV2SideChatOpening["status"] | null;
   /** The side chat has a message, so the next one is a follow-up rather than its question. */
   readonly hasMessages: boolean;

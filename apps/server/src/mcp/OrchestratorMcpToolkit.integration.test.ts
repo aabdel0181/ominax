@@ -44,6 +44,7 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { CodexOrchestratorReplayHarness } from "../orchestration-v2/Adapters/CodexAdapter.testkit.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
+import * as LessonService from "../orchestration-v2/lesson/LessonService.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -241,6 +242,7 @@ describe("orchestrator MCP toolkit", () => {
         McpHttpServer.layerThreadToolkit,
       ).pipe(
         Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+        Layer.provide(LessonService.layer),
         Layer.provide(layerAdapterRegistry),
         Layer.provide(layerProviderRegistry),
         Layer.provideMerge(layerSupport),

@@ -119,7 +119,9 @@ export function SideChatTimeline(props: {
     routeThreadKey: sideChatKey,
     activeThreadKey: sideChatKey,
     isServerThread: false,
-    serverProjection: null,
+    detailLoaded: false,
+    conversationRows: EMPTY_TIMELINE_ENTRIES,
+    workRows: EMPTY_TIMELINE_ENTRIES,
     threadStatus: "live",
     activeActivityRun: activityRun,
     activeRunningTurnId: runtime?.activeRunId ?? null,
@@ -183,7 +185,6 @@ export function SideChatTimeline(props: {
               ? {}
               : {
                   attempts: projection.attempts,
-                  nodes: projection.nodes,
                   plans: projection.plans,
                 }),
           }}

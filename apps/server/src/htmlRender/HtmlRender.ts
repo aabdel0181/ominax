@@ -629,7 +629,7 @@ const make = Effect.gen(function* () {
           duration: MEASURE_TIMEOUT,
           orElse: () => {
             // All widths can be ready while the optional text reply is still in flight.
-            if (heights.length === MEASURE_WIDTHS.length) return Effect.succeed(undefined);
+            if (heights.length === MEASURE_WIDTHS.length) return Effect.undefined;
             return Effect.fail(
               new HeadlessChrome.HtmlRenderBrowserError({
                 reason: `measuring took longer than ${MEASURE_TIMEOUT}`,

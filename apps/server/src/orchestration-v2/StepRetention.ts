@@ -62,6 +62,9 @@ export const makeStepRetention = (sql: SqlClient.SqlClient) => {
   const protectedThread = sql`(
     -- Restoring files checks a side chat's steps to learn whether it touched them.
     json_extract(thread.payload_json, '$.lineage.sideChat') IS 1
+    -- A lesson's quiz and question cards are its record (OminaX); its side chats go with it.
+    OR json_extract(thread.payload_json, '$.lesson') IS NOT NULL
+    OR json_extract(thread.payload_json, '$.sideChat') IS NOT NULL
     OR thread.thread_id IN (
       WITH RECURSIVE ${shownThreads(sql)}
       SELECT thread_id FROM shown WHERE thread_id IS NOT NULL

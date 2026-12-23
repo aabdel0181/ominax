@@ -529,6 +529,7 @@ it.effect("steps of idle threads go and everything a person reads stays", () =>
       );
     yield* ingest([forkOf("forked", "fork", now), forkOf("fork", "fork-of-fork", null)]);
     yield* start("native", { lineage: lineage(false) });
+    yield* start("lesson", { lesson: { topic: "Forces", depth: "overview", purpose: "outcome" } });
     yield* ingest([
       nodeUpdatedEvent(
         "event:native:root",
@@ -549,7 +550,7 @@ it.effect("steps of idle threads go and everything a person reads stays", () =>
     const all = ["read", "unnamed", "failed", "page", "recording", "answer"];
     const kept = all.slice(2);
     const remaining = Effect.forEach(
-      ["child", "main", "side", "working", "forked", "native"],
+      ["child", "main", "side", "working", "forked", "native", "lesson"],
       (id) =>
         Effect.map(itemIds(ThreadId.make(`thread:${id}`)), (ids) =>
           ids.map((itemId) => itemId.slice(id.length + 1)),
@@ -558,15 +559,15 @@ it.effect("steps of idle threads go and everything a person reads stays", () =>
 
     yield* TestClock.adjust("47 hours");
     yield* pruneSteps;
-    assert.deepEqual(yield* remaining, [all, all, all, all, all, all]);
+    assert.deepEqual(yield* remaining, [all, all, all, all, all, all, all]);
     yield* TestClock.adjust("1 hour");
     assert.equal((yield* pruneSteps).deletedStepCount, 2);
-    assert.deepEqual(yield* remaining, [kept, all, all, all, all, all]);
+    assert.deepEqual(yield* remaining, [kept, all, all, all, all, all, all]);
     yield* TestClock.adjust("28 days");
     yield* pruneSteps;
     // A file restore reads a side chat's steps, a running thread is not idle, and a live fork of a
-    // deleted fork still shows the first thread's steps.
-    assert.deepEqual(yield* remaining, [kept, kept, all, all, all, all]);
+    // deleted fork still shows the first thread's steps. A lesson keeps its cards (OminaX).
+    assert.deepEqual(yield* remaining, [kept, kept, all, all, all, all, all]);
   }).pipe(Effect.provide(layerTest)),
 );
 

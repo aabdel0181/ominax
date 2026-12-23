@@ -312,7 +312,7 @@ export function findLatestTaskList(
 
 /** A lesson's latest plan drawing (APP-224) as task steps for the details card. */
 export function findLatestLessonPlan(
-  projection: ThreadStructure | null,
+  projection: Pick<ThreadStructure, "messages"> | null,
 ): Pick<TaskListPlan, "steps"> | null {
   const text = projection?.messages.findLast((message) => message.id.endsWith(":outline"))?.text;
   const sections = text === undefined ? undefined : lessonPlanSections(text);

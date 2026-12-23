@@ -1,5 +1,6 @@
 import { DesktopCopyFileInputSchema, DesktopCopyFileResultSchema } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -119,7 +120,7 @@ const markDownloaded = Effect.fn("desktop.copyFile.markDownloaded")(function* (f
   } else if (platform === "darwin") {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const seconds = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-    const flags = `0081;${seconds.toString(16)};T3 Code;`;
+    const flags = `0081;${seconds.toString(16)};${T3_LEARN_PRODUCT_NAME};`;
     yield* spawner.exitCode(
       ChildProcess.make("/usr/bin/xattr", ["-w", "com.apple.quarantine", flags, file], {
         stdin: "ignore",
