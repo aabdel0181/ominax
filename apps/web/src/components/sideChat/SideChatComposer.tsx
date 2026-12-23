@@ -87,7 +87,7 @@ import {
 import type { ChatMessage } from "../../types";
 import { draftSendState } from "../chat/chatViewSend";
 import { ComposerPromptLengthValidation } from "../chat/ComposerPromptLengthValidation";
-import { planSideChatSend, type SideChatSendPlan } from "../chat/composerSend.logic";
+import { planSideChatSend, type SideChatSendPlan } from "./sideChatSend.logic";
 import { EMPTY_COMPOSER_CONTEXT_RECORDS } from "../composerContextPresentation";
 import {
   type ComposerPromptEditorHandle,
@@ -249,6 +249,7 @@ export function SideChatComposer(props: {
     attachmentTargetKey: sideChatKey,
     attachmentDraftTarget: sideChatRef,
     fileStagingLimit: null,
+    indirectUploadRoute: null,
     promptRef,
     composerImagesRef,
     composerFilesRef,

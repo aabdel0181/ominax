@@ -2,25 +2,12 @@
   "9b7f54e5cd7a2a77": [["app"], " failed to start"],
   "eb7a98801da6a8d7": "This T3 home is unavailable",
   "a296e790f9a214aa": ["Switch to ", ["requestedApp"], "?"],
-  "0ce4afa127b42905": [
-    "Switching will close ",
-    ["runningApp"],
-    ". Commands in local terminals will stop, and running agents may be interrupted."
-  ],
+  "0ce4afa127b42905": ["Switching will close ", ["runningApp"], ". Commands in local terminals will stop, and running agents may be interrupted."],
   "ca6445ddae9080f7": ["Switch to ", ["requestedApp"]],
   "a1f25b9eb19f653d": ["Can't switch to ", ["requestedApp"]],
   "e596d72661bcd5cc": "Check that the app is still installed and you have permission to open it.",
-  "bc6141a0927f0417": [
-    ["runningApp"],
-    " will close after this message. Open ",
-    ["requestedApp"],
-    " yourself to continue."
-  ],
-  "db6cb872dddab08e": [
-    "Enter the root URL of a running ",
-    ["app"],
-    " development server on this device, your LAN or your tailnet."
-  ],
+  "bc6141a0927f0417": [["runningApp"], " will close after this message. Open ", ["requestedApp"], " yourself to continue."],
+  "db6cb872dddab08e": ["Enter the root URL of a running ", ["app"], " development server on this device, your LAN or your tailnet."],
   "be9c862bf6362cf6": "Enter the full path to a build folder containing index.html.",
   "2fcf62b16083c240": "Could not save the frontend preference",
   "e65bbe9fcd576a10": "OK",
@@ -31,40 +18,18 @@
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "542df728e6d87def": "Check the releases page for updates.",
   "c53bda742e62e95f": "Open releases",
-  "b3482fb91d936ac9": [
-    "Your organization's managed policy stopped ",
-    ["app"],
-    " from starting. Send the details below to your IT administrator."
-  ],
+  "b3482fb91d936ac9": ["Your organization's managed policy stopped ", ["app"], " from starting. Send the details below to your IT administrator."],
   "2a1bb6d6e945a5e9": "Copy details",
   "36376190a4b2e0fa": "Quit",
   "8ac85f6f6b935f15": "The server wrote no output.",
-  "8b6a7c81a34ea09c": [
-    "This version of ",
-    ["app"],
-    " does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update."
-  ],
+  "8b6a7c81a34ea09c": ["This version of ", ["app"], " does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update."],
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
-  "aa6eeb9c240619e9": [
-    "Version ",
-    ["version"],
-    ". ",
-    ["app"],
-    " tries again in the background. Logs: ",
-    ["logDir"]
-  ],
+  "aa6eeb9c240619e9": ["Version ", ["version"], ". ", ["app"], " tries again in the background. Logs: ", ["logDir"]],
   "ed48b2c65dbadf71": [["app"], " could not start"],
   "4f12f349194f1c68": "WSL backend is still unavailable",
-  "9849139077027e9d": [
-    ["app"],
-    " will use the Windows backend for this launch and retry WSL the next time the app starts."
-  ],
+  "9849139077027e9d": [["app"], " will use the Windows backend for this launch and retry WSL the next time the app starts."],
   "1d2cdba7f33a334f": "WSL backend couldn't start",
-  "d1b4b439c7bb4723": [
-    "Falling back to the Windows backend so ",
-    ["app"],
-    " can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed."
-  ],
+  "d1b4b439c7bb4723": ["Falling back to the Windows backend so ", ["app"], " can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed."],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],
@@ -111,38 +76,8 @@
     ["flag"],
     "`."
   ],
-  "25f249f4c94b7369": [
-    "The ",
-    ["app"],
-    " background service is using this T3 home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Stop it with `",
-    ["command"],
-    "` and reopen ",
-    ["app"],
-    ". You can also set a separate ",
-    ["homeEnv"],
-    " and pair with the running server."
-  ],
-  "4d2db16cb223891c": [
-    "The ",
-    ["app"],
-    " background service is using this T3 home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Stop it with `",
-    ["command"],
-    "` and reopen ",
-    ["app"],
-    ". You can also set a separate ",
-    ["homeEnv"],
-    " and pair with the running server."
-  ],
+  "25f249f4c94b7369": ["The ", ["app"], " background service is using this T3 home (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stop it with `", ["command"], "` and reopen ", ["app"], ". You can also set a separate ", ["homeEnv"], " and pair with the running server."],
+  "4d2db16cb223891c": ["The ", ["app"], " background service is using this T3 home (PID ", ["pid"], ", port ", ["port"], "). Stop it with `", ["command"], "` and reopen ", ["app"], ". You can also set a separate ", ["homeEnv"], " and pair with the running server."],
   "693a01a0fe58c254": [
     "Another ",
     ["app"],
@@ -211,21 +146,12 @@
   "b6885e2f5a4dda1a": ["Fingerprint: ", ["fingerprint"]],
   "adb80c5e0028772a": "Trust it only if you know this certificate belongs to the site. Clearing this browser profile's cookies forgets it.",
   "08b5d738539b7463": ["Could not trust the certificate for ", ["host"]],
-  "ccfe65265b5c4543": [
-    ["app"],
-    " could not save this approval, so the page stays blocked. Check that the disk is not full and its data folder is writable, then try again."
-  ],
+  "ccfe65265b5c4543": [["app"], " could not save this approval, so the page stays blocked. Check that the disk is not full and its data folder is writable, then try again."],
   "68efd8afc5acda41": "Allow",
   "b99b41c2bbd45a69": "Block",
   "50f30c68d9047924": [["origin"], " wants to know your location"],
   "d2531b5fc19c58b3": [["origin"], " wants to see text and images copied to the clipboard"],
-  "816b0f683d76032c": [
-    "Allow ",
-    ["app"],
-    " in System Settings › Privacy & Security, then restart ",
-    ["app"],
-    "."
-  ],
+  "816b0f683d76032c": ["Allow ", ["app"], " in System Settings › Privacy & Security, then restart ", ["app"], "."],
   "3dc72d36f773ee32": "Leave",
   "21da1557b49dac2b": "Stay",
   "91e43e48467582a4": "Leave this page?",
@@ -250,24 +176,11 @@
   "e53efea34895f488": "Update ready",
   "b3eae75a41acd729": ["A new version of ", ["app"], " is ready to install."],
   "a8f2aeda5e676080": [["app"], " ", ["version"], " is ready to install."],
-  "51de04e34ceff189": [
-    ["app"],
-    " will restart to install it. Any running tasks will be interrupted."
-  ],
+  "51de04e34ceff189": [["app"], " will restart to install it. Any running tasks will be interrupted."],
   "2a756fa33474e953": "Restart",
   "ff98238d55935e08": "Update check failed",
   "fd5639b545281ae6": "Could not check for updates.",
-  "e370358afa225f8f": [
-    "This ",
-    ["build"],
-    " build can't update from the ",
-    ["saved"],
-    " track on its own. Switch the update track back to ",
-    ["build"],
-    ", or use Review beside Update track to retry the switch to ",
-    ["saved"],
-    "."
-  ],
+  "e370358afa225f8f": ["This ", ["build"], " build can't update from the ", ["saved"], " track on its own. Switch the update track back to ", ["build"], ", or use Review beside Update track to retry the switch to ", ["saved"], "."],
   "1f5f812f6dfbddce": "An unknown error occurred. Please try again later.",
   "21f3082feec7a4a3": "Updates unavailable",
   "f50c240922fc42a6": "Automatic updates are not available right now.",
@@ -316,10 +229,7 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Custom frontend",
-  "5b3851cab65966a2": [
-    ["app"],
-    " will load this frontend at startup. Switch back anytime from View."
-  ],
+  "5b3851cab65966a2": [["app"], " will load this frontend at startup. Switch back anytime from View."],
   "8186594f19285dea": "Development server URL or build folder",
   "d0e24bc088b596e9": "Browse…",
   "823f1de841139edb": "Only use code you trust.",

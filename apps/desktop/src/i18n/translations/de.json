@@ -2,74 +2,34 @@
   "9b7f54e5cd7a2a77": [["app"], " konnte nicht gestartet werden"],
   "eb7a98801da6a8d7": "Dieses T3-Home ist nicht verfügbar",
   "a296e790f9a214aa": ["Zu ", ["requestedApp"], " wechseln?"],
-  "0ce4afa127b42905": [
-    "Beim Wechsel wird ",
-    ["runningApp"],
-    " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."
-  ],
+  "0ce4afa127b42905": ["Beim Wechsel wird ", ["runningApp"], " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."],
   "ca6445ddae9080f7": ["Zu ", ["requestedApp"], " wechseln"],
   "a1f25b9eb19f653d": ["Wechsel zu ", ["requestedApp"], " nicht möglich"],
   "e596d72661bcd5cc": "Prüfe, ob die App noch installiert ist und du sie öffnen darfst.",
-  "bc6141a0927f0417": [
-    "Nach dieser Meldung wird ",
-    ["runningApp"],
-    " geschlossen. Öffne ",
-    ["requestedApp"],
-    " selbst, um fortzufahren."
-  ],
-  "db6cb872dddab08e": [
-    "Gib die Basis-URL eines laufenden ",
-    ["app"],
-    "-Entwicklungsservers auf diesem Gerät, im LAN oder im Tailnet ein."
-  ],
+  "bc6141a0927f0417": ["Nach dieser Meldung wird ", ["runningApp"], " geschlossen. Öffne ", ["requestedApp"], " selbst, um fortzufahren."],
+  "db6cb872dddab08e": ["Gib die Basis-URL eines laufenden ", ["app"], "-Entwicklungsservers auf diesem Gerät, im LAN oder im Tailnet ein."],
   "be9c862bf6362cf6": "Gib den vollständigen Pfad zu einem Build-Ordner mit index.html ein.",
   "2fcf62b16083c240": "Die Frontend-Einstellung konnte nicht gespeichert werden",
   "e65bbe9fcd576a10": "OK",
   "0d4569fb5cff90e0": "Nach einer neueren Version wird gesucht…",
-  "be924a534cb8ecc5": [
-    "Version ",
-    ["version"],
-    " ist verfügbar. Sie enthält möglicherweise eine Korrektur."
-  ],
+  "be924a534cb8ecc5": ["Version ", ["version"], " ist verfügbar. Sie enthält möglicherweise eine Korrektur."],
   "72dea87608e4858d": ["Auf ", ["version"], " aktualisieren"],
   "6c20f0e321c37953": [["version"], " wird heruntergeladen."],
   "c94fd55a1205c79a": [["version"], " wird heruntergeladen (", ["percent"], " %)."],
   "542df728e6d87def": "Auf der Releases-Seite findest du Updates.",
   "c53bda742e62e95f": "Releases öffnen",
-  "b3482fb91d936ac9": [
-    "Die verwaltete Richtlinie deiner Organisation hat den Start von ",
-    ["app"],
-    " verhindert. Sende die folgenden Details an deinen IT-Administrator."
-  ],
+  "b3482fb91d936ac9": ["Die verwaltete Richtlinie deiner Organisation hat den Start von ", ["app"], " verhindert. Sende die folgenden Details an deinen IT-Administrator."],
   "2a1bb6d6e945a5e9": "Details kopieren",
   "36376190a4b2e0fa": "Beenden",
   "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
-  "8b6a7c81a34ea09c": [
-    "Diese Version von ",
-    ["app"],
-    " unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update."
-  ],
+  "8b6a7c81a34ea09c": ["Diese Version von ", ["app"], " unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update."],
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
-  "aa6eeb9c240619e9": [
-    "Version ",
-    ["version"],
-    ". ",
-    ["app"],
-    " versucht es im Hintergrund erneut. Logs: ",
-    ["logDir"]
-  ],
+  "aa6eeb9c240619e9": ["Version ", ["version"], ". ", ["app"], " versucht es im Hintergrund erneut. Logs: ", ["logDir"]],
   "ed48b2c65dbadf71": [["app"], " konnte nicht starten"],
   "4f12f349194f1c68": "Das WSL-Backend ist weiterhin nicht verfügbar",
-  "9849139077027e9d": [
-    ["app"],
-    " verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL."
-  ],
+  "9849139077027e9d": [["app"], " verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL."],
   "1d2cdba7f33a334f": "Das WSL-Backend konnte nicht starten",
-  "d1b4b439c7bb4723": [
-    "Es wird auf das Windows-Backend ausgewichen, damit ",
-    ["app"],
-    " sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist."
-  ],
+  "d1b4b439c7bb4723": ["Es wird auf das Windows-Backend ausgewichen, damit ", ["app"], " sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist."],
   "a4421029bd05ff17": [
     "Another ",
     ["app"],
@@ -116,38 +76,8 @@
     ["flag"],
     "`."
   ],
-  "25f249f4c94b7369": [
-    "Der ",
-    ["app"],
-    "-Hintergrunddienst verwendet dieses T3-Home (PID ",
-    ["pid"],
-    ", Port ",
-    ["port"],
-    ", Version ",
-    ["version"],
-    "). Stoppe ihn mit `",
-    ["command"],
-    "` und öffne ",
-    ["app"],
-    " dann erneut. Du kannst auch ein separates ",
-    ["homeEnv"],
-    " setzen und mit dem laufenden Server koppeln."
-  ],
-  "4d2db16cb223891c": [
-    "Der ",
-    ["app"],
-    "-Hintergrunddienst verwendet dieses T3-Home (PID ",
-    ["pid"],
-    ", Port ",
-    ["port"],
-    "). Stoppe ihn mit `",
-    ["command"],
-    "` und öffne ",
-    ["app"],
-    " dann erneut. Du kannst auch ein separates ",
-    ["homeEnv"],
-    " setzen und mit dem laufenden Server koppeln."
-  ],
+  "25f249f4c94b7369": ["Der ", ["app"], "-Hintergrunddienst verwendet dieses T3-Home (PID ", ["pid"], ", Port ", ["port"], ", Version ", ["version"], "). Stoppe ihn mit `", ["command"], "` und öffne ", ["app"], " dann erneut. Du kannst auch ein separates ", ["homeEnv"], " setzen und mit dem laufenden Server koppeln."],
+  "4d2db16cb223891c": ["Der ", ["app"], "-Hintergrunddienst verwendet dieses T3-Home (PID ", ["pid"], ", Port ", ["port"], "). Stoppe ihn mit `", ["command"], "` und öffne ", ["app"], " dann erneut. Du kannst auch ein separates ", ["homeEnv"], " setzen und mit dem laufenden Server koppeln."],
   "693a01a0fe58c254": [
     "Ein anderer ",
     ["app"],
@@ -194,22 +124,14 @@
   "b4083a48aa3b4572": "Festplattenvollzugriff einrichten",
   "399c67c8d01fcfa7": "Berechtigungshilfe schließen",
   "d0884c1de80b2fd9": ["↑ Ziehe ", ["app"], " in die Liste oben"],
-  "ec8e197e2ab58e91": [
-    "Ziehe ",
-    ["app"],
-    " in die Systemeinstellungen oder klicke, um es im Finder anzuzeigen"
-  ],
+  "ec8e197e2ab58e91": ["Ziehe ", ["app"], " in die Systemeinstellungen oder klicke, um es im Finder anzuzeigen"],
   "8930286b4c6e67d8": "Keine vertrauenswürdige Stelle hat dieses Zertifikat ausgestellt.",
   "fafa28a9a0c86ad8": "Dieses Zertifikat gilt nicht für diese Adresse.",
   "534feb3050ddeb82": "Dieses Zertifikat ist abgelaufen oder noch nicht gültig.",
   "b5c3a0e2519a5be0": [["origin"], " möchte deine Kamera und dein Mikrofon verwenden"],
   "b1ae3d5ae4066f18": [["origin"], " möchte dein Mikrofon verwenden"],
   "fae6dfa023d0a4a4": [["origin"], " möchte deine Kamera verwenden"],
-  "d909b6f72f9d4730": [
-    "macOS hat ",
-    ["app"],
-    " den Zugriff auf deine Kamera und dein Mikrofon verweigert"
-  ],
+  "d909b6f72f9d4730": ["macOS hat ", ["app"], " den Zugriff auf deine Kamera und dein Mikrofon verweigert"],
   "82f0d0e8cc568f4e": ["macOS hat ", ["app"], " den Zugriff auf dein Mikrofon verweigert"],
   "c9887b2dc017a23a": ["macOS hat ", ["app"], " den Zugriff auf deine Kamera verweigert"],
   "c345d00924a92be1": "Öffnen",
@@ -224,21 +146,12 @@
   "b6885e2f5a4dda1a": ["Fingerabdruck: ", ["fingerprint"]],
   "adb80c5e0028772a": "Vertraue ihm nur, wenn du weißt, dass dieses Zertifikat zur Website gehört. Beim Löschen der Cookies dieses Browserprofils wird es vergessen.",
   "08b5d738539b7463": ["Dem Zertifikat für ", ["host"], " konnte nicht vertraut werden"],
-  "ccfe65265b5c4543": [
-    ["app"],
-    " konnte diese Genehmigung nicht speichern, daher bleibt die Seite blockiert. Prüfe, ob die Festplatte voll ist und ob ihr Datenordner beschreibbar ist, und versuche es dann erneut."
-  ],
+  "ccfe65265b5c4543": [["app"], " konnte diese Genehmigung nicht speichern, daher bleibt die Seite blockiert. Prüfe, ob die Festplatte voll ist und ob ihr Datenordner beschreibbar ist, und versuche es dann erneut."],
   "68efd8afc5acda41": "Erlauben",
   "b99b41c2bbd45a69": "Blockieren",
   "50f30c68d9047924": [["origin"], " möchte deinen Standort erfahren"],
   "d2531b5fc19c58b3": [["origin"], " möchte in die Zwischenablage kopierte Texte und Bilder sehen"],
-  "816b0f683d76032c": [
-    "Erlaube ",
-    ["app"],
-    " unter Systemeinstellungen › Datenschutz & Sicherheit und starte ",
-    ["app"],
-    " dann neu."
-  ],
+  "816b0f683d76032c": ["Erlaube ", ["app"], " unter Systemeinstellungen › Datenschutz & Sicherheit und starte ", ["app"], " dann neu."],
   "3dc72d36f773ee32": "Verlassen",
   "21da1557b49dac2b": "Bleiben",
   "91e43e48467582a4": "Diese Seite verlassen?",
@@ -263,24 +176,11 @@
   "e53efea34895f488": "Update bereit",
   "b3eae75a41acd729": ["Eine neue Version von ", ["app"], " ist bereit zur Installation."],
   "a8f2aeda5e676080": [["app"], " ", ["version"], " ist bereit zur Installation."],
-  "51de04e34ceff189": [
-    ["app"],
-    " startet zur Installation neu. Laufende Aufgaben werden unterbrochen."
-  ],
+  "51de04e34ceff189": [["app"], " startet zur Installation neu. Laufende Aufgaben werden unterbrochen."],
   "2a756fa33474e953": "Neu starten",
   "ff98238d55935e08": "Suche nach Updates fehlgeschlagen",
   "fd5639b545281ae6": "Es konnte nicht nach Updates gesucht werden.",
-  "e370358afa225f8f": [
-    "Dieser ",
-    ["build"],
-    "-Build kann sich über den Kanal ",
-    ["saved"],
-    " nicht selbst aktualisieren. Stelle den Update-Kanal wieder auf ",
-    ["build"],
-    " um oder nutze Review neben Update-Kanal, um den Wechsel zu ",
-    ["saved"],
-    " erneut zu versuchen."
-  ],
+  "e370358afa225f8f": ["Dieser ", ["build"], "-Build kann sich über den Kanal ", ["saved"], " nicht selbst aktualisieren. Stelle den Update-Kanal wieder auf ", ["build"], " um oder nutze Review neben Update-Kanal, um den Wechsel zu ", ["saved"], " erneut zu versuchen."],
   "1f5f812f6dfbddce": "Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.",
   "21f3082feec7a4a3": "Updates nicht verfügbar",
   "f50c240922fc42a6": "Automatische Updates sind derzeit nicht verfügbar.",
@@ -329,10 +229,7 @@
   "64daa7f592ba506d": "What's New",
   "b76ff8ac4c9ad724": "Welcome Guide",
   "cfbdf75fdb0c8102": "Eigenes Frontend",
-  "5b3851cab65966a2": [
-    ["app"],
-    " lädt dieses Frontend beim Start. Über „Ansicht“ kannst du jederzeit zurückwechseln."
-  ],
+  "5b3851cab65966a2": [["app"], " lädt dieses Frontend beim Start. Über „Ansicht“ kannst du jederzeit zurückwechseln."],
   "8186594f19285dea": "Entwicklungsserver-URL oder Build-Ordner",
   "d0e24bc088b596e9": "Durchsuchen…",
   "823f1de841139edb": "Verwende nur Code, dem du vertraust.",

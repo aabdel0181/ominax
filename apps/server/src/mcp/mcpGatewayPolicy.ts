@@ -5,6 +5,7 @@ import {
   type ThreadToolOverrides,
 } from "@t3tools/contracts";
 
+import type { StdioServer } from "./StdioMcp.ts";
 import type { McpGatewayUpstream } from "./McpGateway.ts";
 import { REFERENCE } from "./mcpEnvironmentReferences.ts";
 import { resolveAgentTools } from "./resolveAgentTools.ts";
@@ -128,13 +129,14 @@ const gatewayServes = (
 export const gatewayStillAllows = (
   settings: ServerSettings,
   thread: GatewayThread | null,
-  upstream: McpGatewayUpstream,
+  upstream: McpGatewayUpstream | StdioServer,
 ): boolean => {
   if (!gatewayServes(settings, thread)) return false;
-  const server = resolveAgentTools(settings, thread.projectId, thread.toolOverrides).servers.find(
-    (candidate) => candidate.name === upstream.name,
-  );
-  if (server?.transport.type !== "http") return false;
+  const tools = resolveAgentTools(settings, thread.projectId, thread.toolOverrides);
+  if ("fromClaude" in upstream && upstream.fromClaude)
+    return !tools.disabledAgentMcpServers?.includes(upstream.name);
+  const server = tools.servers.find((candidate) => candidate.name === upstream.name);
+  if (!server) return false;
   // The whole effective configuration, secrets included: a rotated or removed header or client
   // secret ends the route just as a new address does, so a route never outlives its credentials.
   // Routes hold the expanded config sessions use; settings keep the `${NAME}` references.

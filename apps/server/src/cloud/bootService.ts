@@ -17,6 +17,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Random from "effect/Random";
 import * as Schedule from "effect/Schedule";
 import { CliError } from "effect/cli";
 import { HttpClient } from "effect/http";
@@ -167,60 +168,88 @@ function escapeXmlText(value: string): string {
 }
 
 /** Launch agents cannot rely on the user's shell or PATH. */
-export function renderBootServicePlist(
-  plan: BootServicePlan,
-  options: { readonly homeDir: string; readonly environmentPath: string },
-): string {
-  // Allow 90s stops for update handoffs.
-  // Interactive avoids background throttling.
-  // AbandonProcessGroup=false reaps agents only on launcher exit, preserving them across child updates.
+function renderLaunchAgentPlist(agent: {
+  readonly label: string;
+  readonly program: ReadonlyArray<string>;
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly homeDir: string;
+  readonly logPath: string;
+  readonly keepAlive: boolean;
+  readonly extraKeys?: ReadonlyArray<string>;
+}): string {
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">`,
     `<plist version="1.0">`,
     `<dict>`,
     `  <key>Label</key>`,
-    `  <string>${plan.unitPath.slice(plan.unitPath.lastIndexOf("/") + 1, -".plist".length)}</string>`,
+    `  <string>${agent.label}</string>`,
     `  <key>ProgramArguments</key>`,
     `  <array>`,
-    ...plan.program.map((argument) => `    <string>${escapeXmlText(argument)}</string>`),
+    ...agent.program.map((argument) => `    <string>${escapeXmlText(argument)}</string>`),
     `  </array>`,
     `  <key>EnvironmentVariables</key>`,
     `  <dict>`,
-    `    <key>PATH</key>`,
-    `    <string>${escapeXmlText(options.environmentPath)}</string>`,
-    `    <key>T3CODE_HOME</key>`,
-    `    <string>${escapeXmlText(plan.baseDir)}</string>`,
-    ...(plan.installBinDir === undefined
-      ? []
-      : [
-          `    <key>T3CODE_INSTALL_BIN_DIR</key>`,
-          `    <string>${escapeXmlText(plan.installBinDir)}</string>`,
-        ]),
-    `    <key>${SERVICE_UNIT_ENV}</key>`,
-    `    <string>${plan.unitPath.slice(plan.unitPath.lastIndexOf("/") + 1)}</string>`,
+    ...Object.entries(agent.environment).flatMap(([name, value]) =>
+      value === undefined
+        ? []
+        : [`    <key>${name}</key>`, `    <string>${escapeXmlText(value)}</string>`],
+    ),
     `  </dict>`,
     `  <key>WorkingDirectory</key>`,
-    `  <string>${escapeXmlText(options.homeDir)}</string>`,
+    `  <string>${escapeXmlText(agent.homeDir)}</string>`,
     `  <key>RunAtLoad</key>`,
     `  <true/>`,
     `  <key>KeepAlive</key>`,
-    `  <true/>`,
-    `  <key>ThrottleInterval</key>`,
-    `  <integer>5</integer>`,
-    `  <key>ExitTimeOut</key>`,
-    `  <integer>90</integer>`,
-    `  <key>ProcessType</key>`,
-    `  <string>Interactive</string>`,
+    `  <${agent.keepAlive}/>`,
+    ...(agent.extraKeys ?? []),
     `  <key>StandardOutPath</key>`,
-    `  <string>${escapeXmlText(plan.logPath)}</string>`,
+    `  <string>${escapeXmlText(agent.logPath)}</string>`,
     `  <key>StandardErrorPath</key>`,
-    `  <string>${escapeXmlText(plan.logPath)}</string>`,
+    `  <string>${escapeXmlText(agent.logPath)}</string>`,
     `</dict>`,
     `</plist>`,
     ``,
   ].join("\n");
 }
+
+export function renderBootServicePlist(
+  plan: BootServicePlan,
+  options: { readonly homeDir: string; readonly environmentPath: string },
+): string {
+  const unitFile = plan.unitPath.slice(plan.unitPath.lastIndexOf("/") + 1);
+  return renderLaunchAgentPlist({
+    label: unitFile.slice(0, -".plist".length),
+    program: plan.program,
+    environment: {
+      PATH: options.environmentPath,
+      T3CODE_HOME: plan.baseDir,
+      T3CODE_INSTALL_BIN_DIR: plan.installBinDir,
+      [SERVICE_UNIT_ENV]: unitFile,
+    },
+    homeDir: options.homeDir,
+    logPath: plan.logPath,
+    keepAlive: true,
+    // Allow 90s stops for update handoffs.
+    // Interactive avoids background throttling.
+    // AbandonProcessGroup=false reaps agents only on launcher exit, preserving them across child updates.
+    extraKeys: [
+      `  <key>ThrottleInterval</key>`,
+      `  <integer>5</integer>`,
+      `  <key>ExitTimeOut</key>`,
+      `  <integer>90</integer>`,
+      `  <key>ProcessType</key>`,
+      `  <string>Interactive</string>`,
+    ],
+  });
+}
+
+const LAUNCHD_HANDOFF_SCRIPT =
+  'plist=$1; target=$2; shift 2; "$@"; status=$?; rm -f "$plist"; launchctl bootout "$target" >/dev/null 2>&1 || true; exit "$status"';
+
+// Shell, not `t3 service restart`: the unit's launcher copy lacks the modules a CLI command loads.
+const LAUNCHD_RELOAD_SCRIPT =
+  'launchctl bootout --wait "$1"; launchctl enable "$1"; launchctl bootstrap "$2" "$3" || launchctl bootstrap "$2" "$3"';
 
 /**
  * Task Scheduler can neither set variables nor redirect output, so the launcher takes them as
@@ -1359,8 +1388,16 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
   const succeeded = (result: Option.Option<ProcessRunner.ProcessRunOutput>) =>
     Option.isSome(result) && result.value.code === 0;
   // T3 Learn: the label comes from the installed plist, which may still be the legacy one.
+  const launchdJobState = (label: string) =>
+    probe("launchctl", ["print", `gui/${uid}/${label}`]).pipe(
+      Effect.map((result) => {
+        if (succeeded(result)) return "loaded";
+        // launchctl exits 113 when the service is absent from the gui domain.
+        return Option.isSome(result) && result.value.code === 113 ? "unloaded" : "unknown";
+      }),
+    );
   const launchdJobLoaded = (label: string) =>
-    probe("launchctl", ["print", `gui/${uid}/${label}`]).pipe(Effect.map(succeeded));
+    Effect.map(launchdJobState(label), (state) => state === "loaded");
   const readLaunchdProblems = Effect.fn("cloud.boot_service.read_launchd_problems")(function* (
     label: string,
   ) {
@@ -1510,6 +1547,53 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
     );
   const handOffRestart = (handoff: BootServiceHandoff) =>
     runSteps(handoff.prepare).pipe(Effect.andThen(stopForRestart(handoff.restart, true)));
+  // `bootout` from inside the launch agent kills this process before `bootstrap` runs, so a
+  // one-shot agent runs the command outside that job. Only a reload picks up a rewritten plist.
+  const handOffToLaunchAgent = Effect.fn("cloud.boot_service.hand_off_to_launch_agent")(function* (
+    program: ReadonlyArray<string>,
+    run: typeof runSteps = runSteps,
+  ) {
+    const domainTarget = `gui/${uid}`;
+    const runtimeDir = path.join(input.baseDir, "runtime");
+    const id = (yield* Random.nextIntBetween(0, 0xffffffff)).toString(16).padStart(8, "0");
+    const label = `${BOOT_SERVICE_LAUNCHD_LABEL}.handoff.${id}`;
+    const plistPath = path.join(runtimeDir, `.handoff-${id}.plist`);
+    const plist = renderLaunchAgentPlist({
+      label,
+      program: [
+        "/bin/sh",
+        "-c",
+        LAUNCHD_HANDOFF_SCRIPT,
+        "_",
+        plistPath,
+        `${domainTarget}/${label}`,
+        ...program,
+      ],
+      environment: {
+        HOME: homeDir,
+        PATH: environmentPath,
+        T3CODE_INSTALL_BIN_DIR: installBinDir,
+        [SERVICE_UNIT_ENV]: "",
+      },
+      homeDir,
+      logPath,
+      keepAlive: false,
+    });
+    yield* fs.makeDirectory(runtimeDir, { recursive: true }).pipe(
+      Effect.andThen(fs.writeFileString(plistPath, plist, { mode: 0o600 })),
+      Effect.mapError((cause) => new BootServiceInstallError({ cause })),
+      Effect.andThen(
+        run([
+          {
+            step: "handing off to a one-shot launch agent",
+            command: "launchctl",
+            args: ["bootstrap", domainTarget, plistPath],
+          },
+        ]),
+      ),
+      Effect.onError(() => fs.remove(plistPath, { force: true }).pipe(Effect.ignore)),
+    );
+  });
 
   const install = Effect.fn("cloud.boot_service.install")(function* (options?: {
     readonly allowDowngrade?: boolean;
@@ -1630,8 +1714,30 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
       );
       return { ...planForUnit(unit), handedOff: true };
     }
+    if (
+      (installed || legacyInstalled) &&
+      start &&
+      runningInsideService &&
+      manager.kind === "launchd" &&
+      (yield* launchdJobState(path.basename(installed ? unitPath : legacyUnitPath, ".plist"))) !==
+        "unloaded"
+    ) {
+      yield* handOffToLaunchAgent([
+        runtimePaths.entryPath,
+        "service",
+        "install",
+        "--base-dir",
+        input.baseDir,
+        ...(options?.allowDowngrade === true ? ["--allow-downgrade"] : []),
+      ]);
+      const unit = yield* readUnit(installed ? unitPath : legacyUnitPath).pipe(
+        Effect.mapError((cause) => new BootServiceInstallError({ cause })),
+      );
+      return { ...planForUnit(unit), handedOff: true };
+    }
     // A started install moves a pre-rename unit to the new name. start=false, or a launchd job
-    // installing from inside itself (no transient unit to hand off to), rewrites it in place.
+    // installing from inside itself that launchctl cannot see (no one-shot agent to hand off to),
+    // rewrites it in place.
     const inPlace =
       legacyInstalled &&
       !installed &&
@@ -1816,6 +1922,28 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
     const installedBaseDir = bootServiceBaseDirOf(unit.value);
     if (installedBaseDir === undefined || !(yield* isThisHome(installedBaseDir))) {
       return "skipped" as const;
+    }
+    const label = path.basename(manager.unitPath, ".plist");
+    if (
+      runningInsideService &&
+      manager.kind === "launchd" &&
+      (yield* launchdJobState(label)) !== "unloaded"
+    ) {
+      const domainTarget = `gui/${uid}`;
+      yield* handOffToLaunchAgent(
+        [
+          "/bin/sh",
+          "-c",
+          LAUNCHD_RELOAD_SCRIPT,
+          "_",
+          `${domainTarget}/${label}`,
+          domainTarget,
+          manager.unitPath,
+        ],
+        // Marked like the other queued restarts, so the outgoing server keeps its relay tunnel.
+        (steps) => stopForRestart(steps, true),
+      );
+      return "queued" as const;
     }
     // Writes no state, and the launcher lets an update transition in flight
     // finish before the queued stop tears it down.
