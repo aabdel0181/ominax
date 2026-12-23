@@ -203,7 +203,7 @@ describe("DesktopPreReadyPlatform", () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
     const execPath = process.execPath;
-    process.execPath = "/opt/T3 Code (Beta)/t3code";
+    process.execPath = "/opt/OminaX (Beta)/ominax";
     readlinkSyncMock.mockReturnValue(process.execPath);
 
     return Effect.scoped(
@@ -215,7 +215,7 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const entry = writeFileSyncMock.mock.calls.find(([path]) => path.endsWith(".desktop"))?.[1];
-        assert.include(String(entry), "Exec=/xdg/com.t3tools.T3Code/t3code %U");
+        assert.include(String(entry), "Exec=/xdg/io.github.aabdel0181.OminaX/ominax %U");
       }),
     ).pipe(
       Effect.ensuring(

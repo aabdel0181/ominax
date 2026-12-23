@@ -494,6 +494,8 @@ const withoutThousandsCommas = (text: string) => text.replace(/(?<=\d),(?=\d{3}(
 const THEME_BOOTSTRAP_SCRIPT =
   /<script>\(function\(\)\{var s=document\.getElementById\("t3-theme"\)[\s\S]*?<\/script>/u;
 
+const CAPPED_STORED_TEXT = /\n\[\d+ characters removed\]\n/u;
+
 const UNREADABLE_PICTURE_CONTENT =
   /<(?:script|canvas|img|image|object|embed|iframe|video)\b|url\(\s*['"]?(?!#)/iu;
 
@@ -565,10 +567,13 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
     if (item.status === "failed") return [];
     const reference = htmlRenderFromToolItem(item);
     // A picture still being drawn shows moments later; a failed one never does.
-    const inputHtml =
+    const storedHtml =
       typeof (item.input as { readonly html?: unknown } | null)?.html === "string"
         ? (item.input as { readonly html: string }).html
         : undefined;
+    // Storage keeps only both ends of a long input, which is not the page the learner sees.
+    const inputHtml =
+      storedHtml === undefined || CAPPED_STORED_TEXT.test(storedHtml) ? undefined : storedHtml;
     const tagged =
       reference?.forCard !== undefined ||
       (item.input as { readonly forCard?: unknown } | null)?.forCard !== undefined;

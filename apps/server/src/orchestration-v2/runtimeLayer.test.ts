@@ -1949,9 +1949,11 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
 
       yield* endRun(busyRun);
       yield* endRun(idleRun);
+      // The busy lock is held until the clock moves, so a queued run blocked on it never starts.
+      // Waiting here instead of counting scheduler turns leaves room for the fork's lesson lookup.
+      yield* Fiber.join(queuedRunStarted);
       yield* TestClock.adjust("1 minute");
       yield* Fiber.join(busyLock);
-      yield* Fiber.join(queuedRunStarted);
 
       assert.deepEqual(order, ["idle thread's queued run started", "busy thread's lock released"]);
     }),

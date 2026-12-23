@@ -480,6 +480,12 @@ export const makeThreadFind = Effect.fn("makeThreadFind")(function* (
           AND type = 'dynamic_tool' AND status = 'completed'
           AND inline_work_output = 1
           AND (instr(toolName, 'html_render') > 0 OR toolName = 'execute')
+          -- A lesson holds a picture until its card is answered (OminaX), so Find skips them all.
+          AND NOT EXISTS (
+            SELECT 1 FROM orchestration_v2_projection_threads AS thread
+            WHERE thread.thread_id = orchestration_v2_projection_turn_items.thread_id
+              AND json_extract(thread.payload_json, '$.lesson') IS NOT NULL
+          )
       `;
       const byId = new Map(renders.map((render) => [render.turn_item_id, render]));
       const visuals = renders.length

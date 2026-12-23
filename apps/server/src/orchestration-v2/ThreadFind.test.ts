@@ -29,6 +29,7 @@ import * as PlatformError from "effect/PlatformError";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Statement from "effect/sql/Statement";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as Tracer from "effect/Tracer";
 
 import { extractedTextPath } from "../attachmentPaths.ts";
@@ -448,6 +449,16 @@ describe("V2 thread find", () => {
       );
       assert.equal(
         (yield* projection.searchThread({ threadId, query: "check", index: 99 })).activeIndex,
+        4,
+      );
+      // A lesson's pictures can be held until a card is answered, so Find leaves them out.
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`UPDATE orchestration_v2_projection_threads SET payload_json = json_set(payload_json,
+        '$.lesson', json('{"topic":"Builds","depth":"overview","purpose":"outcome"}'))
+        WHERE thread_id = ${threadId}`;
+      yield* putItems([item("after-lesson", 7, "unrelated")]);
+      assert.equal(
+        (yield* projection.searchThread({ threadId, query: "CHECK THE BUILD" })).totalMatches,
         4,
       );
     }).pipe(

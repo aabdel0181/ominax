@@ -64,7 +64,6 @@ import {
   useQuietThreadShell,
   useSideChatNoteDelivered,
   useSideChatTreeShells,
-  useThreadStructureValue,
 } from "../../state/entities";
 import { selectPendingRequests } from "../chat/threadSelections";
 import { openSideThread } from "../../lib/sideChatPane";
@@ -245,7 +244,7 @@ export function SideChatPanel(props: {
   const answerPromptRef = useRef("");
   // No ChatComposer renders here; the hook only resets its cursor through this.
   const chatComposerRef = useRef<ChatComposerHandle | null>(null);
-  const pendingRequests = useThreadStructureValue(detailRef, selectPendingRequests);
+  const pendingRequests = selectPendingRequests(projection);
   const {
     pendingApprovals,
     pendingUserInputs,

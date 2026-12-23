@@ -1637,6 +1637,12 @@ it.effect.each([
   },
   // Walk r25 phys: a picture label showed a keyPoint's formula.
   { status: "completed", input: { html: "<p>Drop: a = h/(5T²)</p>" }, refused: true },
+  // Storage kept only both ends of a long input; the published page is what the learner saw.
+  {
+    status: "completed",
+    input: { html: "<p>Feedback</p>\n[200000 characters removed]\n<p>End</p>" },
+    refused: true,
+  },
 ] as const)(
   "checks free-text cards against pictures from every run since the answer ($status)",
   ({ status, input, refused }) => {

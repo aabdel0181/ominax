@@ -600,7 +600,7 @@ export function HtmlRenderDocument({
         return;
       }
       const overlay = frame.closest<HTMLElement>(
-        '[data-slot="dialog-popup"], [data-slot="sheet-popup"]',
+        '[data-slot="dialog-popup"], [data-slot="media-dialog-popup"], [data-slot="sheet-popup"]',
       );
       const frameRect = frame.getBoundingClientRect();
       const overlayRect = overlay?.getBoundingClientRect();

@@ -24,6 +24,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { writeFileStringAtomically } from "./atomicWrite.ts";
 import * as HostProcess from "./HostProcess.ts";
+import { T3_LEARN_HOME_DIRECTORY } from "./t3LearnIdentity.ts";
 import { redactConfiguredUrl, redactingEveryUrlParam } from "./httpObservability.ts";
 
 export class ManagedPolicyFileError extends Schema.TaggedError<ManagedPolicyFileError>()(
@@ -143,9 +144,10 @@ const readRemotePolicy = Effect.fn("readRemotePolicy")(function* (
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   // The desktop app keeps its own: it cannot run the server's `check`, and may run without a server.
+  // OminaX keeps its copy in its own home; T3 Code's copy in ~/.t3 may fail OminaX's check.
   const savedPath = path.join(
     yield* HostProcess.HomeDirectory,
-    ".t3",
+    T3_LEARN_HOME_DIRECTORY,
     `${check === undefined ? "desktop-" : ""}managed-policy.jwt`,
   );
   const verify = Effect.fnUntraced(function* (token: string) {

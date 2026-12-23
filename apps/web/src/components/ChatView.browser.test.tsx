@@ -1485,6 +1485,7 @@ it("keeps Codex while it is still being checked", async () => {
 });
 
 it("folds large logs containing thread links in both focused and redirected pastes", async () => {
+  using _welcomeGuide = skipLessonGuides();
   const thread = threadWithHistory("paste-thread-link", 1);
   using _environment = installFakeEnvironment([thread]);
   using _uploads = acceptAttachmentUploads();
@@ -1517,6 +1518,7 @@ vi.mock(import("~/components/ChatView.logic"), async (original) => {
 });
 
 it("a tool call's start and finish reach the timeline without rendering the chat screen", async () => {
+  using _welcomeGuide = skipLessonGuides();
   const history = threadWithHistory("tools", 1);
   const run = { ...history.runs[0]!, status: "running" as const, completedAt: null };
   const thread = { ...history, runs: [run] };

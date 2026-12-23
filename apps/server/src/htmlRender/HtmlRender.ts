@@ -559,9 +559,9 @@ const MEASURE_WIDTHS = [
 ];
 
 // Publish injects this into every page; its listeners are not the page's own. Matched by its
-// place after the theme styles, so pages an older build stored still match.
+// place after the theme styles (one style before 2026-12-17), so older builds' pages match too.
 const INJECTED_BOOTSTRAP_SCRIPT =
-  /<style id="t3-theme">[\s\S]*?<\/style><style>[\s\S]*?<\/style><script>[\s\S]*?<\/script>/u;
+  /<style id="t3-theme">[^<]*<\/style>(?:<style>[^<]*<\/style>)?<script>[\s\S]*?<\/script>/u;
 
 const MEASURE_FRAGMENT = htmlRenderThemeFragment(
   htmlRenderTheme(T3_CODE_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),

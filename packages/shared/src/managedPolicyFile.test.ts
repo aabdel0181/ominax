@@ -16,6 +16,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 
 import * as HostProcess from "./HostProcess.ts";
+import { T3_LEARN_HOME_DIRECTORY } from "./t3LearnIdentity.ts";
 
 import {
   MACOS_MANAGED_PREFERENCES_PATH,
@@ -474,7 +475,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("resolveRemotePol
       }
       assert.deepEqual(yield* resolve(yield* sign(next, draft), true), draft);
 
-      const t3Home = path.join(home, ".t3");
+      // OminaX keeps the saved copies in its own home.
+      assert.isFalse(yield* fs.exists(path.join(home, ".t3")));
+      const t3Home = path.join(home, T3_LEARN_HOME_DIRECTORY);
       for (const name of yield* fs.readDirectory(t3Home)) {
         yield* fs.writeFileString(path.join(t3Home, name), yield* sign(user));
       }

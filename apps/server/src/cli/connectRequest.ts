@@ -1,5 +1,5 @@
 import { hostRequestCode } from "@t3tools/shared/hostRequest";
-import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
+import { T3_LEARN_COMMAND, T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as RelayClient from "@t3tools/shared/relayClient";
 import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
@@ -87,7 +87,7 @@ const ensureBackgroundServer = Effect.fn("cli.connect.request_service")(function
       readPersistedServerRuntimeState(serverRuntimeStatePath).pipe(
         Effect.map((record) =>
           Option.isSome(record) && isServerOwnershipHeld(serverRuntimeStatePath)
-            ? "T3 Code is running here. Keep it running so it can link after approval."
+            ? `${T3_LEARN_PRODUCT_NAME} is running here. Keep it running so it can link after approval.`
             : `Start \`${serveCommand}\` to finish linking.`,
         ),
         Effect.map((nextStep) => `Background service not ready: ${error.message} ${nextStep}`),
