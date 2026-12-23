@@ -484,7 +484,8 @@ export const makeThreadFind = Effect.fn("makeThreadFind")(function* (
           AND NOT EXISTS (
             SELECT 1 FROM orchestration_v2_projection_threads AS thread
             WHERE thread.thread_id = orchestration_v2_projection_turn_items.thread_id
-              AND json_extract(thread.payload_json, '$.lesson') IS NOT NULL
+              AND (json_extract(thread.payload_json, '$.lesson') IS NOT NULL
+                OR json_extract(thread.payload_json, '$.sideChat') IS NOT NULL)
           )
       `;
       const byId = new Map(renders.map((render) => [render.turn_item_id, render]));

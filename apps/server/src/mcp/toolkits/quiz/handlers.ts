@@ -491,9 +491,6 @@ const skippedCardNotice = (shown: { readonly skippedCardId: string | undefined }
 // "10,000" is one number; split, its "000" matched "100,000" in a picture (walk r19b math).
 const withoutThousandsCommas = (text: string) => text.replace(/(?<=\d),(?=\d{3}(?!\d))/gu, "");
 
-const THEME_BOOTSTRAP_SCRIPT =
-  /<script>\(function\(\)\{var s=document\.getElementById\("t3-theme"\)[\s\S]*?<\/script>/u;
-
 const CAPPED_STORED_TEXT = /\n\[\d+ characters removed\]\n/u;
 
 const UNREADABLE_PICTURE_CONTENT =
@@ -599,7 +596,7 @@ const checkEarlierPictures = Effect.fn("quiz.checkEarlierPictures")(function* (
         : yield* htmlRender
             .readPublished(picture.attachmentId)
             .pipe(Effect.orElseSucceed(() => undefined)));
-    const source = html?.replace(THEME_BOOTSTRAP_SCRIPT, "");
+    const source = html?.replace(HtmlRender.INJECTED_BOOTSTRAP_SCRIPT, "");
     // Script-drawn labels are read from the text publish captured after the scripts ran.
     const rendered =
       picture !== undefined &&
