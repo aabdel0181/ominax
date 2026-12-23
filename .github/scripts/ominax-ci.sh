@@ -55,10 +55,10 @@ s/^(            )(\{ update \|\| .*)$/\1dpkg -s libsecret-1-dev pkg-config xvfb 
 # and needs the Chromium the boot check installs.
 /^  build:$/,/^  [a-z_]+:$/{
   s/^    timeout-minutes: 10$/    timeout-minutes: 15/
-  /^      - name: Resolve Playwright version$/,/^      - name: Boot the built web client$/{
+  /^      - name: Resolve Playwright version$/,/^      - name: Verify build outputs$/{
     s/needs\.changes\.outputs\.test_web != '\''false'\''/(& || needs.changes.outputs.test_server != '\''false'\'')/
   }
-  /^        run: node apps\/web\/scripts\/verify-built-boot\.ts$/a\
+  /^          exit "\$failed"$/a\
 \
       - name: Run the scripted learner\
         if: ${{ !cancelled() && steps.build.outcome == '\''success'\'' && (needs.changes.outputs.test_web != '\''false'\'' || needs.changes.outputs.test_server != '\''false'\'') }}\
