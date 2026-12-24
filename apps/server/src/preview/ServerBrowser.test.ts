@@ -8,16 +8,15 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { it } from "@effect/vitest";
-import {
-  EnvironmentId,
-  PreviewTabId,
-  ProviderInstanceId,
-  ThreadId,
-  type PreviewAutomationResizeResult,
-  type PreviewAutomationSnapshot,
-  type PreviewAutomationSnapshotMetadata,
-  type PreviewAutomationStatus,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { PreviewTabId } from "@t3tools/contracts/preview";
+import type {
+  PreviewAutomationResizeResult,
+  PreviewAutomationSnapshot,
+  PreviewAutomationSnapshotMetadata,
+  PreviewAutomationStatus,
+} from "@t3tools/contracts/previewAutomation";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

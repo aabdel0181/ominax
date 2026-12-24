@@ -4,9 +4,9 @@ import {
   injectHtmlRenderBootstrap,
   readFilePreviewScroll,
 } from "@t3tools/shared/htmlRender";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useRef, useState } from "react";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vite-plus/test";

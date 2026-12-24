@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import { Link } from "@tanstack/react-router";
 import { T } from "gt-react";

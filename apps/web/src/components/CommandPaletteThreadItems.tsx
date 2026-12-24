@@ -13,10 +13,11 @@ import {
   pickedQuery,
   rankMessageMatches,
 } from "@t3tools/shared/paletteSearch";
-import { type EnvironmentId, isSideChatThread, type ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isSideChatThread } from "@t3tools/contracts/orchestrationV2";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { MessageSquareIcon } from "lucide-react";
 import { createContext, use, useState } from "react";
 import { useGT, useMessages } from "gt-react";

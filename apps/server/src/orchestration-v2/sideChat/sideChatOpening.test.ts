@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
   type OrchestrationV2SideChatOpening,
-  RunId,
   SIDE_CHAT_OPENING_WAIT_CAP_MS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { RunId } from "@t3tools/contracts/baseSchemas";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

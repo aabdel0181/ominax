@@ -1,10 +1,6 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  EnvironmentId,
-  MessageId,
-  ThreadId,
-  type OrchestrationV2ProjectedTurnItem,
-} from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import type { LegendListRef } from "@legendapp/list/react";
 import { createRef, type ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";

@@ -4,7 +4,8 @@ import {
   deriveSideChatTree,
   type SideChatTreeRow,
 } from "@t3tools/client-runtime/state/thread-relationships";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { useNavigate } from "@tanstack/react-router";
 
 import {

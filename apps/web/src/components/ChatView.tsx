@@ -27,6 +27,28 @@ import {
 import {
   deriveAvailableRevertTurnCounts,
   presentThreadShellFromProjection,
+  isThreadEnvironmentLocked,
+  resolveDraftHeroState,
+  resolveThreadErrorBanner,
+  recallCheckoutIsRepo,
+  rememberCheckoutIsRepo,
+  buildLocalDraftThread,
+  deriveCommittedServerUserMessageIds,
+  deriveTimelineWorking,
+  dismissBranchMismatchForSession,
+  shouldRenderPreviewMiniPlayer,
+  deriveLockedProvider,
+  resolveFileAttachmentUrl,
+  resolveComposerProviderSelection,
+  resolveThreadMetadataUpdateForNextTurn,
+  resolveSendEnvMode,
+  startNewThreadForProject,
+  codexArtifactTemplatePromptToAppend,
+  shouldRefocusComposerOnWindowFocus,
+  hasCompactableConversation,
+  isCompactCommandMessage,
+  type LocalThreadErrorEntry,
+  makeThreadErrorSetter,
 } from "./ChatView.logic";
 import { usePullRequestDraftThread } from "./chat/usePullRequestDraftThread";
 import { usePullRequestLinking } from "../hooks/usePullRequestLinking";
@@ -51,13 +73,7 @@ import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
 import { THREAD_FIND_BAR_RESERVED_HEIGHT } from "./chat/ThreadFindBar";
 import { useUsageLimitRecoveryBannerItem } from "./chat/UsageLimitRecoveryBanner";
-import {
-  isThreadEnvironmentLocked,
-  resolveDraftHeroState,
-  resolveThreadErrorBanner,
-} from "./ChatView.logic";
 import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
-import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
@@ -76,12 +92,45 @@ import {
   deriveProactiveSubagentsKey,
   hasActiveFamilySubagents,
 } from "./chat/threadSubagentsPanel.logic";
-import { subagentRequest } from "@t3tools/client-runtime/state/threads";
+import {
+  subagentRequest,
+  codexFeedbackMessage,
+  isCompleteTurnItemRow,
+  resolveThreadSyncPhase,
+  shouldShowLoadEarlierControl,
+  type CodexFeedbackSubmission,
+  resolveLatestForkTarget,
+} from "@t3tools/client-runtime/state/threads";
 import { usePendingThreadRequests } from "./chat/usePendingThreadRequests";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/state/thread-repositories";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
-import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import {
+  AuthOrchestrationOperateScope,
+  AuthSourceControlWriteScope,
+  AuthPreviewOperateScope,
+  AuthTerminalOperateScope,
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
+import type {
+  ResponseContextRecord,
+  ThreadContextRecord,
+} from "@t3tools/contracts/composerContext";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import {
+  missingWorkspacePath,
+  WORKSPACE_MISSING_ERROR_CODE,
+  isAnySideChatThread,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { resolveIdleCompaction } from "@t3tools/contracts/settings";
 import { feedbackBannerItem } from "./chat/ComposerFeedback";
 import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
 import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
@@ -115,33 +164,6 @@ import { ChatBannerLane } from "./chat/ChatBannerLane";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import {
-  AuthOrchestrationOperateScope,
-  AuthSourceControlWriteScope,
-  AuthPreviewOperateScope,
-  AuthTerminalOperateScope,
-  missingWorkspacePath,
-  WORKSPACE_MISSING_ERROR_CODE,
-  type AssistantCitation,
-  type ResponseContextRecord,
-  type ChatFileAttachment,
-  isAnySideChatThread,
-  type EnvironmentId,
-  type MessageId,
-  type ModelSelection,
-  type PreviewAnnotationPayload,
-  ProviderInstanceId,
-  type ServerProvider,
-  type ScopedThreadRef,
-  type ThreadContextRecord,
-  type ThreadId,
-  ProviderInteractionMode,
-  resolveIdleCompaction,
-  RuntimeMode,
-  supportsLessonSideChats,
-  supportsLessons,
-  supportsSideChats,
-} from "@t3tools/contracts";
-import {
   canResumeThread,
   deriveProviderExtensionStatuses,
   deriveReportedModelSelection,
@@ -152,6 +174,11 @@ import {
   limitRecoveryOwnsSnooze,
   threadLimitNoticeResetAt,
 } from "@t3tools/client-runtime/state/thread-execution";
+import {
+  supportsLessonSideChats,
+  supportsLessons,
+  supportsSideChats,
+} from "@t3tools/contracts/environment";
 import {
   resolveWorkflowOpening,
   workflowOpeningParentThreadId,
@@ -166,14 +193,6 @@ import { resolvePendingHandoff } from "@t3tools/client-runtime/handoff";
 import { answeredCardAnswers } from "@t3tools/shared/quizCard";
 import { HandoffRow, PendingMergeBackRow } from "./chat/V2LifecycleRow";
 import {
-  codexFeedbackMessage,
-  isCompleteTurnItemRow,
-  resolveThreadSyncPhase,
-  shouldShowLoadEarlierControl,
-  type CodexFeedbackSubmission,
-  resolveLatestForkTarget,
-} from "@t3tools/client-runtime/state/threads";
-import {
   parseScopedThreadKey,
   scopedThreadKey,
   scopeProjectRef,
@@ -182,6 +201,7 @@ import {
 import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
 import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
@@ -213,7 +233,7 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { openNewLesson } from "./lesson/NewLessonDialogHost";
 import { APP_BASE_NAME } from "../branding";
 import { isElectron } from "../env";
@@ -277,14 +297,13 @@ import { isEditableFocused, preventMiddleClickPasteOutsideEditable } from "../li
 import { backgroundVoiceInput, hasPresentedActiveVoiceInput } from "../speech/voiceInputSession";
 import { DEFAULT_RESOLVED_KEYBINDINGS, isMacPlatform } from "@t3tools/shared/keybindings";
 import { effectiveShortcutsForCommand, shortcutLabelForCommand } from "../keybindings";
-import { cn } from "~/lib/utils";
+import { cn, newMessageId } from "~/lib/utils";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
 import { toastManager } from "./ui/toast";
 import { Alert, AlertAction, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { projectScriptIdFromCommand } from "~/projectScripts";
-import { newMessageId } from "~/lib/utils";
 import { isInSideChatPane, type SideChatParentPanel } from "~/lib/sideChatPane";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import {
@@ -460,22 +479,6 @@ import {
   MOBILE_COMPOSER_VIEW_TRANSITION_NAME,
   MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME,
 } from "./chat/draftHeroTransition";
-import {
-  buildLocalDraftThread,
-  deriveCommittedServerUserMessageIds,
-  deriveTimelineWorking,
-  dismissBranchMismatchForSession,
-  shouldRenderPreviewMiniPlayer,
-  deriveLockedProvider,
-  resolveFileAttachmentUrl,
-  resolveComposerProviderSelection,
-  resolveThreadMetadataUpdateForNextTurn,
-  resolveSendEnvMode,
-  startNewThreadForProject,
-  codexArtifactTemplatePromptToAppend,
-  shouldRefocusComposerOnWindowFocus,
-  hasCompactableConversation,
-} from "./ChatView.logic";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useComposerHandleContext } from "../composerHandleContext";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -512,11 +515,6 @@ import {
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
-import {
-  isCompactCommandMessage,
-  type LocalThreadErrorEntry,
-  makeThreadErrorSetter,
-} from "./ChatView.logic";
 
 // T3 Learn shows its own side chat instead of upstream's /side, /btw and + menu entry.
 const UPSTREAM_SIDE_CHATS_SHOWN = false;
@@ -4010,6 +4008,9 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
+  const threadOwesWorkStable = useStableCallback(
+    () => hasQueuedTurns || backgroundWorkHoldsCompletion(pendingBackgroundTasks),
+  );
   const scrollToEndSummary =
     [
       childInputNow?.waitingLabel ?? null,
@@ -4754,6 +4755,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onCompactContext={onComposerCompactContextStable}
                                 onSend={onComposerSendStable}
                                 onSteerNextQueuedMessage={steerNextQueuedMessageStable}
+                                threadOwesWork={threadOwesWorkStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
                                 onInterrupt={onInterruptStable}
@@ -5120,7 +5122,6 @@ export default function ChatView(props: ChatViewProps) {
       (parentPanel && scopedThreadKey(parentPanel.hostRef) !== activeThreadKey) ? null : (
         <ThreadFilePreviewDialogHost
           threadRef={activeThreadRef}
-          panelOnThreadPage={embedded}
           workspaceRoot={activeWorkspaceRoot}
           projectName={activeProject?.title ?? null}
           projectId={activeProject?.id}

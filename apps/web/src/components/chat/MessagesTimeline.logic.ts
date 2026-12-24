@@ -9,7 +9,11 @@ import {
   worktreeSetupAgentStarted,
   worktreeSetupSettledTurn,
 } from "@t3tools/client-runtime/worktree-setup";
-import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
+import {
+  resolveUserMessagePresentation,
+  IDLE_COMPACTING_LABELS,
+  IDLE_COMPACTION_TITLES,
+} from "@t3tools/client-runtime/user-message";
 import {
   isLiveSubagentTurnItem,
   countLiveSubagentTurnItems,
@@ -19,10 +23,6 @@ import {
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
 import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
-import {
-  IDLE_COMPACTING_LABELS,
-  IDLE_COMPACTION_TITLES,
-} from "@t3tools/client-runtime/user-message";
 import type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import {
@@ -65,21 +65,23 @@ import {
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import {
+  type MessageId,
+  type RunAttemptId,
+  type RuntimeRequestId,
+  type ThreadId,
+  type TurnItemId,
+  RunId,
+} from "@t3tools/contracts/baseSchemas";
+import {
   idleCompactionOf,
   isCompactionCommandMessage,
   isOrchestrationV2WorkActive,
-  type MessageId,
   type OrchestrationV2IdleCompaction,
   type OrchestrationV2ThreadReference,
-  type WorktreeSetupSnapshot,
   type OrchestrationV2ProjectedTurnItem,
-  type RunAttemptId,
-  type RuntimeRequestId,
-  RunId,
   RUN_STOPPED_FOR_CARD_ANSWERS_REASON,
-  type ThreadId,
-  type TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";

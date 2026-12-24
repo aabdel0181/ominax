@@ -1,14 +1,11 @@
+import { CommandId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { LessonCreateError } from "@t3tools/contracts/settings";
 import {
-  CommandId,
-  LessonCreateError,
-  ProjectId,
   type OrchestrationV2Lesson,
-  type ModelSelection,
-  type ProviderInteractionMode,
-  type RuntimeMode,
-  ThreadId,
   type OrchestrationV2LinkOrigin,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { type ProviderInteractionMode, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -76,7 +73,7 @@ export class LessonService extends Context.Service<
   LessonService,
   {
     readonly create: (input: {
-      readonly projectId?: import("@t3tools/contracts").ProjectId;
+      readonly projectId?: import("@t3tools/contracts/baseSchemas").ProjectId;
       readonly commandId: CommandId;
       readonly lesson: OrchestrationV2Lesson;
       readonly modelSelection: ModelSelection;
@@ -104,7 +101,9 @@ const make = Effect.gen(function* () {
       let projectId = input.projectId;
       let created: { readonly projectId: ProjectId; readonly workspaceRoot: string } | undefined;
       const title = truncate(input.lesson.topic.replaceAll(/\s+/g, " "), 80);
-      let context: import("@t3tools/contracts").OrchestrationMessageContext | undefined;
+      let context:
+        | import("@t3tools/contracts/composerContext").OrchestrationMessageContext
+        | undefined;
       let sourceChat: string | undefined;
       if (input.lesson.source !== undefined) {
         const source = yield* projections.getThread(input.lesson.source.threadId).pipe(

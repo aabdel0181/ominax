@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { MessageId, ThreadId } from "@t3tools/contracts";
+import { ThreadId, MessageId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 
 import type { EnvironmentThreadShell } from "./models.ts";

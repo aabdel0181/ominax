@@ -1,14 +1,13 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { SideChatTreeRow } from "@t3tools/client-runtime/state/thread-relationships";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  AssistantCitation,
-  EnvironmentId,
   OrchestrationV2Run,
   OrchestrationV2SideChatAnchor,
   OrchestrationV2SideChatOpening,
   OrchestrationV2ThreadShellSideChat,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 
 export type SideChatCrumb = {
   readonly threadId: string;

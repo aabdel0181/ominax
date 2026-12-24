@@ -1,11 +1,8 @@
 import { expect, it, vi } from "@effect/vitest";
-import {
-  type Course,
-  type OrchestratorMcpCreateThreadsInput,
-  EnvironmentId,
-  ProviderInstanceId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { type Course } from "@t3tools/contracts/course";
+import { type OrchestratorMcpCreateThreadsInput } from "@t3tools/contracts/orchestratorMcp";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as DateTime from "effect/DateTime";

@@ -1,16 +1,20 @@
-import { ThreadId, type WorktreeSetupSnapshot } from "@t3tools/contracts";
 import {
+  ThreadId,
   CheckpointRef,
   NodeId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderTurnId,
   RunAttemptId,
   TurnItemId,
   RuntimeRequestId,
-  type OrchestrationV2ProjectedTurnItem,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+  MessageId,
+  RunId,
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 import * as DateTime from "effect/DateTime";
 import {
   deriveTimelineEntriesFromVisibleTurnItems,
@@ -31,7 +35,7 @@ import {
   WITHDRAWN_CARD_LABEL,
 } from "@t3tools/shared/quizCard";
 import { describe, expect, it } from "vite-plus/test";
-import { MessageId, RunId, RUN_STOPPED_FOR_CARD_ANSWERS_REASON } from "@t3tools/contracts";
+import { RUN_STOPPED_FOR_CARD_ANSWERS_REASON } from "@t3tools/contracts/orchestrationV2";
 import { lessonCardReplyMessageId } from "@t3tools/shared/toolOutput";
 import {
   computeStableMessagesTimelineRows,

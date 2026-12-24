@@ -1,4 +1,5 @@
-import { type EnvironmentId, isSideChatThread, type ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isSideChatThread } from "@t3tools/contracts/orchestrationV2";
 
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { filterSearchableThreads, threadTitleMatchesQuery } from "./state/threadSearch.ts";

@@ -1,12 +1,11 @@
-import {
-  type EnvironmentId,
-  isAnySideChatThread,
-  type OrchestrationV2PendingBackgroundTask,
-  type OrchestrationV2ProviderGoal,
-  type OrchestrationV2ProviderSession,
-  type ProviderDriverKind,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2PendingBackgroundTask,
+  OrchestrationV2ProviderGoal,
+  OrchestrationV2ProviderSession,
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { isAnySideChatThread } from "@t3tools/contracts/orchestrationV2";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
   sideThreadOpenIntentOf,

@@ -1,8 +1,11 @@
 import { APP_BASE_NAME } from "~/branding";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
-import { useEnvironmentScope } from "../../state/session";
-import { useEnvironmentsWithScope, readEnvironmentScope } from "../../state/session";
+import {
+  useEnvironmentScope,
+  useEnvironmentsWithScope,
+  readEnvironmentScope,
+} from "../../state/session";
 import {
   ChevronDownIcon,
   CircleXIcon,
@@ -26,17 +29,18 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { Var, T, useGT, useMessages } from "gt-react";
-import {
-  AuthOrchestrationOperateScope,
-  AuthSettingsWriteScope,
-  type KeybindingCommand,
-  type KeybindingShortcut,
-  type KeybindingWhenNode,
-  type ServerRemoveKeybindingInput,
-  type ServerUpsertKeybindingInput,
-  supportsLessonSideChats,
-} from "@t3tools/contracts";
+import { T, useGT, useMessages, Var } from "gt-react";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type {
+  KeybindingCommand,
+  KeybindingShortcut,
+  KeybindingWhenNode,
+} from "@t3tools/contracts/keybindings";
+import type {
+  ServerRemoveKeybindingInput,
+  ServerUpsertKeybindingInput,
+} from "@t3tools/contracts/server";
+import { supportsLessonSideChats } from "@t3tools/contracts/environment";
 import {
   mergeWithDefaultKeybindings,
   parseKeybindingWhenExpression,

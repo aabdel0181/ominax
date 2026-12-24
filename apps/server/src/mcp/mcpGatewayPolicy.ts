@@ -1,9 +1,7 @@
-import {
-  isSideChatThread,
-  type ProjectId,
-  type ServerSettings,
-  type ThreadToolOverrides,
-} from "@t3tools/contracts";
+import type { ThreadToolOverrides } from "@t3tools/contracts/agentTools";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ServerSettings } from "@t3tools/contracts/settings";
+import { isSideChatThread } from "@t3tools/contracts/orchestrationV2";
 
 import type { StdioServer } from "./StdioMcp.ts";
 import type { McpGatewayUpstream } from "./McpGateway.ts";
@@ -113,14 +111,8 @@ type GatewayThread = {
 };
 
 // Lessons and side chats get no Settings MCP servers on any provider (APP-137), so no route either.
-const gatewayServes = (
-  settings: ServerSettings,
-  thread: GatewayThread | null,
-): thread is GatewayThread =>
-  settings.mcpGatewayEnabled &&
-  thread !== null &&
-  !thread.tags?.includes("lesson") &&
-  !isSideChatThread(thread);
+const gatewayServes = (thread: GatewayThread | null): thread is GatewayThread =>
+  thread !== null && !thread.tags?.includes("lesson") && !isSideChatThread(thread);
 
 /**
  * Whether current settings still give a thread this server, configured exactly as it was routed with. Routes and sign-ins are recorded when a session is
@@ -131,10 +123,8 @@ export const gatewayStillAllows = (
   thread: GatewayThread | null,
   upstream: McpGatewayUpstream | StdioServer,
 ): boolean => {
-  if (!gatewayServes(settings, thread)) return false;
+  if (!gatewayServes(thread)) return false;
   const tools = resolveAgentTools(settings, thread.projectId, thread.toolOverrides);
-  if ("fromClaude" in upstream && upstream.fromClaude)
-    return !tools.disabledAgentMcpServers?.includes(upstream.name);
   const server = tools.servers.find((candidate) => candidate.name === upstream.name);
   if (!server) return false;
   // The whole effective configuration, secrets included: a rotated or removed header or client
@@ -153,7 +143,7 @@ export const gatewayCandidate = (
   thread: GatewayThread | null,
   name: string,
 ): McpGatewayUpstream | undefined => {
-  if (!gatewayServes(settings, thread)) return undefined;
+  if (!gatewayServes(thread)) return undefined;
   const server = resolveAgentTools(settings, thread.projectId, thread.toolOverrides).servers.find(
     (candidate) => candidate.name === name,
   );

@@ -1,12 +1,10 @@
+import { CommandId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
   type OrchestrationV2AppThread,
   type OrchestrationV2DomainEvent,
-  type RunId,
   SIDE_CHAT_WAIT_CAP_MS,
-  TextGenerationError,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { TextGenerationError } from "@t3tools/contracts/git";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

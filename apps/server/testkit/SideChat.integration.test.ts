@@ -4,21 +4,22 @@ import {
   CommandId,
   EventId,
   MessageId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   NodeId,
   ProjectId,
   RunId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
   SIDE_CHAT_CONTEXT_FALLBACK_HANDOFF_TITLE,
   SIDE_CHAT_CONTEXT_HANDOFF_TITLE,
   SIDE_CHAT_EXCERPT_MAX_CHARS,
   SIDE_CHAT_SUMMARY_HANDOFF_TITLE,
   SIDE_CHAT_OPENING_WAIT_CAP_MS,
-  TextGenerationError,
-  ThreadId,
-  TurnItemId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { TextGenerationError } from "@t3tools/contracts/git";
+import { type ServerProvider } from "@t3tools/contracts/server";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as DateTime from "effect/DateTime";

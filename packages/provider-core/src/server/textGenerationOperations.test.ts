@@ -1,7 +1,8 @@
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { assert, describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { ProviderInstanceId, SIDE_CHAT_NOTE_MAX_CHARS } from "@t3tools/contracts";
+import { SIDE_CHAT_NOTE_MAX_CHARS } from "@t3tools/contracts/orchestrationV2";
 
 import { decodeJsonReply, fromRunner, type Request } from "./textGenerationOperations.ts";
 

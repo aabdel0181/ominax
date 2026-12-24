@@ -7,12 +7,9 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { OpenSideChatInput } from "@t3tools/client-runtime/operations";
-import type {
-  AssistantCitation,
-  EnvironmentId,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { releaseComposerDraftUploads } from "../../lib/composerDraftUploads";

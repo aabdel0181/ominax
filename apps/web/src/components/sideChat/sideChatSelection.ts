@@ -1,9 +1,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type {
-  AssistantCitation,
-  OrchestrationV2SideChatAnchor,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { OrchestrationV2SideChatAnchor } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 /** Where the selection sits, without its text: the side chat keeps the excerpt itself. */
 export function sideChatAnchorFromCitation(

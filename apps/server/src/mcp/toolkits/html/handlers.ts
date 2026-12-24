@@ -1,4 +1,6 @@
-import { isSideChatThread, OrchestratorMcpFailure, TurnItemId } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { isSideChatThread } from "@t3tools/contracts/orchestrationV2";
+import { TurnItemId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import {
   hasUnrenderedPictureMath,

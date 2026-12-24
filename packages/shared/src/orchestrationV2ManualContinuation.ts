@@ -2,7 +2,7 @@ import {
   isDeliveredProviderTurn,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 
 /** Earlier card-answer runs, oldest first, whose stopped replies this run answers for. A completed one already replied. */
 export function carriedCardAnswerRuns(

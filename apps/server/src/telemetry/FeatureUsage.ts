@@ -1,8 +1,6 @@
-import {
-  type OrchestrationV2Command,
-  type OrchestrationV2StoredEvent,
-  WS_METHODS,
-} from "@t3tools/contracts";
+import type { OrchestrationV2Command } from "@t3tools/contracts/orchestrationV2";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { type OrchestrationV2StoredEvent } from "@t3tools/contracts/orchestrationV2";
 import { quizAnswerGrade } from "@t3tools/shared/quizCard";
 
 export interface FeatureUsage {

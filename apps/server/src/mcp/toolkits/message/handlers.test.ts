@@ -1,4 +1,6 @@
-import { EnvironmentId, ProviderInstanceId, ThreadId, type Course } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { type Course } from "@t3tools/contracts/course";
 import { AFTER_WHY_SENT } from "@t3tools/shared/quizCard";
 import { SIDE_CHAT_AFTER_WORDS } from "../../../orchestration-v2/sideChat/sideChatText.ts";
 import * as DateTime from "effect/DateTime";

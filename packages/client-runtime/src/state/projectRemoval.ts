@@ -1,5 +1,6 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { isListedThreadLineage, isSideChatThread } from "@t3tools/contracts/orchestrationV2";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
-import { type EnvironmentId, isListedThreadLineage, isSideChatThread } from "@t3tools/contracts";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
 import { mSource, msg, plural, part } from "gt-i18n";

@@ -13,7 +13,7 @@ import {
   useNavigation,
   type StaticScreenProps,
 } from "@react-navigation/native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import { useAtomValue } from "@effect/atom-react";
 import { useEffect, useRef, useState } from "react";

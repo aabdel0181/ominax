@@ -1,12 +1,12 @@
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import { limitTitleMessage, VOICE_MESSAGE } from "./threadTitleContext.ts";
+import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { BranchNamingOptions } from "@t3tools/contracts/settings";
 import {
   SIDE_CHAT_NOTE_MAX_CHARS,
   SIDE_CHAT_SUMMARY_MAX_CHARS,
-  type BranchNamingOptions,
-  type ChatAttachment,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 
 import { limitSection } from "./textGenerationUtils.ts";
 import type { ReviewGuideStackLayer, SideChatTextKind } from "./textGeneration.ts";

@@ -1,11 +1,9 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import {
-  type AssistantCitation,
-  type OrchestrationV2Run,
-  type ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import { type AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { type OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useEffect } from "react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";

@@ -2,15 +2,17 @@ import {
   CommandId,
   EventId,
   MessageId,
-  type ModelSelection,
+  ProjectId,
+  type RunId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import {
   type OrchestrationV2Command,
   type OrchestrationV2SideChat,
   type OrchestrationV2SideChatAnchor,
-  ProjectId,
-  ProviderInstanceId,
-  type RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 

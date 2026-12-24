@@ -2,12 +2,14 @@ import {
   CommandId,
   EventId,
   MessageId,
-  type OrchestrationV2SideChatOutcome,
   ScheduledTaskId,
+  type ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  type OrchestrationV2SideChatOutcome,
   SIDE_CHAT_NOTES_HANDOFF_TITLE,
   SIDE_CHAT_WAIT_CAP_MS,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { assert, describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as EventSink from "../src/orchestration-v2/EventSink.ts";

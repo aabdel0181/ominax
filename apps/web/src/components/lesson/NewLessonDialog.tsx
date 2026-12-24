@@ -1,12 +1,9 @@
-import {
-  CommandId,
-  DEFAULT_SERVER_SETTINGS,
-  type ServerProviderModel,
-  ThreadId,
-  ModelSelection,
-  ProviderInstanceId,
-  supportsLessonProjects,
-} from "@t3tools/contracts";
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { type ServerProviderModel } from "@t3tools/contracts/server";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { supportsLessonProjects } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useId, useState } from "react";

@@ -16,14 +16,10 @@ import {
   deriveSideChatTree,
   type SideChatTreeRow,
 } from "@t3tools/client-runtime/state/thread-relationships";
-import {
-  type AssistantCitation,
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type MessageId,
-  type ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import { type AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId, type MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type SideThreadOpenIntent, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { useNavigate } from "@tanstack/react-router";
@@ -42,7 +38,7 @@ import {
 } from "../../lib/assistantCitationNavigation";
 import { preventMiddleClickPasteOutsideEditable } from "../../lib/editableFocus";
 import { observeResize } from "../../lib/observeResize";
-import { cn, randomUUID } from "../../lib/utils";
+import { cn, randomUUID, newMessageId } from "../../lib/utils";
 import { releaseComposerDraftUploads } from "../../lib/composerDraftUploads";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import {
@@ -72,7 +68,6 @@ import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { newMessageId } from "../../lib/utils";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import {
   applyOptimisticUserMessagesAction,

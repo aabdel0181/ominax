@@ -6,17 +6,18 @@ import {
 import {
   EventId,
   MessageId,
-  ORCHESTRATION_V2_WS_METHODS,
-  type OrchestrationV2ProviderThread,
-  type OrchestrationV2ThreadLaunchInput,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderThreadId,
   RunId,
   ThreadId,
   TurnItemId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import {
+  ORCHESTRATION_V2_WS_METHODS,
+  type OrchestrationV2ProviderThread,
+  type OrchestrationV2ThreadLaunchInput,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
@@ -134,7 +135,7 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
     import("effect/Effect"),
     import("effect/Stream"),
   ]);
-  const configWithSideChats = (config: import("@t3tools/contracts").ServerConfig) => ({
+  const configWithSideChats = (config: import("@t3tools/contracts/server").ServerConfig) => ({
     ...config,
     environment: {
       ...config.environment,

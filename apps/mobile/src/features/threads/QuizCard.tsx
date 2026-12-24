@@ -7,7 +7,12 @@ import {
   withBareMathSymbols,
   type QuizCard as QuizCardData,
 } from "@t3tools/shared/quizCard";
-import { CommandId, MessageId, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import {
+  CommandId,
+  MessageId,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 

@@ -31,7 +31,7 @@ import {
   getThreadAutoSettlementSearchAvailability,
   isSettingsSearchScopeAvailable,
 } from "../components/settings/settingsSearch";
-import { supportsLessonSideChats } from "@t3tools/contracts";
+import { supportsLessonSideChats } from "@t3tools/contracts/environment";
 import { hasSideChatSettings } from "../components/settings/sideChatSettingsSupport";
 
 function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void }) {

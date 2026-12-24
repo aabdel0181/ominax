@@ -1,4 +1,4 @@
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useEffect } from "react";
 import { expect, it } from "vite-plus/test";
 import { userEvent, type Locator } from "vite-plus/test/browser";

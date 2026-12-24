@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { resolveComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
+import {
+  resolveComposerDispatchMode,
+  alternateComposerDispatchAction,
+} from "@t3tools/client-runtime/state/composer-dispatch";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -11,14 +14,12 @@ import {
   threadCanSteer,
   threadSupportsProviderHandoff,
 } from "@t3tools/client-runtime/state/thread-workflows";
-import {
-  type AssistantCitation,
-  AuthOrchestrationOperateScope,
-  type OrchestrationV2SideChatOpening,
-  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
-  type ScopedThreadRef,
-  type ServerProviderSkill,
-} from "@t3tools/contracts";
+import { type AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type OrchestrationV2SideChatOpening } from "@t3tools/contracts/orchestrationV2";
+import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts/chatAttachment";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { type ServerProviderSkill } from "@t3tools/contracts/server";
 import { createModelSelection } from "@t3tools/shared/model";
 import { ArrowUpIcon, PaperclipIcon } from "lucide-react";
 import { useImperativeHandle, useRef, useState } from "react";
@@ -48,10 +49,14 @@ import {
 } from "../chat/composerAttachmentFiles";
 import { splitTransferredFiles } from "../chat/workspaceFileDrop";
 import { prepareImageForAttachment } from "../../lib/imageCompression";
-import { prepareTurnAttachments, restoreComposerDraft } from "../chat/chatViewSend";
-import { optimisticMessageAttachments, snapshotComposerSend } from "../ChatView.logic";
+import { prepareTurnAttachments, restoreComposerDraft, draftSendState } from "../chat/chatViewSend";
+import {
+  optimisticMessageAttachments,
+  snapshotComposerSend,
+  makeModelDisabledReason,
+} from "../ChatView.logic";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { environmentServerConfigsAtom } from "../../state/server";
+import { environmentServerConfigsAtom, primaryServerKeybindingsAtom } from "../../state/server";
 import {
   awaitAttachmentUploads,
   getUploadedAttachments,
@@ -74,10 +79,8 @@ import type { AssistantCitationSourceAnchor } from "../../lib/assistantTextSelec
 import { isMacPlatform, newMessageId } from "../../lib/utils";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { getCustomModelOptionsByInstance } from "../../modelSelection";
-import { makeModelDisabledReason } from "../ChatView.logic";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { useEnvironmentProviders } from "../../state/environments";
-import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { startComposerTurn, threadEnvironment } from "../../state/threads";
 import {
@@ -85,7 +88,6 @@ import {
   useOrchestrationCommand,
 } from "../../state/use-orchestration-command";
 import type { ChatMessage } from "../../types";
-import { draftSendState } from "../chat/chatViewSend";
 import { ComposerPromptLengthValidation } from "../chat/ComposerPromptLengthValidation";
 import { planSideChatSend, type SideChatSendPlan } from "./sideChatSend.logic";
 import { EMPTY_COMPOSER_CONTEXT_RECORDS } from "../composerContextPresentation";
@@ -97,7 +99,6 @@ import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { msg, useMessages } from "gt-react";
 import { appendComposerSnippet, sideChatComposerStatus } from "./sideChatPanel.logic";
-import { alternateComposerDispatchAction } from "@t3tools/client-runtime/state/composer-dispatch";
 
 export interface SideChatComposerHandle {
   readonly focusAtEnd: () => void;

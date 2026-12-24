@@ -1,5 +1,5 @@
 import type { SideChatTreeRow } from "@t3tools/client-runtime/state/thread-relationships";
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 export interface SideChatTreeLayoutOptions {
   readonly nodeWidth: number;
