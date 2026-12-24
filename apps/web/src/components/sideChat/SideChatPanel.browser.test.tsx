@@ -111,13 +111,21 @@ vi.mock(import("../../state/server"), async (importOriginal) => {
     primaryServerKeybindingsAtom: Atom.make(mergeWithDefaultKeybindings([])),
   };
 });
-vi.mock(import("../../hooks/useSettings"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  useEnvironmentSettings: ((
-    _environmentId: EnvironmentId,
-    selector: (settings: typeof DEFAULT_UNIFIED_SETTINGS) => unknown,
-  ) => selector({ ...DEFAULT_UNIFIED_SETTINGS, sendShortcut: "enter" })) as never,
-}));
+const fileLinks = vi.hoisted(() => ({ openInPanel: false }));
+vi.mock(import("../../hooks/useSettings"), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    ...original,
+    getClientSettings: () =>
+      fileLinks.openInPanel
+        ? { ...original.getClientSettings(), fileLinkOpenTarget: "panel" }
+        : original.getClientSettings(),
+    useEnvironmentSettings: ((
+      _environmentId: EnvironmentId,
+      selector: (settings: typeof DEFAULT_UNIFIED_SETTINGS) => unknown,
+    ) => selector({ ...DEFAULT_UNIFIED_SETTINGS, sendShortcut: "enter" })) as never,
+  };
+});
 
 import { act, render, type Screen } from "../../../test/render";
 import { useClosedViewStore } from "../../closedViewStore";
@@ -1080,7 +1088,9 @@ it("goes to the source of a sent side-chat citation in the panel, not on its rou
   ]);
 });
 
-it("opens a file link from the side chat in the lesson's panel", async () => {
+it("opens a file link from the side chat in the lesson's panel when links open there", async () => {
+  fileLinks.openInPanel = true;
+  using _panelLinks = { [Symbol.dispose]: () => (fileLinks.openInPanel = false) };
   setupSide1History();
   state.visibleTurnItems = makeStreamingTimelineFixture().visibleTurnItems.map((entry) =>
     entry.item.type === "assistant_message" && entry.item.text === "Done"

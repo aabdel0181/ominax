@@ -338,6 +338,11 @@ interface SubagentWait extends SubagentRequestAwareness {
 const waitingUser = (thread: AgentAwarenessThread | null) =>
   thread !== null && thread.archivedAt === null ? subagentUserWait(thread) : null;
 
+const hasSideChatResult = (environmentId: EnvironmentId, thread: AgentAwarenessThread) =>
+  thread.lineage.sideChat === true &&
+  thread.archivedAt === null &&
+  projectThreadAwarenessV2({ environmentId, project: { title: "" }, thread }) !== null;
+
 function resolveAgentAwarenessRelayPublishSnapshot(input: {
   readonly environmentId: EnvironmentId;
   readonly thread: Option.Option<AgentAwarenessThread>;
@@ -726,9 +731,11 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     if (
       threadShell !== null &&
       (!isListedThreadLineage(threadShell.lineage) || isSideChatThread(threadShell)) &&
-      !relayMayHoldRow
+      !relayMayHoldRow &&
+      !heldCompletions.has(threadId) &&
+      !hasSideChatResult(environmentId, threadShell)
     ) {
-      // Subagents and side chats have no relay rows to clear; per-event tombstones would needlessly redeliver user aggregates.
+      // Subagents, T3 Learn side chats and unfinished side chats have no relay rows to clear; per-event tombstones would needlessly redeliver user aggregates.
       return;
     }
     const thread =

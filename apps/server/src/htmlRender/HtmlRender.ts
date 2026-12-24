@@ -32,8 +32,8 @@ import * as Stream from "effect/Stream";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { openMediaFile } from "../assets/MediaFile.ts";
-import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
-import { createAttachmentId } from "../attachmentStore.ts";
+import { extractedTextPath, resolveAttachmentRelativePath } from "../attachmentPaths.ts";
+import { createAttachmentId, removeAttachmentFiles } from "../attachmentStore.ts";
 import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 import { resolveRootCliCommand } from "../cli/invocation.ts";
 import * as ServerConfig from "../config.ts";
@@ -552,6 +552,17 @@ const MAX_PREVIEW_WIDTH = 1_600;
 const MAX_CONCURRENT_BROWSERS = 2;
 const MEASURE_TIMEOUT = "6 seconds";
 
+// Measure the desktop width last so a slow text read cannot delay another page load.
+const MEASURE_WIDTHS = [
+  ...HTML_RENDER_MEASURE_WIDTHS.filter((width) => width !== HTML_RENDER_COLUMN_WIDTH),
+  HTML_RENDER_COLUMN_WIDTH,
+];
+
+// Publish injects this into every page; its listeners are not the page's own. Matched by its
+// place after the theme styles (one style before 2026-12-17), so older builds' pages match too.
+export const INJECTED_BOOTSTRAP_SCRIPT =
+  /<style id="t3-theme">[^<]*<\/style>(?:<style>[^<]*<\/style>)?<script>[\s\S]*?<\/script>/u;
+
 const MEASURE_FRAGMENT = htmlRenderThemeFragment(
   htmlRenderTheme(T3_CODE_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
 );
@@ -602,27 +613,32 @@ const make = Effect.gen(function* () {
     function* (html: string, captureRenderedText: boolean) {
       const executable = yield* previewBrowser.installed;
       if (Option.isNone(executable)) return undefined;
-      const heights = yield* launching(executable.value, (noSandbox) =>
-        HeadlessChrome.measureHtmlHeights({
+      const heights: Array<readonly [number, number]> = [];
+      const text = yield* launching(executable.value, (noSandbox) =>
+        HeadlessChrome.measureHtmlRender({
           executable: executable.value,
           noSandbox,
           html,
-          widths: HTML_RENDER_MEASURE_WIDTHS,
+          widths: MEASURE_WIDTHS,
+          onHeight: (width, height) => heights.push([width, height]),
           urlFragment: MEASURE_FRAGMENT,
           captureRenderedText,
         }).pipe(Effect.provideContext(services)),
       ).pipe(
         Effect.timeoutOrElse({
           duration: MEASURE_TIMEOUT,
-          orElse: () =>
-            Effect.fail(
+          orElse: () => {
+            // All widths can be ready while the optional text reply is still in flight.
+            if (heights.length === MEASURE_WIDTHS.length) return Effect.undefined;
+            return Effect.fail(
               new HeadlessChrome.HtmlRenderBrowserError({
                 reason: `measuring took longer than ${MEASURE_TIMEOUT}`,
               }),
-            ),
+            );
+          },
         }),
       );
-      return heights;
+      return { heights: heights.toSorted(([left], [right]) => left - right), text };
     },
     Effect.catch((cause) =>
       Effect.logWarning("Could not measure an HTML render; publishing it without heights.", {
@@ -749,46 +765,47 @@ const make = Effect.gen(function* () {
       title: input.title.trim().slice(0, HTML_RENDER_MAX_TITLE_LENGTH) || "HTML",
       height: clampHtmlRenderHeight(input.height),
     };
-    // Thread cleanup removes an attachment's `.txt` sidecar with it.
-    const textPath = `${filePath}.txt`;
     const captureRenderedText = staticScriptPage(source);
     return yield* fileSystem.writeFileString(filePath, html).pipe(
       Effect.mapError((cause) => new HtmlRenderStoreError({ cause })),
       Effect.uninterruptible,
       Effect.andThen(measure(html, captureRenderedText)),
+      // Find reads this text; for a static script page it is also what lesson cards check.
+      Effect.tap((measured) =>
+        measured?.text !== undefined
+          ? fileSystem.writeFileString(extractedTextPath(filePath), measured.text).pipe(
+              Effect.catch((cause) =>
+                Effect.logWarning("Could not save HTML render text for Find.", {
+                  attachmentId,
+                  cause,
+                }),
+              ),
+            )
+          : Effect.void,
+      ),
       Effect.andThen((measured) => {
-        // The text is optional: without it the picture is held, as before.
-        const writeText =
-          captureRenderedText && measured?.renderedText !== undefined
-            ? fileSystem.writeFileString(textPath, measured.renderedText).pipe(Effect.ignore)
-            : Effect.void;
-        return writeText.pipe(
-          Effect.andThen(() => {
-            const reference: HtmlRenderReference = {
-              ...baseReference,
-              ...(measured === undefined ? {} : { heights: measured.heights }),
-            };
-            return mcpSessions
-              .recordHtmlRender(
-                input.threadId,
-                {
-                  html: source,
-                  path: "path" in input ? input.path : undefined,
-                  title: input.title,
-                  height: input.height,
-                },
-                reference,
-              )
-              .pipe(Effect.as(reference));
-          }),
-        );
+        const reference: HtmlRenderReference = {
+          ...baseReference,
+          ...(measured === undefined ? {} : { heights: measured.heights }),
+        };
+        return mcpSessions
+          .recordHtmlRender(
+            input.threadId,
+            {
+              html: source,
+              path: "path" in input ? input.path : undefined,
+              title: input.title,
+              height: input.height,
+            },
+            reference,
+          )
+          .pipe(Effect.as(reference));
       }),
       // An interrupted publish must leave neither an attachment nor a recoverable reference.
       Effect.onError(() =>
         Effect.all(
           [
-            fileSystem.remove(filePath, { force: true }).pipe(Effect.ignore),
-            fileSystem.remove(textPath, { force: true }).pipe(Effect.ignore),
+            removeAttachmentFiles(fileSystem, filePath).pipe(Effect.ignore),
             mcpSessions.takeHtmlRender(input.threadId, input, baseReference).pipe(Effect.ignore),
           ],
           { discard: true },
@@ -813,6 +830,11 @@ const make = Effect.gen(function* () {
   const readPublishedText = Effect.fn("HtmlRender.readPublishedText")(function* (
     attachmentId: string,
   ) {
+    // Find saves every page's text here; lesson cards trust only a static script page's.
+    const html = yield* readPublished(attachmentId);
+    if (!staticScriptPage(html.replace(INJECTED_BOOTSTRAP_SCRIPT, ""))) {
+      return yield* new HtmlRenderStoreError({ cause: new Error("The page changes after load.") });
+    }
     const filePath = resolveAttachmentRelativePath({
       attachmentsDir: config.attachmentsDir,
       relativePath: `${attachmentId}.html.txt`,

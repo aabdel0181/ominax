@@ -8,6 +8,7 @@ import {
   type Course,
   type OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts";
+import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -1312,8 +1313,9 @@ const pictureSpoilerTest = (tagged = false) => {
                               ? "<canvas></canvas><script>ctx.fillText('20 N', 0, 0)</script>"
                               : attachmentId.startsWith("script-")
                                 ? "<script>document.body.textContent = 'draw';</script>"
-                                : '<script>(function(){var s=document.getElementById("t3-theme");})();</script>' +
-                                  "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
+                                : injectHtmlRenderBootstrap(
+                                    "<p>The split is 20 N along the slope; friction f (down the slope).</p>",
+                                  ),
           ),
         readPublishedText: (attachmentId: string) =>
           attachmentId.startsWith("script-answer-")
@@ -1637,6 +1639,12 @@ it.effect.each([
   },
   // Walk r25 phys: a picture label showed a keyPoint's formula.
   { status: "completed", input: { html: "<p>Drop: a = h/(5T²)</p>" }, refused: true },
+  // Storage kept only both ends of a long input; the published page is what the learner saw.
+  {
+    status: "completed",
+    input: { html: "<p>Feedback</p>\n[200000 characters removed]\n<p>End</p>" },
+    refused: true,
+  },
 ] as const)(
   "checks free-text cards against pictures from every run since the answer ($status)",
   ({ status, input, refused }) => {
@@ -1736,7 +1744,11 @@ it.effect.each([
               } as never),
           }),
           Layer.succeed(HtmlRender.HtmlRender, {
-            readPublished: () => Effect.succeed("<p>Regrade or re-run the failed check now.</p>"),
+            // A published page carries the bootstrap publish injects.
+            readPublished: () =>
+              Effect.succeed(
+                injectHtmlRenderBootstrap("<p>Regrade or re-run the failed check now.</p>"),
+              ),
           } as never),
         ),
       ),

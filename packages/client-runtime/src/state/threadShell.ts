@@ -16,6 +16,7 @@ import {
   isSideChatThread,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
+import { requestOutlivesRun } from "@t3tools/shared/agentAwareness";
 import { backgroundWorkNeedsUserAction } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
@@ -173,11 +174,9 @@ const requestOf = (thread: OrchestrationV2ThreadShell): PendingSubagentRequest |
 const waitsOnUser = (thread: OrchestrationV2ThreadShell) =>
   backgroundWorkNeedsUserAction(thread.pendingBackgroundTasks ?? []);
 
-// A link card still asks the user after the run that posted it ends.
 const childRequest = (thread: OrchestrationV2ThreadShell): PendingSubagentRequest | null =>
-  (isChildRunLive(thread) || thread.pendingRuntimeRequest?.userOnly === true
-    ? requestOf(thread)
-    : null) ?? (waitsOnUser(thread) ? "user_input" : null);
+  (isChildRunLive(thread) || requestOutlivesRun(thread) ? requestOf(thread) : null) ??
+  (waitsOnUser(thread) ? "user_input" : null);
 
 /** Provider-native subagents ask on their parent, so they are skipped. */
 export function subagentRequest(thread: OrchestrationV2ThreadShell): PendingSubagentRequest | null {
