@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import {
   environmentFormProblem,
   settleFormSave,
@@ -596,7 +597,9 @@ function ProviderDetails(props: {
     draft.driver === "claudeAgent" && !fixed
       ? gt`To use an account that is already signed in, enter its config folder below.`
       : undefined,
-    chatGpt ? gt`T3 Code downloads and manages Codex for you.` : undefined,
+    chatGpt
+      ? gt`${{ app: T3_LEARN_PRODUCT_NAME }} downloads and manages Codex for you.`
+      : undefined,
     !view.downloads || fixed
       ? undefined
       : view.picked.length === 1

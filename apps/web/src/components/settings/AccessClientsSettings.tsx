@@ -56,6 +56,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { cn } from "../../lib/utils";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { authEnvironment } from "../../state/auth";
 import { useEnvironments } from "../../state/environments";
@@ -182,7 +183,8 @@ export function AccessClientsSettings(props: {
         description={gt`Every device and browser that can connect, and when each environment last saw it.`}
         headerAction={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {single === null ? null : (
+            {/* The wizard needs T3 Connect, which OminaX builds leave out (D37). */}
+            {single === null || !hasCloudPublicConfig() ? null : (
               <Button size="xs" variant="outline" onClick={() => openUseInAnotherApp(single)}>
                 <PlugIcon aria-hidden className="size-3" />
                 <T>Use in another app (MCP)</T>

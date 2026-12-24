@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
 import { mSource, msg, type M } from "gt-i18n";
 
@@ -48,7 +49,9 @@ export function getProviderSummary(provider: ServerProvider | undefined, resolve
       headline: resolve(msg({ context: "provider status" })`Disabled`),
       detail:
         provider.message ??
-        resolve(msg("This provider is installed but disabled for new sessions in T3 Code.")),
+        resolve(
+          msg`This provider is installed but disabled for new sessions in ${{ app: T3_LEARN_PRODUCT_NAME }}.`,
+        ),
     };
   }
   // An ACP agent that is not prepared reports the same fields as one still being checked.

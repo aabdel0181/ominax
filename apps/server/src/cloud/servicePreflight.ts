@@ -48,13 +48,17 @@ const PREFLIGHT_TIMEOUT = Duration.minutes(3);
 const FIRST_LAUNCHER_WITH_LONG_TRIAL_DEADLINE = "0.0.46-nightly.20261014.3105";
 // The first nightly whose rollback both snapshots the WAL and restores under a lock.
 const FIRST_LAUNCHER_WITH_SAFE_ROLLBACK = "0.1.17-nightly.20261217.6373";
+// OminaX's first release containing that nightly; `-learn.` sorts before every `-nightly.`.
+const FIRST_OMINAX_LAUNCHER_WITH_SAFE_ROLLBACK = "0.1.16-learn.6";
 // Previews share the nightlies' date and run number, but sort after every nightly.
 const rollsBackSafely = (version: string) =>
   isExactServiceVersion(version) &&
-  compareExactServiceVersions(
-    version.replace("-preview.", "-nightly."),
-    FIRST_LAUNCHER_WITH_SAFE_ROLLBACK,
-  ) >= 0;
+  (version.includes("-learn.")
+    ? compareExactServiceVersions(version, FIRST_OMINAX_LAUNCHER_WITH_SAFE_ROLLBACK) >= 0
+    : compareExactServiceVersions(
+        version.replace("-preview.", "-nightly."),
+        FIRST_LAUNCHER_WITH_SAFE_ROLLBACK,
+      ) >= 0);
 const decodePreflightJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export type ServicePreflightResult =

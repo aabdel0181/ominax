@@ -1,6 +1,10 @@
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerConfig, ServerConfigStreamEvent } from "@t3tools/contracts/server";
+import {
+  updatingTroubleshootingUrl,
+  type ServerConfig,
+  type ServerConfigStreamEvent,
+} from "@t3tools/contracts/server";
 import { UsageDay, type UsageSummary } from "@t3tools/contracts/usage";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
@@ -246,6 +250,8 @@ describe("server state projection", () => {
       text: "Server update failed: Restart first.",
       moreInfoUrl: url,
     });
+    const ominaxUrl = updatingTroubleshootingUrl("update-refused-old-service-launcher");
+    expect(splitMoreInfoLink(`Restart first. More info: ${ominaxUrl}`).moreInfoUrl).toBe(ominaxUrl);
     expect(splitMoreInfoLink("Server update failed: Disk full.")).toEqual({
       text: "Server update failed: Disk full.",
       moreInfoUrl: null,

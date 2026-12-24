@@ -68,11 +68,11 @@ Turn on **Automatically update provider CLIs** (**Automatic updates** on mobile)
 
 ### Update refused: old service launcher
 
-An app update replaces the server process, but an older background service launcher keeps running until the service restarts. Launchers from before `0.1.17-nightly.20261217.6373` (or launchers whose version cannot be verified) can damage the database if an update rolls back, so T3 Code refuses the remote update and leaves everything running unchanged.
+An app update replaces the server process, but an older background service launcher keeps running until the service restarts. Launchers from before `0.1.16-learn.6` (or launchers whose version cannot be verified) can damage the database if an update rolls back, so OminaX refuses the remote update and leaves everything running unchanged.
 
-#### If the error gives a `t3 service restart` command
+#### If the error gives an `ominax service restart` command
 
-Your service definition already points to a safe launcher, and only the old launcher process is still running. Run the `t3 service restart` command from the error on the server machine (keeping its `--base-dir` flag if shown), wait for the server to reconnect, and update from the app again. You do not need the manual steps below.
+Your service definition already points to a safe launcher, and only the old launcher process is still running. Run the `ominax service restart` command from the error on the server machine (keeping its `--base-dir` flag if shown), wait for the server to reconnect, and update from the app again. You do not need the manual steps below.
 
 #### Manual update on the server
 
@@ -80,46 +80,46 @@ Use these steps when a restart is not enough or the running launcher could not b
 
 > **Warning:** This manual update path makes **no automatic database backup**. Do not skip the backup step below.
 
-First, identify the T3 home directory (`<T3 home>`) and database path for the service:
+First, identify the OminaX home directory (`<OminaX home>`) and database path for the service:
 
-- The default T3 home is `~/.t3` on Linux/macOS and `%USERPROFILE%\.t3` on Windows (`$HOME\.t3` in PowerShell).
-- If the service uses a custom home, run `t3 service status` or inspect the installed service definition:
-  - **Linux**: Check `T3CODE_HOME` in `systemctl --user cat t3code.service` (`~/.config/systemd/user/t3code.service`).
-  - **macOS**: Check `T3CODE_HOME` in `~/Library/LaunchAgents/com.t3tools.t3code.service.plist`.
-  - **Windows**: Check the `--base-dir` argument in the `t3code-<domain>-<user>` task's action in Task Scheduler.
-- The database is `<T3 home>/userdata/statev2.sqlite` (versions before `0.1.0` use `state.sqlite`).
+- The default OminaX home is `~/.ominax` on Linux/macOS and `%USERPROFILE%\.ominax` on Windows (`$HOME\.ominax` in PowerShell).
+- If the service uses a custom home, run `ominax service status` or inspect the installed service definition:
+  - **Linux**: Check `T3CODE_HOME` in `systemctl --user cat ominax.service` (`~/.config/systemd/user/ominax.service`).
+  - **macOS**: Check `T3CODE_HOME` in `~/Library/LaunchAgents/io.github.aabdel0181.ominax.service.plist`.
+  - **Windows**: Check the `--base-dir` argument in the `ominax-<domain>-<user>` task's action in Task Scheduler.
+- The database is `<OminaX home>/userdata/statev2.sqlite` (versions before `0.1.0` use `state.sqlite`).
 
 Then follow these steps in order:
 
-1. **Disconnect all T3 Code SSH environments for this home** on every desktop before stopping the service. Keep them disconnected on every desktop until recovery is complete, so a desktop SSH environment does not reconnect and start another server against the same database while the service is stopped. Regular SSH terminals can stay open.
+1. **Disconnect all OminaX SSH environments for this home** on every desktop before stopping the service. Keep them disconnected on every desktop until recovery is complete, so a desktop SSH environment does not reconnect and start another server against the same database while the service is stopped. Regular SSH terminals can stay open.
 2. **Stop the running service** while keeping its service definition installed:
    - If you started `__service-launcher` in the foreground, press `Ctrl-C` in its terminal.
-   - **Linux**: Run `systemctl --user stop t3code.service`. Keep the unit installed.
-   - **macOS**: Run `launchctl bootout gui/$(id -u)/com.t3tools.t3code.service`. Keep the plist (`~/Library/LaunchAgents/com.t3tools.t3code.service.plist`).
-   - **Windows**: Open Task Scheduler, find the `t3code-<domain>-<user>` task (for `%USERDOMAIN%` and `%USERNAME%`), **disable** it, and then **End** it. Keep the task.
+   - **Linux**: Run `systemctl --user stop ominax.service`. Keep the unit installed.
+   - **macOS**: Run `launchctl bootout gui/$(id -u)/io.github.aabdel0181.ominax.service`. Keep the plist (`~/Library/LaunchAgents/io.github.aabdel0181.ominax.service.plist`).
+   - **Windows**: Open Task Scheduler, find the `ominax-<domain>-<user>` task (for `%USERDOMAIN%` and `%USERNAME%`), **disable** it, and then **End** it. Keep the task.
 3. **Wait for both the launcher and server processes to exit completely** before touching the database:
-   - **Linux**: Confirm `systemctl --user status t3code.service` shows the service is inactive with no running processes.
-   - **macOS**: Confirm `launchctl print gui/$(id -u)/com.t3tools.t3code.service` reports that the service could not be found (plain `bootout` can return before shutdown finishes).
+   - **Linux**: Confirm `systemctl --user status ominax.service` shows the service is inactive with no running processes.
+   - **macOS**: Confirm `launchctl print gui/$(id -u)/io.github.aabdel0181.ominax.service` reports that the service could not be found (plain `bootout` can return before shutdown finishes).
    - **Windows**: Confirm the task shows Ready/Disabled in Task Scheduler and no `t3.exe` process for this home is still running.
 4. **Copy the database with its `-wal` and `-shm` files** (this path makes no automatic backup):
-   - **Linux / macOS** (replace `~/.t3` with your `<T3 home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
+   - **Linux / macOS** (replace `~/.ominax` with your `<OminaX home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
      ```sh
-     mkdir -m 700 ~/t3-backup && cp ~/.t3/userdata/statev2.sqlite* ~/t3-backup/
+     mkdir -m 700 ~/ominax-backup && cp ~/.ominax/userdata/statev2.sqlite* ~/ominax-backup/
      ```
-   - **Windows (PowerShell)** (replace `$HOME\.t3` with your `<T3 home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
+   - **Windows (PowerShell)** (replace `$HOME\.ominax` with your `<OminaX home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
      ```powershell
-     New-Item -ItemType Directory "$HOME\t3-backup" -ErrorAction Stop | Out-Null
-     Copy-Item "$HOME\.t3\userdata\statev2.sqlite*" "$HOME\t3-backup\" -ErrorAction Stop
+     New-Item -ItemType Directory "$HOME\ominax-backup" -ErrorAction Stop | Out-Null
+     Copy-Item "$HOME\.ominax\userdata\statev2.sqlite*" "$HOME\ominax-backup\" -ErrorAction Stop
      ```
-   Use a new backup directory name if `t3-backup` already exists so you never overwrite an earlier backup or mix `-wal` files from different runs. Verify that the main database file and any `-wal` and `-shm` files beside it were copied.
-5. **Run the update in a fresh terminal outside T3 Code** (a fresh PowerShell window on Windows):
+   Use a new backup directory name if `ominax-backup` already exists so you never overwrite an earlier backup or mix `-wal` files from different runs. Verify that the main database file and any `-wal` and `-shm` files beside it were copied.
+5. **Run the update in a fresh terminal outside OminaX** (a fresh PowerShell window on Windows):
    - **Linux / macOS**:
      ```sh
-     t3 update --yes --base-dir ~/.t3
+     ominax update --yes --base-dir ~/.ominax
      ```
    - **Windows (PowerShell)**:
      ```powershell
-     t3 update --yes --base-dir "$HOME\.t3"
+     ominax update --yes --base-dir "$HOME\.ominax"
      ```
-   Replace `~/.t3` / `$HOME\.t3` with your `<T3 home>` so an outside shell's `T3CODE_HOME` cannot redirect the update. Pass `--channel nightly` if this host tracks Nightly, or pass an exact release (`t3 update <version> --yes --base-dir <T3 home>`).
-6. **Check and repair the service**: With the updated `t3` CLI and the same `--base-dir`, check `t3 service status --base-dir <T3 home>`. If the service is stopped, disabled, or missing (including on Windows after disabling the Task Scheduler task), run `t3 service install --base-dir <T3 home>`. Once the service is running again, you can reconnect the T3 Code SSH environments from step 1.
+   Replace `~/.ominax` / `$HOME\.ominax` with your `<OminaX home>` so an outside shell's `OMINAX_HOME` cannot redirect the update. To install an exact release, pass it (`ominax update <version> --yes --base-dir <OminaX home>`).
+6. **Check and repair the service**: With the updated `ominax` CLI and the same `--base-dir`, check `ominax service status --base-dir <OminaX home>`. If the service is stopped, disabled, or missing (including on Windows after disabling the Task Scheduler task), run `ominax service install --base-dir <OminaX home>`. Once the service is running again, you can reconnect the OminaX SSH environments from step 1.

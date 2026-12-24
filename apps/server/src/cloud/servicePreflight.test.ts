@@ -131,6 +131,11 @@ it.each([
     { runningLauncherVersion: null },
     "Could not verify that the running service launcher can update safely.",
   ],
+  [
+    "an OminaX launcher from before 0.1.16-learn.6",
+    { runningLauncherVersion: "0.1.16-learn.5" },
+    "The running t3@0.1.16-learn.5 service launcher cannot update safely.",
+  ],
 ] as const)("blocks %s with short copy and a More info link", (_, trial, prefix) => {
   const result = runServicePreflight({
     databasePath: "/missing/statev2.sqlite",
@@ -146,6 +151,20 @@ it.each([
   expect(result.reason).toContain("nothing was changed");
   expect(result.reason.endsWith(moreInfo)).toBe(true);
 });
+
+// `-learn.` sorts before `-nightly.`, so OminaX launchers need their own first safe release.
+it.each(["0.1.16-learn.6", "0.1.17-learn.4"])(
+  "lets an OminaX launcher at %s update",
+  (runningLauncherVersion) => {
+    const result = runServicePreflight({
+      databasePath: "/missing/statev2.sqlite",
+      launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
+      trial: { ...noMemory, runningLauncherVersion },
+      version: "9.8.7",
+    });
+    expect(result.status).toBe("ready");
+  },
+);
 
 const makeDatabase = Effect.fn("makeDatabase")(function* () {
   const fs = yield* FileSystem.FileSystem;
