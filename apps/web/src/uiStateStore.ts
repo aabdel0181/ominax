@@ -7,6 +7,7 @@ import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const TAB_PROJECT_SCOPE_KEY = "t3code:sidebar-project-scope:v1";
+const TAB_LESSONS_ONLY_KEY = "ominax:sidebar-lessons-only:v1";
 const isEnvironmentId = Schema.is(EnvironmentId);
 const LEGACY_PERSISTED_STATE_KEYS = [
   "t3code:renderer-state:v8",
@@ -199,10 +200,26 @@ function writeTabProjectScope(projectKeys: readonly string[]): void {
   } catch {}
 }
 
+function writeTabLessonsOnly(lessonsOnly: boolean): void {
+  try {
+    window.sessionStorage.setItem(TAB_LESSONS_ONLY_KEY, JSON.stringify(lessonsOnly));
+  } catch {}
+}
+
+// The Lessons item sits in the same filter menu, so it is kept per tab as well.
+function withTabLessonsOnly(state: UiState): UiState {
+  try {
+    const raw = window.sessionStorage.getItem(TAB_LESSONS_ONLY_KEY);
+    if (raw !== null) return { ...state, sidebarLessonsOnly: JSON.parse(raw) === true };
+  } catch {}
+  writeTabLessonsOnly(state.sidebarLessonsOnly);
+  return state;
+}
+
 // Each tab keeps its own project filter across reloads. The shared copy seeds
 // new tabs and app launches, where sessionStorage starts empty.
 function readInitialState(): UiState {
-  const shared = readPersistedState() ?? initialState;
+  const shared = withTabLessonsOnly(readPersistedState() ?? initialState);
   try {
     const raw = window.sessionStorage.getItem(TAB_PROJECT_SCOPE_KEY);
     if (raw !== null) {
@@ -486,6 +503,7 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.sidebarLessonsOnly !== previous.sidebarLessonsOnly) {
     pendingPreferences.sidebarLessonsOnly = state.sidebarLessonsOnly;
+    writeTabLessonsOnly(state.sidebarLessonsOnly);
   }
   if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
     pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;

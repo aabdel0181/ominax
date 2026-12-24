@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import {
   resolvePullRequestAuthorFilter,
   type PullRequestAction,
@@ -252,7 +253,7 @@ export const make = Effect.gen(function* () {
         failure(
           "getPullRequest",
           "failed",
-          "Bitbucket sent a pull request T3 Code could not read.",
+          `Bitbucket sent a pull request ${T3_LEARN_PRODUCT_NAME} could not read.`,
         ),
       ),
     );

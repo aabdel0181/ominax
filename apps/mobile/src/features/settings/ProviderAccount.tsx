@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { canSignOutOfAcpAgent } from "@t3tools/client-runtime/acp-sessions";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
@@ -216,7 +217,7 @@ export function ProviderAccount({
             : signedOutOfAgent
               ? gt`Signed out`
               : needsExternalSetup
-                ? gt`Sign in outside ${{ product: "T3 Code" }}`
+                ? gt`Sign in outside ${{ product: T3_LEARN_PRODUCT_NAME }}`
                 : install !== null && install.kind !== "offer"
                   ? install.status
                   : isProviderCheckPending(provider)

@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import type { ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -50,8 +51,8 @@ export function codexSoundDeliveryFailure(item: McpItem, reason: "save" | "turn-
     error: {
       message:
         reason === "turn-ended"
-          ? "The turn ended before T3 Code could deliver the audio."
-          : "T3 Code could not save the generated audio.",
+          ? `The turn ended before ${T3_LEARN_PRODUCT_NAME} could deliver the audio.`
+          : `${T3_LEARN_PRODUCT_NAME} could not save the generated audio.`,
     },
     result: null,
   };

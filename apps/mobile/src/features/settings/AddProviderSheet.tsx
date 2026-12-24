@@ -674,7 +674,7 @@ function ProviderDetails(props: {
           <ListActionRow
             icon="globe"
             label={gt`More info`}
-            description={gt`We do not recommend managing multiple ${{ provider }} accounts in T3 Code.`}
+            description={gt`We do not recommend managing multiple ${{ provider }} accounts in ${{ app: T3_LEARN_PRODUCT_NAME }}.`}
             onPress={() => void tryOpenExternalUrl(MULTIPLE_ACCOUNTS_FAQ_URL, "external-link")}
           />
         </ListSection>

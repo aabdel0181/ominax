@@ -47,7 +47,11 @@ function lacksModel(
   },
   clientSettings: ClientSettings,
 ): boolean {
-  const textGeneration = key !== "defaultModelSelection" && key !== "fallbackModelSelection";
+  // T3 Learn side chats run on a provider session, like the default model, not a text generator.
+  const textGeneration =
+    key !== "defaultModelSelection" &&
+    key !== "fallbackModelSelection" &&
+    key !== "sideChatModelSelection";
   if (textGeneration) {
     const shownGenerator = textGeneratorForSelection(source.settings, instanceId);
     const generator = textGeneratorForSelection(settings, instanceId);

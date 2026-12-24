@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
 import { requireSettingsSecretLiteral } from "@t3tools/contracts/settingsSecretValue";
 import type { SourceControlProviderInfo } from "@t3tools/contracts/sourceControl";
@@ -431,8 +432,7 @@ export const make = Effect.gen(function* () {
           new BitbucketDataCenterError({
             operation,
             reason: "failed",
-            detail:
-              "Bitbucket sent a response T3 Code could not read. Check that the server URL in Settings is the address of Bitbucket itself.",
+            detail: `Bitbucket sent a response ${T3_LEARN_PRODUCT_NAME} could not read. Check that the server URL in Settings is the address of Bitbucket itself.`,
             cause,
           }),
       ),

@@ -183,13 +183,19 @@ describe("uiStateStore persistence", () => {
     const tabA = openTab();
     const tabB = openTab();
 
-    (await load(tabA)).getState().setSidebarProjectScopeKeys(["project-a"]);
+    const storeA = await load(tabA);
+    storeA.getState().setSidebarProjectScopeKeys(["project-a"]);
+    storeA.getState().setSidebarLessonsOnly(true);
     tabA.dispatchEvent(new Event("beforeunload"));
-    (await load(tabB)).getState().setSidebarProjectScopeKeys(["project-b"]);
+    const storeB = await load(tabB);
+    storeB.getState().setSidebarProjectScopeKeys(["project-b"]);
+    storeB.getState().setSidebarLessonsOnly(false);
     tabB.dispatchEvent(new Event("beforeunload"));
 
     expect((await load(tabB)).getState().sidebarProjectScopeKeys).toEqual(["project-b"]);
     expect((await load(tabA)).getState().sidebarProjectScopeKeys).toEqual(["project-a"]);
+    expect((await load(tabB)).getState().sidebarLessonsOnly).toBe(false);
+    expect((await load(tabA)).getState().sidebarLessonsOnly).toBe(true);
   });
 
   it("persists raw UI preferences including thread visit markers", () => {

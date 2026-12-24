@@ -11,7 +11,12 @@ export function findEsmImportsOfExternalPackages(source: string): ReadonlyArray<
     false,
     ts.ScriptKind.JS,
   );
-  const visit = (node: ts.Node): void => {
+  // A loop, not recursion: a minified chunk can nest one expression thousands deep (OminaX's
+  // pdf.js glyph table), which overflowed the call stack under the build's Effect runtime.
+  const pending: ts.Node[] = [module];
+  for (;;) {
+    const node = pending.pop();
+    if (node === undefined) break;
     const dynamic =
       ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
     const specifierNode =
@@ -29,8 +34,9 @@ export function findEsmImportsOfExternalPackages(source: string): ReadonlyArray<
         specifiers.add(specifier);
       }
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(module);
+    ts.forEachChild(node, (child) => {
+      pending.push(child);
+    });
+  }
   return [...specifiers].sort();
 }
