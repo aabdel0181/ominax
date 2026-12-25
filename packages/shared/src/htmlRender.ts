@@ -12,6 +12,7 @@ import {
   SHORTCUTS_METHOD,
   KEY_DOWN_METHOD,
   OPEN_IMAGE_METHOD,
+  SELECTION_METHOD,
   THEME_FRAGMENT_KEY,
   CONTAIN_SCROLL_FRAGMENT_KEY,
   INERT_LINKS_FRAGMENT_KEY,
@@ -26,6 +27,7 @@ import {
   bootstrap,
   escape,
   nativeOpenImage,
+  selection,
   filePreviewScroll,
 } from "./htmlRender/assets.generated.ts";
 import { graphemeCutIndex } from "./String.ts";
@@ -309,25 +311,11 @@ export const HTML_RENDER_LAYOUT_GUIDE = [
   "Let content set height; vh or height:100% on html/body is rejected or loops.",
 ].join(" ");
 
-export function readHtmlRenderSelection(data: unknown):
-  | {
-      readonly text: string;
-      readonly rect: {
-        readonly x: number;
-        readonly y: number;
-      };
-    }
-  | undefined {
-  if (typeof data !== "object" || data === null) return undefined;
-  const { jsonrpc, method, params } = data as Record<string, unknown>;
-  if (jsonrpc !== "2.0" || method !== SELECTION_CHANGED_METHOD) return undefined;
-  if (typeof params !== "object" || params === null) return undefined;
-  const { text, rect } = params as Record<string, unknown>;
-  if (typeof text !== "string" || typeof rect !== "object" || rect === null) return undefined;
-  const { x, y } = rect as Record<string, unknown>;
-  if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y))
-    return undefined;
-  return { text: text.trim(), rect: { x, y } };
+/** Any OminaX bridge report, old or new, means the page answers `htmlRenderTextRequest`. */
+export function readHtmlRenderTextReady(data: unknown): boolean {
+  if (typeof data !== "object" || data === null) return false;
+  const { jsonrpc, method } = data as Record<string, unknown>;
+  return jsonrpc === "2.0" && method === SELECTION_CHANGED_METHOD;
 }
 
 export function htmlRenderTextRequest(id: string) {
@@ -673,4 +661,28 @@ export function filePreviewRestoreScrollMessage(scroll: FilePreviewScroll) {
     method: FILE_PREVIEW_RESTORE_SCROLL_METHOD,
     params: { x: scroll.x, y: scroll.y },
   } as const;
+}
+
+export const HTML_RENDER_SELECTION_PARAM = "t3-selection";
+export const HTML_RENDER_SELECTION_SCRIPT = `<script>${selection}</script>`;
+export const HTML_RENDER_NATIVE_SELECTION_SCRIPT = `${selection}true;`;
+
+export function readHtmlRenderSelection(data: unknown) {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { jsonrpc, method, params } = data as Record<string, unknown>;
+  if (jsonrpc !== "2.0" || method !== SELECTION_METHOD) return undefined;
+  if (typeof params !== "object" || params === null) return undefined;
+  const { text, left, top, bottom } = params as Record<string, unknown>;
+  if (
+    typeof text !== "string" ||
+    text.length > 8001 ||
+    typeof left !== "number" ||
+    !Number.isFinite(left) ||
+    typeof top !== "number" ||
+    !Number.isFinite(top) ||
+    typeof bottom !== "number" ||
+    !Number.isFinite(bottom)
+  )
+    return undefined;
+  return text.trim() ? { text, left, top, bottom } : null;
 }

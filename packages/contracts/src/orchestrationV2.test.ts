@@ -35,6 +35,7 @@ import {
   OrchestrationV2SubscribeThreadInput,
   OrchestrationV2ThreadHistoryPage,
   OrchestrationV2ThreadShellJson,
+  OrchestrationV2ThreadLaunchWorkspaceStrategy,
   OrchestrationV2TurnItem,
   OrchestrationV2TurnItemJson,
   SIDE_CHAT_CONTEXT_FALLBACK_HANDOFF_TITLE,
@@ -66,6 +67,19 @@ const decodeOrchestrationV2ProviderCapabilities = Schema.decodeUnknownSync(
 );
 
 describe("orchestration V2 contracts", () => {
+  it("preserves trailing spaces in picked repository paths", () => {
+    const codec = Schema.toCodecJson(OrchestrationV2ThreadLaunchWorkspaceStrategy);
+    const decode = Schema.decodeUnknownSync(codec);
+    const encode = Schema.encodeSync(codec);
+    const strategy = {
+      type: "worktree",
+      baseRef: "main",
+      repositories: [{ path: "/shop/ui " }],
+    };
+
+    expect(encode(decode(strategy))).toEqual(strategy);
+  });
+
   it("decodes thread event types from a newer server as skippable items", () => {
     const decodeWireItems = Schema.decodeUnknownSync(
       Schema.toCodecJson(Schema.Array(OrchestrationV2RpcSchemas.subscribeThread.output)),

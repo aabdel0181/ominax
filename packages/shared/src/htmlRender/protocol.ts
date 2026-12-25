@@ -5,7 +5,7 @@ export const SIZE_CHANGED_METHOD = "ui/notifications/size-changed";
 export const SHORTCUTS_METHOD = "t3/notifications/shortcuts";
 export const KEY_DOWN_METHOD = "t3/notifications/keydown";
 export const OPEN_IMAGE_METHOD = "t3/notifications/open-image";
-// OminaX: Ask in side chat reads the frame's selection and text.
+// OminaX: Ask in side chat reads the page's text; released OminaX clients read selections here.
 export const SELECTION_CHANGED_METHOD = "t3/notifications/selection-changed";
 export const GET_TEXT_METHOD = "t3/get-text";
 
@@ -18,3 +18,4 @@ export const INERT_LINKS_FRAGMENT_KEY = "t3-inert-links";
 export const FILE_PREVIEW_SCROLL_METHOD = "t3/notifications/file-preview-scroll";
 export const FILE_PREVIEW_RESTORE_SCROLL_METHOD = "t3/file-preview/restore-scroll";
 export const FILE_PREVIEW_SCROLL_RESTORED_METHOD = "t3/notifications/file-preview-scroll-restored";
+export const SELECTION_METHOD = "t3/notifications/selection";

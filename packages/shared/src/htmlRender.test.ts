@@ -215,14 +215,14 @@ it.each([
     reader: readHtmlRenderSelection,
     message: {
       jsonrpc: "2.0",
-      method: "t3/notifications/selection-changed",
-      params: { text: "selected", rect: { x: 1, y: 2 } },
+      method: "t3/notifications/selection",
+      params: { text: "selected", left: 1, top: 2, bottom: 3 },
     },
-    expected: { text: "selected", rect: { x: 1, y: 2 } },
+    expected: { text: "selected", left: 1, top: 2, bottom: 3 },
     invalid: {
       jsonrpc: "2.0",
-      method: "t3/notifications/selection-changed",
-      params: { text: "selected", rect: { x: 1, y: NaN } },
+      method: "t3/notifications/selection",
+      params: { text: "selected", left: 1, top: NaN, bottom: 3 },
     },
   },
   {

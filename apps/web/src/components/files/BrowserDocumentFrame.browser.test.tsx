@@ -1,6 +1,7 @@
 import {
   FILE_PREVIEW_SCROLL_SCRIPT,
   HTML_RENDER_ESCAPE_SCRIPT,
+  HTML_RENDER_SELECTION_SCRIPT,
   injectHtmlRenderBootstrap,
   readFilePreviewScroll,
 } from "@t3tools/shared/htmlRender";
@@ -38,6 +39,7 @@ vi.mock(import("~/state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
   const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
   const keybindings = compileResolvedKeybindingsConfig([
+    { key: "ctrl+shift+u", command: "chat.citeSelection" },
     { key: "mod+shift+]", command: "thread.next" },
     { key: "mod+f", command: "preview.find", when: "previewFocus" },
     { key: "mod+f", command: "chat.find", when: "!previewFocus" },
@@ -52,6 +54,78 @@ const sizeChanged = (height: number) => ({
 });
 
 describe("HtmlRenderDocument", () => {
+  it("offers the same selection toolbar for preview text as for replies", async () => {
+    const html = injectHtmlRenderBootstrap(
+      '<!doctype html><html><body style="margin:0;height:1500px"><span style="position:absolute;top:276px">Revenue</span></body></html>',
+    );
+    const src = URL.createObjectURL(
+      new Blob([html, HTML_RENDER_SELECTION_SCRIPT], { type: "text/html" }),
+    );
+    using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
+    const onCite = vi.fn(() => true);
+    const onAskInSideChat = vi.fn(() => true);
+    await using screen = await render(
+      <div data-testid="scrollport" style={{ height: 300, overflowY: "auto" }}>
+        <div className="relative" style={{ height: 1500 }}>
+          <HtmlRenderDocument
+            src={src}
+            title="Chart"
+            className="block size-full"
+            onCite={onCite}
+            onAskInSideChat={onAskInSideChat}
+          />
+        </div>
+      </div>,
+    );
+    const revenue = page.frameLocator(screen.getByTitle("Chart")).getByText("Revenue");
+    await revenue.dblClick();
+    const cite = screen.getByRole("button", { name: "Cite selection in composer" });
+    await expect.element(cite).toBeVisible();
+    const menu = screen.getByRole("toolbar", { name: "Selection actions" });
+    expect(menu.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      screen.getByTestId("scrollport").element().getBoundingClientRect().bottom,
+    );
+    await menu.getByRole("button", { name: "Ask in side chat" }).click();
+    expect(onAskInSideChat).toHaveBeenCalledWith("Revenue");
+    expect(onCite).not.toHaveBeenCalled();
+    await expect.element(menu).not.toBeInTheDocument();
+    await revenue.click();
+    await revenue.dblClick();
+    await expect.element(cite).toBeVisible();
+    await userEvent.keyboard("{Tab}");
+    await expect.element(cite).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onCite).toHaveBeenCalledWith("Revenue");
+    await expect.element(cite).not.toBeInTheDocument();
+
+    await revenue.dblClick();
+    await expect.element(cite).toBeVisible();
+    const chord = { modifiers: 10, key: "U", code: "KeyU", windowsVirtualKeyCode: 85 };
+    await cdp().send("Input.dispatchKeyEvent", { ...chord, type: "rawKeyDown" });
+    await expect.element(menu).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await cdp().send("Input.dispatchKeyEvent", { ...chord, type: "keyUp" });
+    expect(onCite).toHaveBeenCalledTimes(1);
+
+    await revenue.click();
+    await revenue.dblClick();
+    await expect.element(cite).toBeVisible();
+    await cdp().send("Input.dispatchKeyEvent", { ...chord, type: "rawKeyDown" });
+    await expect.element(menu).toHaveFocus();
+    await cdp().send("Input.dispatchKeyEvent", { ...chord, type: "keyUp" });
+    await vi.waitFor(() => expect(onCite).toHaveBeenCalledTimes(2));
+    await expect.element(cite).not.toBeInTheDocument();
+
+    await revenue.dblClick();
+    await expect.element(cite).toBeVisible();
+    await userEvent.keyboard("{Control>}{Shift>}{u>}");
+    await expect.element(menu).toHaveFocus();
+    await userEvent.keyboard("{/Shift}{/Control}");
+    expect(onCite).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard("{/u}");
+    await vi.waitFor(() => expect(onCite).toHaveBeenCalledTimes(3));
+  });
+
   it("focuses the fullscreen document and closes on an unhandled Escape", async () => {
     const reported = vi.fn();
     const listener = new AbortController();
@@ -470,7 +544,7 @@ function AskableEmbed({
   onAskInSideChat,
 }: {
   src: string;
-  onAskInSideChat: (text: string) => void;
+  onAskInSideChat: (text: string) => boolean;
 }) {
   const documentRef = useRef<HtmlRenderDocumentHandle>(null);
   const [bridgeReady, setBridgeReady] = useState(false);
@@ -507,26 +581,28 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
         document.dispatchEvent(new Event("selectionchange"));
         return;
       }
-      if (event.data === "move-selection") { parent.postMessage({ jsonrpc: "2.0", method: "t3/notifications/selection-changed", params: { text: "observation space", rect: { x: 8, y: 100000 } } }, "*"); return; }
       if (event.data !== "forge-selection") return;
-      parent.postMessage({ jsonrpc: "2.0", method: "t3/notifications/selection-changed", params: { text: "forged", rect: { x: 8, y: 8 } } }, "*");
+      parent.postMessage({ jsonrpc: "2.0", method: "t3/notifications/selection", params: { text: "forged", left: 8, top: 8, bottom: 28 } }, "*");
     });
-  </script>`);
+  </script>`) + HTML_RENDER_SELECTION_SCRIPT;
   const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
-  const onAskInSideChat = vi.fn();
+  const onAskInSideChat = vi.fn(() => true);
   const onContentHeight = vi.fn();
   await using screen = await render(
     <div data-testid="embed-scroll-container" style={{ height: 260, overflow: "auto" }}>
       <div style={{ paddingLeft: 400 }}>
         <button type="button">Outside embed</button>
       </div>
-      <HtmlRenderDocument
-        src={src}
-        title="Selection diagram"
-        onAskInSideChat={onAskInSideChat}
-        onContentHeight={onContentHeight}
-      />
+      {/* Callers place the frame in a positioned box, which the selection menu is placed in. */}
+      <div className="relative">
+        <HtmlRenderDocument
+          src={src}
+          title="Selection diagram"
+          onAskInSideChat={onAskInSideChat}
+          onContentHeight={onContentHeight}
+        />
+      </div>
       <div style={{ height: 400 }} />
     </div>,
   );
@@ -559,8 +635,6 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
   scroller.scrollTop = 50;
   await vi.waitFor(() => expect(frame.getBoundingClientRect().top).toBe(frameTop - 50));
   expect(document.activeElement).toBe(frame);
-  await expect.element(ask).not.toBeInTheDocument();
-  await userEvent.keyboard("{Control>}a{/Control}");
   await expect.element(ask).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await expect.element(ask).not.toBeInTheDocument();
@@ -568,6 +642,7 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
   await expect.element(ask).toBeVisible();
   frame.contentWindow?.postMessage("scroll-selection", "*");
   await expect.element(ask).not.toBeInTheDocument();
+  frame.contentWindow?.postMessage("clear-selection", "*");
   await userEvent.keyboard("{Control>}a{/Control}");
   await expect.element(ask).toBeVisible();
   await screen.getByRole("button", { name: "Outside embed" }).click();
@@ -584,7 +659,7 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
       (event) => {
         if (
           event.source === frame.contentWindow &&
-          event.data?.method === "t3/notifications/selection-changed"
+          event.data?.method === "t3/notifications/selection"
         )
           posted = event.data.params?.text;
       },
@@ -598,13 +673,6 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
     frame.contentWindow?.postMessage("restore-selection", "*");
     await expect.element(ask).toBeVisible();
   }
-  frame.contentWindow?.postMessage("move-selection", "*");
-  await vi.waitFor(() =>
-    expect(
-      page.getByRole("toolbar", { name: "Selection actions" }).element().getBoundingClientRect()
-        .top,
-    ).toBe(window.innerHeight - 40),
-  );
   {
     using _inactive = vi.spyOn(navigator.userActivation, "isActive", "get").mockReturnValue(false);
     frame.contentWindow?.postMessage("clear-selection", "*");
@@ -616,12 +684,14 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
   expect(onAskInSideChat).toHaveBeenCalledWith("observation space");
   await expect.element(ask).not.toBeInTheDocument();
   await screen.rerender(
-    <HtmlRenderDocument
-      src={src}
-      title="Pending selection"
-      onAskInSideChat={onAskInSideChat}
-      askPending
-    />,
+    <div className="relative">
+      <HtmlRenderDocument
+        src={src}
+        title="Pending selection"
+        onAskInSideChat={onAskInSideChat}
+        askPending
+      />
+    </div>,
   );
   await screen.getByTitle("Pending selection").click();
   await userEvent.keyboard("{Control>}a{/Control}");
@@ -630,16 +700,23 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
   (ask.element() as HTMLButtonElement).click();
   expect(onAskInSideChat).toHaveBeenCalledTimes(2);
   const longSrc = URL.createObjectURL(
-    new Blob([injectHtmlRenderBootstrap(`<p>${"x".repeat(4001)}</p>`)], { type: "text/html" }),
+    new Blob(
+      [injectHtmlRenderBootstrap(`<p>${"x".repeat(4001)}</p>`), HTML_RENDER_SELECTION_SCRIPT],
+      {
+        type: "text/html",
+      },
+    ),
   );
   using _longUrl = { [Symbol.dispose]: () => URL.revokeObjectURL(longSrc) };
   await screen.rerender(
-    <HtmlRenderDocument
-      key={longSrc}
-      src={longSrc}
-      title="Long selection"
-      onAskInSideChat={onAskInSideChat}
-    />,
+    <div className="relative">
+      <HtmlRenderDocument
+        key={longSrc}
+        src={longSrc}
+        title="Long selection"
+        onAskInSideChat={onAskInSideChat}
+      />
+    </div>,
   );
   await screen.getByTitle("Long selection").click();
   await userEvent.keyboard("{Control>}a{/Control}");
@@ -650,12 +727,13 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
 });
 
 it("asks about the title and visible embed text from its corner button", async () => {
-  const html = injectHtmlRenderBootstrap(
-    '<p>observation space</p><p hidden>Hidden text</p><script>const secret = "script text";</script>',
-  );
+  const html =
+    injectHtmlRenderBootstrap(
+      '<p>observation space</p><p hidden>Hidden text</p><script>const secret = "script text";</script>',
+    ) + HTML_RENDER_SELECTION_SCRIPT;
   const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
-  const onAskInSideChat = vi.fn();
+  const onAskInSideChat = vi.fn(() => true);
   await using screen = await render(<AskableEmbed src={src} onAskInSideChat={onAskInSideChat} />);
   await screen.getByRole("button", { name: "Ask in side chat" }).click();
   await vi.waitFor(() =>
@@ -710,7 +788,7 @@ it("asks about the title and visible embed text from its corner button", async (
   expect(onAskInSideChat).toHaveBeenLastCalledWith("observation space");
 });
 
-it("hides the corner action for an older embed without the selection bridge", async () => {
+it("hides the corner action for an older embed without the text bridge", async () => {
   const html = `<p>Older diagram</p><script>parent.postMessage(${JSON.stringify(sizeChanged(321))}, "*");</script>`;
   const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };

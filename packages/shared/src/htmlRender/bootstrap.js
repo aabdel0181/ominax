@@ -1,7 +1,7 @@
 import { listenForImages } from "./openImage.js";
 import { containedScrollIntoView } from "./scrollIntoView.js";
-import { listenForSelection } from "./selection.js";
 import { listenForShortcuts } from "./shortcuts.js";
+import { listenForSideChat } from "./sideChatBridge.js";
 import {
   CONTAIN_SCROLL_FRAGMENT_KEY,
   HOST_CONTEXT_CHANGED_METHOD,
@@ -144,7 +144,7 @@ if (sheet) {
   );
   if (window.parent !== window) {
     if (containScroll) Element.prototype.scrollIntoView = containedScrollIntoView;
-    listenForSelection();
+    listenForSideChat();
     reportSize();
     listenForImages((message) => window.parent.postMessage(message, "*"));
     listenForShortcuts();
