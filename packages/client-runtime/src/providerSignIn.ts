@@ -1,5 +1,6 @@
 import type { ProviderAuthState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { type M, mSource, type Msg, msg } from "gt-i18n";
 
 import { getProviderClient } from "./providerClients.ts";
@@ -98,13 +99,13 @@ export function providerAccountStatus(
   if (signsInOutsideApp(provider, auth)) {
     return resolve(
       provider.auth.status === "unauthenticated"
-        ? msg`Sign in to ${{ provider: name }} outside T3 Code.`
-        : msg`If ${{ provider: name }} needs an account, sign in outside T3 Code.`,
+        ? msg`Sign in to ${{ provider: name }} outside ${{ app: T3_LEARN_PRODUCT_NAME }}.`
+        : msg`If ${{ provider: name }} needs an account, sign in outside ${{ app: T3_LEARN_PRODUCT_NAME }}.`,
     );
   }
   if (!provider.installed) return resolve(msg`Install ${{ provider: program }} to sign in.`);
   if (provider.auth.status === "unknown") {
-    return resolve(msg("T3 Code can't tell whether you're signed in."));
+    return resolve(msg`${{ app: T3_LEARN_PRODUCT_NAME }} can't tell whether you're signed in.`);
   }
   if (providerUsesCredentials(provider)) return resolve(msg("Not connected."));
   return resolve(

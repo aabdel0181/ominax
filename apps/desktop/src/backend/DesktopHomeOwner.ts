@@ -277,9 +277,7 @@ export const serviceOwnedHomePrompt = (): Electron.MessageBoxOptions => ({
   type: "warning",
   message: m(msg("Turn off local environment?")),
   detail: m(
-    msg(
-      "The background service is already running, so T3 Code can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.",
-    ),
+    msg`The background service is already running, so ${{ app: T3_LEARN_PRODUCT_NAME }} can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.`,
   ),
   buttons: [m(msg("Turn off and open")), m(msg({ context: "button, quits the app" })`Quit`)],
   defaultId: TURN_OFF_LOCAL_ENVIRONMENT_RESPONSE,

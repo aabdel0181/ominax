@@ -105,7 +105,7 @@ export interface SideChatComposerHandle {
   readonly insertTextAtEnd: (text: string) => boolean;
   readonly citeAssistantText: (
     citation: AssistantCitation,
-    sourceAnchor: AssistantCitationSourceAnchor,
+    sourceAnchor?: AssistantCitationSourceAnchor,
   ) => boolean;
 }
 
@@ -502,13 +502,15 @@ export function SideChatComposer(props: {
       const snippet = formatAssistantCitationForComposer(citation, citation.comment);
       const next = appendComposerSnippet(current, snippet);
       const citationStart = next.length - snippet.length;
-      editor.requestCitationComment({
-        previousValue: current,
-        value: next,
-        citationStart,
-        sourceAnchor,
-        insertedSpaces: { before: citationStart > current.length, after: true },
-      });
+      if (sourceAnchor) {
+        editor.requestCitationComment({
+          previousValue: current,
+          value: next,
+          citationStart,
+          sourceAnchor,
+          insertedSpaces: { before: citationStart > current.length, after: true },
+        });
+      }
       writePrompt(next, next.length);
       return true;
     },

@@ -64,6 +64,7 @@ import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthentication
 import { useSecretSources } from "./SecretSourceInput";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./settingsLayout";
+import { APP_BASE_NAME } from "~/branding";
 
 const CODEX_DRIVER_KIND = ProviderDriverKind.make("codex");
 const ACP_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
@@ -200,7 +201,7 @@ function CodexAccountChoice({
     {
       value: "chatgpt",
       title: gt`ChatGPT account`,
-      description: gt`T3 Code installs its own copy of Codex and signs it in with your browser.`,
+      description: gt`${{ app: APP_BASE_NAME }} installs its own copy of Codex and signs it in with your browser.`,
     },
   ] as const;
   return (

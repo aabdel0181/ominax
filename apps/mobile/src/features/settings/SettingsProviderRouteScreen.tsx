@@ -76,6 +76,7 @@ import { ProviderAccount } from "./ProviderAccount";
 import { ProviderProgramSection, ProviderVersionSection } from "./ProviderProgram";
 import { ProviderUsageAccess } from "./ProviderUsageAccess";
 import { useProviderInstanceEditor } from "./useProviderInstanceEditor";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 export function SettingsProviderRouteScreen({
   route,
@@ -484,7 +485,7 @@ function ProviderDetail(props: {
             title={gt`Runtime`}
             footer={
               (row.driver === "grok" ? provider?.unavailableReason : undefined) ??
-              gt`This provider uses ${{ driver: String(row.driver) }}, which this version of T3 Code doesn't include. Its settings are kept.`
+              gt`This provider uses ${{ driver: String(row.driver) }}, which this version of ${{ app: T3_LEARN_PRODUCT_NAME }} doesn't include. Its settings are kept.`
             }
           >
             <ListRowLayout label={gt`Driver`} detail={String(row.driver)} />
