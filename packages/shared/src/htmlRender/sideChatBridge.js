@@ -1,7 +1,7 @@
 import { GET_TEXT_METHOD, SELECTION_CHANGED_METHOD } from "./protocol.ts";
 
-// OminaX: answers the whole-picture Ask with the page text. Selection reports here are for
-// released OminaX clients; current ones read selections from selection.js and these only as ready.
+// OminaX: answers the whole-picture Ask with the page text. Clients read selections from these
+// reports only where the server appended no selection.js, and released OminaX clients always.
 export function listenForSideChat() {
   let pointerDown = false;
   let timer;

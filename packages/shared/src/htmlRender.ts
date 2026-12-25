@@ -324,12 +324,11 @@ export function readHtmlRenderBridgeReport(
   const { text, rect } = (params ?? {}) as Record<string, unknown>;
   const { x, y } = (rect ?? {}) as Record<string, unknown>;
   return typeof text === "string" &&
-    text.length <= 8001 &&
     typeof x === "number" &&
     Number.isFinite(x) &&
     typeof y === "number" &&
     Number.isFinite(y)
-    ? { text: text.trim(), x, y }
+    ? { text: text.trim().slice(0, 8001), x, y }
     : { text: "", x: 0, y: 0 };
 }
 

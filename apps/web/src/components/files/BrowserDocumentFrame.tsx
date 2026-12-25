@@ -614,7 +614,9 @@ export function HtmlRenderDocument({
             top: bridgeReport.y,
             bottom: bridgeReport.y + 20,
           };
-      if (active === frame && view.navigator.userActivation?.isActive !== false) {
+      // An empty report (a click, Escape, scroll or a new page) means the held selection is gone.
+      if (!bridgeReport.text) heldSelection.current = null;
+      else if (active === frame && view.navigator.userActivation?.isActive !== false) {
         const shown = heldSelection.current ?? legacy;
         heldSelection.current = null;
         if (shown) setSelection(shown);
@@ -701,6 +703,7 @@ export function HtmlRenderDocument({
         onLoad={(event) => {
           setLoaded(true);
           setSelection(null);
+          heldSelection.current = null;
           report("hasLoaded");
           const frame = event.currentTarget;
           // A navigation can leave the frame element focused while keys still go to the old document.

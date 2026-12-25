@@ -521,6 +521,8 @@ export function SideChatComposer(props: {
         });
       }
       writePrompt(next, next.length);
+      // Without an anchor no citation comment takes focus, so the composer does.
+      if (!sourceAnchor) editor.focus();
       return true;
     },
   }));
