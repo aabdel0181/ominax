@@ -1,4 +1,4 @@
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import { T3_LEARN_PRODUCT_NAME, T3_LEARN_REPOSITORY } from "@t3tools/shared/t3LearnIdentity";
 import * as Effect from "effect/Effect";

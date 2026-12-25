@@ -1,4 +1,5 @@
-import { OrchestratorMcpFailure, isSideChatThread } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { isSideChatThread } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import { auditDownload } from "@t3tools/shared/downloadAudit";
 import { fetchCourseReference } from "../../../course/referenceFetch.ts";
@@ -7,7 +8,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller } from "../../threadAccess.ts";
 import * as WebReadRegistry from "../../WebReadRegistry.ts";
 import { WebReadToolkit } from "./tools.ts";
-import { Tool } from "effect/ai";
+import * as Tool from "effect/ai/Tool";
 
 const fail = (error: { readonly message: string }) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });

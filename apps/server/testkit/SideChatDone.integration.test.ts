@@ -2,9 +2,9 @@ import {
   CommandId,
   MessageId,
   ScheduledTaskId,
-  SIDE_CHAT_OPENING_WAIT_CAP_MS,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { SIDE_CHAT_OPENING_WAIT_CAP_MS } from "@t3tools/contracts/orchestrationV2";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";

@@ -1,5 +1,6 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type AssistantCitation, EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { type AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 
 const state = vi.hoisted(() => ({

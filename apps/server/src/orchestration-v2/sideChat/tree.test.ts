@@ -1,13 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
+import { MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
-  MessageId,
-  ProjectId,
-  ProviderInstanceId,
-  ThreadId,
   type OrchestrationV2AppThread,
   type OrchestrationV2SideChat,
   type OrchestrationV2SideChatOutcome,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 import {

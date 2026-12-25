@@ -1,4 +1,4 @@
-import type { DeviceToolVersions } from "@t3tools/contracts";
+import type { DeviceToolVersions } from "@t3tools/contracts/device";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 // npm exposes entry files before extraction completes; their presence does not prove a usable tree.
 import * as Duration from "effect/Duration";

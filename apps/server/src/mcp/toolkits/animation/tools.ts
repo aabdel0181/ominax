@@ -1,10 +1,12 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
   ANIMATION_RENDER_TOOL_NAME,
   HTML_RENDER_MAX_TITLE_LENGTH,
 } from "@t3tools/shared/htmlRender";
 import * as Schema from "effect/Schema";
-import { McpSchema, Tool, Toolkit } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 
 import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as ManimRender from "../../../animation/ManimRender.ts";

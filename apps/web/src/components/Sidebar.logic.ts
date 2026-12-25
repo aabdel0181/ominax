@@ -3,7 +3,7 @@ import {
   resolveThreadConnectionStatus,
   resolveThreadWorkingStartedAt,
 } from "@t3tools/client-runtime/state/models";
-import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
+import { isShownUnderParent, isLessonThread } from "@t3tools/client-runtime/state/threads";
 import {
   filterVisibleThreadListThreads,
   type ThreadListSection,
@@ -25,17 +25,13 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { defaultAnimateLayoutChanges, type AnimateLayoutChanges } from "@dnd-kit/sortable";
-import {
-  isSideChatThread,
-  type ContextMenuItem,
-  type EnvironmentId,
-  type ProjectId,
-  type ResolvedKeybindingsConfig,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { isSideChatThread } from "@t3tools/contracts/orchestrationV2";
 import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@t3tools/contracts/settings";
-import type { AsyncResult } from "effect/reactivity";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   effectiveSnoozed,
   hasUnseenRunFailure,
@@ -65,7 +61,6 @@ import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPic
 import { shortcutModifierStore } from "../shortcutModifierState";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
-import { isLessonThread } from "@t3tools/client-runtime/state/threads";
 import {
   isRecentThreadSwitcherOpen,
   subscribeToRecentThreadSwitcherOpen,

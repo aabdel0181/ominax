@@ -1,11 +1,13 @@
-import { type Course, OrchestratorMcpFailure, TurnItemId, type ThreadId } from "@t3tools/contracts";
+import { type Course } from "@t3tools/contracts/course";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { TurnItemId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import { Tool } from "effect/ai";
+import * as Tool from "effect/ai/Tool";
 import * as CourseService from "../../../course/CourseService.ts";
 import * as KnowledgeMap from "../../../knowledgeMap.ts";
 import { CourseIngestError, ingestCourse } from "../../../course/ingest.ts";
@@ -16,7 +18,7 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
 import { makePrepBrief } from "./prepBrief.ts";
-import { COURSE_PROGRESS_NOTE } from "./tools.ts";
+import { COURSE_PROGRESS_NOTE, CourseReferenceToolkit, CourseToolkit } from "./tools.ts";
 import { loadCaller, readThread } from "../../threadAccess.ts";
 import {
   cardAnswerId,
@@ -25,7 +27,6 @@ import {
   openLessonCardItemId,
 } from "@t3tools/shared/quizCard";
 import { lessonCardFromToolItem } from "@t3tools/shared/toolOutput";
-import { CourseReferenceToolkit, CourseToolkit } from "./tools.ts";
 
 const isCourseIngestError = Schema.is(CourseIngestError);
 const isCourseReferenceFetchError = Schema.is(CourseReferenceFetchError);

@@ -1,10 +1,13 @@
 import { Debouncer } from "@tanstack/react-pacer";
-import { EnvironmentId, PullRequestMergeMethod } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
+const TAB_PROJECT_SCOPE_KEY = "t3code:sidebar-project-scope:v1";
+const TAB_LESSONS_ONLY_KEY = "ominax:sidebar-lessons-only:v1";
 const isEnvironmentId = Schema.is(EnvironmentId);
 const LEGACY_PERSISTED_STATE_KEYS = [
   "t3code:renderer-state:v8",
@@ -189,6 +192,42 @@ function readPersistedState(): UiState | null {
   } catch {
     return null;
   }
+}
+
+function writeTabProjectScope(projectKeys: readonly string[]): void {
+  try {
+    window.sessionStorage.setItem(TAB_PROJECT_SCOPE_KEY, JSON.stringify(projectKeys));
+  } catch {}
+}
+
+function writeTabLessonsOnly(lessonsOnly: boolean): void {
+  try {
+    window.sessionStorage.setItem(TAB_LESSONS_ONLY_KEY, JSON.stringify(lessonsOnly));
+  } catch {}
+}
+
+// The Lessons item sits in the same filter menu, so it is kept per tab as well.
+function withTabLessonsOnly(state: UiState): UiState {
+  try {
+    const raw = window.sessionStorage.getItem(TAB_LESSONS_ONLY_KEY);
+    if (raw !== null) return { ...state, sidebarLessonsOnly: JSON.parse(raw) === true };
+  } catch {}
+  writeTabLessonsOnly(state.sidebarLessonsOnly);
+  return state;
+}
+
+// Each tab keeps its own project filter across reloads. The shared copy seeds
+// new tabs and app launches, where sessionStorage starts empty.
+function readInitialState(): UiState {
+  const shared = withTabLessonsOnly(readPersistedState() ?? initialState);
+  try {
+    const raw = window.sessionStorage.getItem(TAB_PROJECT_SCOPE_KEY);
+    if (raw !== null) {
+      return { ...shared, sidebarProjectScopeKeys: sanitizeStringArray(JSON.parse(raw)) };
+    }
+  } catch {}
+  writeTabProjectScope(shared.sidebarProjectScopeKeys);
+  return shared;
 }
 
 export function persistState(state: UiState): boolean {
@@ -421,7 +460,7 @@ const debouncedPersistState = new Debouncer(
 );
 
 export const useUiStateStore = create<UiStateStore>((set) => ({
-  ...(readPersistedState() ?? initialState),
+  ...readInitialState(),
   markThreadVisited: (threadId, visitedAt) =>
     set((state) => {
       const next = markThreadVisited(state, threadId, visitedAt);
@@ -460,9 +499,11 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;
+    writeTabProjectScope(state.sidebarProjectScopeKeys);
   }
   if (state.sidebarLessonsOnly !== previous.sidebarLessonsOnly) {
     pendingPreferences.sidebarLessonsOnly = state.sidebarLessonsOnly;
+    writeTabLessonsOnly(state.sidebarLessonsOnly);
   }
   if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
     pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;

@@ -4,7 +4,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import { Message, sessionBus, type MessageBus, type MessageLike } from "dbus-next";
 import * as Schema from "effect/Schema";
-import type { DesktopCaptureExtensionState } from "@t3tools/contracts";
+import type { DesktopCaptureExtensionState } from "@t3tools/contracts/ipc";
 import { T3_LEARN_PRODUCT_NAME, T3_LEARN_EXECUTABLE_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 import { GNOME_CAPTURE_FILES, GNOME_CAPTURE_UUID } from "./gnomeCaptureBundle.ts";

@@ -1822,6 +1822,16 @@ export const ServerSelfUpdateProgressEvent = Schema.Union([
 ]);
 export type ServerSelfUpdateProgressEvent = typeof ServerSelfUpdateProgressEvent.Type;
 
+/** Sections of docs/user/updating.md (GitHub heading anchors). */
+const UPDATING_TROUBLESHOOTING_SECTIONS = ["update-refused-old-service-launcher"] as const;
+export type UpdatingTroubleshootingSection = (typeof UPDATING_TROUBLESHOOTING_SECTIONS)[number];
+
+/** Server update refusals link here as "More info". */
+export function updatingTroubleshootingUrl(section: UpdatingTroubleshootingSection): string {
+  // OminaX's page: its steps name OminaX's service and home, not T3 Code's.
+  return `https://github.com/aabdel0181/ominax/blob/main/docs/user/updating.md#${section}`;
+}
+
 export class ServerSelfUpdateError extends Schema.TaggedError<ServerSelfUpdateError>()(
   "ServerSelfUpdateError",
   {

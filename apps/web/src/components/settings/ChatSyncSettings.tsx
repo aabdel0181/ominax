@@ -1,4 +1,4 @@
-import type { ChatSyncStatus } from "@t3tools/contracts";
+import type { ChatSyncStatus } from "@t3tools/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 

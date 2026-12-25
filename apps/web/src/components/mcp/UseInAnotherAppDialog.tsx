@@ -10,11 +10,11 @@ import {
   AuthAccessWriteScope,
   AuthMcpClientAccess,
   AuthRelayReadScope,
-  type EnvironmentConnectReachability,
-  type EnvironmentId,
   mcpClientScopes,
   sessionGrantsScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentConnectReachability } from "@t3tools/contracts/environmentHttp";
 import { useNavigate } from "@tanstack/react-router";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import * as Option from "effect/Option";
@@ -25,7 +25,7 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import { APP_BASE_NAME } from "~/branding";
 import { checkReachability, readLinkState } from "~/cloud/linkEnvironmentAtoms";
-import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
+import { isManagedTunnelActive } from "@t3tools/client-runtime/t3-connect-state";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { readCachedCloudLinkState } from "~/cloud/cloudLinkState";
 import { useCloudLinkController } from "~/cloud/useCloudLinkController";

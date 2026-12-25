@@ -3,11 +3,11 @@ import {
   SIDE_CHAT_DEFAULT_TEACHING_LINE,
   SIDE_CHAT_LABEL_MAX_CHARS,
   SIDE_CHAT_SUMMARIZER_INPUT_BUDGET_CHARS,
-  MessageId,
   type OrchestrationV2SideChatAnchor,
   type OrchestrationV2SideChatOpening,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { MessageId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import {

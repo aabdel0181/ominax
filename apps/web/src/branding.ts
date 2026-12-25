@@ -1,6 +1,5 @@
-import type { DesktopAppBranding } from "@t3tools/contracts";
+import type { DesktopAppBranding } from "@t3tools/contracts/ipc";
 import { T3_LEARN_PRODUCT_NAME, T3_LEARN_REPOSITORY } from "@t3tools/shared/t3LearnIdentity";
-
 import {
   formatAppDisplayName,
   resolveHostedAppChannelLabel,

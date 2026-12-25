@@ -22,6 +22,7 @@
   "2a1bb6d6e945a5e9": "Copy details",
   "36376190a4b2e0fa": "Quit",
   "8ac85f6f6b935f15": "The server wrote no output.",
+  "7ac6c5e098aabe51": "wslpath timed out waiting for WSL to respond.",
   "8b6a7c81a34ea09c": ["This version of ", ["app"], " does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update."],
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "aa6eeb9c240619e9": ["Version ", ["version"], ". ", ["app"], " tries again in the background. Logs: ", ["logDir"]],

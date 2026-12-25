@@ -18,32 +18,33 @@ import {
   type EnvironmentThreadStatus,
   type ThreadHistoryMeta,
   type ThreadSyncError,
+  quietThreadShellList,
+  threadFamilyRead,
 } from "@t3tools/client-runtime/state/threads";
 import {
   arrayElementsEqual,
   parseThreadKey,
   threadKey,
 } from "@t3tools/client-runtime/state/entities";
-import type {
-  ModelSelection,
-  ScopedProjectRef,
-  ScopedThreadRef,
-  ThreadIssueLink,
-} from "@t3tools/contracts";
 import {
   MessageId,
+  ThreadId,
   type EnvironmentId,
   type NodeId,
-  type OrchestrationV2ProjectedTurnItem,
-  type OrchestrationV2RemoteTaskChild,
-  type OrchestrationV2SideChatAnchor,
-  type OrchestrationV2ThreadShell,
-  ThreadId,
   type TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadIssueLink } from "@t3tools/contracts/issue";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2RemoteTaskChild,
+  OrchestrationV2SideChatAnchor,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
+import * as Atom from "effect/reactivity/Atom";
 import { isLineageThread } from "@t3tools/client-runtime/state/thread-relationships";
-import { Atom } from "effect/reactivity";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentProjects } from "./projects";
 import { useEnvironmentQuery } from "./query";
@@ -60,7 +61,6 @@ import {
   hasAnyThreadSubagents,
   hasSettledDelegatedChild,
 } from "@t3tools/client-runtime/state/thread-subagents";
-import { quietThreadShellList, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 
 const EMPTY_THREAD_REFS: ReadonlyArray<ScopedThreadRef> = Object.freeze([]);
 const EMPTY_VISIBLE_TURN_ITEMS: ReadonlyArray<OrchestrationV2ProjectedTurnItem> = Object.freeze([]);

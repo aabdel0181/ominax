@@ -1,4 +1,4 @@
-import type { ServerSettings } from "@t3tools/contracts";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 
 /** Older servers omit the side-chat keys instead of decoding their defaults. */
 export function hasSideChatSettings(

@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
-import { Argument, Flag } from "effect/cli";
+import * as Argument from "effect/cli/Argument";
+import * as Flag from "effect/cli/Flag";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 import type { RuntimeMode } from "../config.ts";

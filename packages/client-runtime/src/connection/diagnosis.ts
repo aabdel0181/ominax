@@ -1,7 +1,7 @@
 import {
   t3ConnectTroubleshootingUrl,
   type T3ConnectTroubleshootingSection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
 import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
 import { T3_LEARN_COMMAND, T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as DateTime from "effect/DateTime";

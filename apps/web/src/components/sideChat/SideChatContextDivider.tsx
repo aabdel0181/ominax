@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { useState } from "react";
 
 import { type TurnItemDetailSource, useTurnItemDetail } from "../../state/queries";

@@ -1,5 +1,5 @@
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
-import type { MessageId, ThreadId } from "@t3tools/contracts";
+import type { MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { MessageCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

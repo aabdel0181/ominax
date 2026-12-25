@@ -22,6 +22,7 @@
   "2a1bb6d6e945a5e9": "Details kopieren",
   "36376190a4b2e0fa": "Beenden",
   "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
+  "7ac6c5e098aabe51": "WSL hat nicht rechtzeitig auf die Anfrage von wslpath geantwortet.",
   "8b6a7c81a34ea09c": ["Diese Version von ", ["app"], " unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update."],
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "aa6eeb9c240619e9": ["Version ", ["version"], ". ", ["app"], " versucht es im Hintergrund erneut. Logs: ", ["logDir"]],

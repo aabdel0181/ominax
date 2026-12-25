@@ -1,4 +1,6 @@
-import { type Course, type KnowledgeMapEntry, ThreadId } from "@t3tools/contracts";
+import { type Course } from "@t3tools/contracts/course";
+import { type KnowledgeMapEntry } from "@t3tools/contracts/knowledgeMap";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

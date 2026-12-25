@@ -1,4 +1,4 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 
 // The URL checked is the URL fetched: no trimming here (a trimmed check would let a fetch append
 // characters an allowed link lacks). Links pulled from message text are trimmed where they're found.

@@ -3,7 +3,8 @@ import {
   deriveSideChatTree,
   type SideChatTreeRow,
 } from "@t3tools/client-runtime/state/thread-relationships";
-import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useNavigate } from "@tanstack/react-router";
 import { BookOpenIcon, MessageCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

@@ -1,5 +1,5 @@
+import type { ServerEventLoopStall } from "@t3tools/contracts/server";
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
-import type { ServerEventLoopStall } from "@t3tools/contracts";
 import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 

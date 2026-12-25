@@ -1,11 +1,11 @@
 import { assert, it } from "@effect/vitest";
+import { MessageId } from "@t3tools/contracts/baseSchemas";
 import {
-  MessageId,
   SIDE_CHAT_EXCERPT_CONTEXT_MAX_CHARS,
   SIDE_CHAT_LABEL_MAX_CHARS,
   SIDE_CHAT_SUMMARIZER_INPUT_BUDGET_CHARS,
   type OrchestrationV2SideChatOpening,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 
 import {
   SIDE_CHAT_OPENING_FRAMING,

@@ -1,4 +1,5 @@
-import { CommandId, type OrchestrationV2SideChat, type ThreadId } from "@t3tools/contracts";
+import { CommandId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2SideChat } from "@t3tools/contracts/orchestrationV2";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A deterministic digest is required for the in-memory cache key.
 import * as NodeCrypto from "node:crypto";
 import * as Cause from "effect/Cause";

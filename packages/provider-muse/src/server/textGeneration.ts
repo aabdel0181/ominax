@@ -1,12 +1,14 @@
+import { TextGenerationError } from "@t3tools/contracts/git";
 import {
   DEFAULT_TEXT_GENERATION_REASONING_EFFORT,
   MUSE_DEFAULT_MODEL,
-  type ModelSelection,
+} from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
+import {
   SIDE_CHAT_NOTE_MAX_CHARS,
   SIDE_CHAT_SUMMARY_MAX_CHARS,
-  type ServerProviderModel,
-  TextGenerationError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import type { MuseSettings } from "../settings.ts";
 import { sanitizeBranchFragment, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";

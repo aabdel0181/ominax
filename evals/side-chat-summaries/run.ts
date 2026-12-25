@@ -2,7 +2,7 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-console -- Eval runner uses Node's file, HTTP and stdout boundaries.
 import * as NodeFS from "node:fs";
 import * as NodeUtil from "node:util";
-import { SIDE_CHAT_NOTE_MAX_CHARS } from "@t3tools/contracts";
+import { SIDE_CHAT_NOTE_MAX_CHARS } from "@t3tools/contracts/orchestrationV2";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 import { buildSideChatTextPrompt } from "@t3tools/provider-core/server/textGenerationPrompts";
 import { buildSideChatOutcomeInput } from "../../apps/server/src/orchestration-v2/sideChat/notes.ts";

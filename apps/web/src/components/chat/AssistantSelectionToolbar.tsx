@@ -1,11 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
-  MessageId,
-  SIDE_CHAT_EXCERPT_MAX_CHARS,
   type AssistantCitation,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/assistantCitations";
+import { MessageId } from "@t3tools/contracts/baseSchemas";
+import { SIDE_CHAT_EXCERPT_MAX_CHARS } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { BookOpenIcon, MessageCircleQuestionIcon, QuoteIcon, Volume2Icon } from "lucide-react";
 import {

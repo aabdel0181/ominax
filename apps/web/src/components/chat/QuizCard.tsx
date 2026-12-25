@@ -25,7 +25,7 @@ import {
 } from "~/speech/useTextFieldSpeech";
 import { chooseAudioDestination, useAudioChoice } from "~/speech/voiceConsent";
 import { useEnvironment } from "~/state/environments";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Button } from "../ui/button";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Textarea } from "../ui/textarea";

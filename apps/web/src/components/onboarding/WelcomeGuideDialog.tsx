@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { supportsLessonSideChats } from "@t3tools/contracts";
+import { supportsLessonSideChats } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpIcon,

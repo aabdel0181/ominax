@@ -6,7 +6,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
@@ -50,12 +50,12 @@ import {
 } from "@t3tools/client-runtime/state/thread-groups";
 import {
   EnvironmentId,
-  MessageId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+  MessageId,
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
 import {
@@ -1166,7 +1166,7 @@ describe("resolveSidebarRouteReveal", () => {
         delegatedUnderParent: new Set(),
         findThread,
       }),
-    ).toEqual({ pendingKey: hiddenKey, widensScope: true });
+    ).toEqual({ pendingKey: hiddenKey, hiddenThread: hidden });
   });
 
   it("leaves the Lessons view for a newly opened thread that is not a lesson", () => {
@@ -1181,7 +1181,7 @@ describe("resolveSidebarRouteReveal", () => {
         learningProjectKeys,
         delegatedUnderParent: new Set(),
         findThread,
-      }).widensScope;
+      }).hiddenThread !== null;
     expect(resolve(new Set())).toBe(true);
     expect(resolve(new Set(["environment-test:project-other"]))).toBe(false);
   });

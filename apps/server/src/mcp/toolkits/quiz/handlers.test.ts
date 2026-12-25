@@ -1,13 +1,7 @@
-import {
-  CourseError,
-  EnvironmentId,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-  TurnItemId,
-  type Course,
-  type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+import { CourseError, type Course } from "@t3tools/contracts/course";
+import { EnvironmentId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { type OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

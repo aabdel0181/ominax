@@ -5,7 +5,9 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeNet from "node:net";
 import * as Effect from "effect/Effect";
-import { FetchHttpClient, HttpClient, type HttpClientResponse } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 export interface DownloadAuditContext {
   readonly stateDir: string;

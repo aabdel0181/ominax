@@ -1,5 +1,5 @@
 import type { SideChatTreeRow } from "@t3tools/client-runtime/state/thread-relationships";
-import { EnvironmentId, MessageId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeSideChatThreadFixture, makeThreadFixture } from "../../test-fixtures";

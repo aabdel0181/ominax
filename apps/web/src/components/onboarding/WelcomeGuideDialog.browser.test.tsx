@@ -1,6 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
-import { AtomRegistry } from "effect/reactivity";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

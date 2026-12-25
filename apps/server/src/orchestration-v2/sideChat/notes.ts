@@ -4,8 +4,8 @@ import {
   type OrchestrationV2ContextHandoff,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2TurnItem,
-  type RunId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { type RunId } from "@t3tools/contracts/baseSchemas";
 import {
   sanitizeSideChatText,
   splitsSurrogatePair,

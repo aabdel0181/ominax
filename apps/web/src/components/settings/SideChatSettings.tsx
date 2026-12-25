@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import * as Equal from "effect/Equal";
-import { SIDE_CHAT_DEFAULT_TEACHING_LINE } from "@t3tools/contracts";
+import { SIDE_CHAT_DEFAULT_TEACHING_LINE } from "@t3tools/contracts/orchestrationV2";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useEnvironmentProviders } from "../../state/environments";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
@@ -72,7 +72,11 @@ export function SideChatSettings() {
     selection?.instanceId,
     selection?.model,
   );
-  const modelDisabledReason = useScopedModelDisabledReason(settings, pickerEntries);
+  const modelDisabledReason = useScopedModelDisabledReason(
+    "sideChatModelSelection",
+    settings,
+    pickerEntries,
+  );
   const seedSelection = resolveProjectDefaultProviderModelSelection(providers, settings, null);
   const [skillDraft, setSkillDraft] = useState("");
   const [draft, setDraft] = useState(supportsSideChatSettings ? settings.sideChatSkills : []);

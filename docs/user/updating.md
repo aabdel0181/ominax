@@ -47,12 +47,13 @@ Each server checks npm/Homebrew/pnpm using its own local registry and proxy sett
 
 Open **Settings → Providers** and click **Update now** on individual providers or **Update all** across connected environments. Running chats keep using their current CLI until they end; new sessions and model catalogs refresh automatically. (Provider update checks in **Settings → Maintenance** must be enabled to fetch model catalog updates.)
 
-Turn on **Automatically update provider CLIs** in **Settings → Providers → Advanced** to install compatible updates per environment when no agent is working or waiting for your approval. A new release is installed once it has been out for a day, and a failed update is retried once a day later (requires provider update checks).
+Turn on **Automatically update provider CLIs** (**Automatic updates** on mobile) in **Settings → Providers → Advanced** to install compatible updates per environment when no agent is working or waiting for your approval. A new release is installed once it has been out for a day, and a failed update is retried once a day later (requires provider update checks).
 
 ## Mobile updates
 
-- Update connected environments and providers from **Settings → Environments** on mobile.
+- Update connected environments and providers from **Settings → Environments** on mobile. A provider's own page in **Settings → Providers** can also install a recommended version and copy the update command, and **Update all** at the top of **Providers** updates every provider that is behind on the environments you have selected. It leaves out environments you can only view and installations T3 Code can't update itself, and it is hidden while a project is selected.
 - Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
+- When a newer store release has been out for about half a day and your device has not installed it, the thread list shows **Update available**. Dismissing it hides that release; **Settings → About** keeps the link.
 
 ## Troubleshooting
 
@@ -64,3 +65,61 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
   3. Run the command from the message (`ominax update --yes --base-dir <OminaX home>`). It returns right away and the service finishes the upgrade; follow "Upgrading database (N of M)" in `userdata/logs/boot-service.log` in that OminaX home. If the upgrade is interrupted, finished steps are kept and only the interrupted one starts over. Later updates can run from the app again, however long the database upgrade takes.
 - **macOS Alpha → Beta**: Open `/Applications/T3 Code (Beta).app` manually and re-pin it to the Dock.
 - **Desktop won't start?** If the recovery window reports an incompatible migration history, use the build that last wrote to the database or install a compatible update. Select **Update** if available or **Copy details** for a bug report.
+
+### Update refused: old service launcher
+
+An app update replaces the server process, but an older background service launcher keeps running until the service restarts. Launchers from before `0.1.16-learn.6` (or launchers whose version cannot be verified) can damage the database if an update rolls back, so OminaX refuses the remote update and leaves everything running unchanged.
+
+#### If the error gives an `ominax service restart` command
+
+Your service definition already points to a safe launcher, and only the old launcher process is still running. Run the `ominax service restart` command from the error on the server machine (keeping its `--base-dir` flag if shown), wait for the server to reconnect, and update from the app again. You do not need the manual steps below.
+
+#### Manual update on the server
+
+Use these steps when a restart is not enough or the running launcher could not be verified.
+
+> **Warning:** This manual update path makes **no automatic database backup**. Do not skip the backup step below.
+
+First, identify the OminaX home directory (`<OminaX home>`) and database path for the service:
+
+- The default OminaX home is `~/.ominax` on Linux/macOS and `%USERPROFILE%\.ominax` on Windows (`$HOME\.ominax` in PowerShell).
+- If the service uses a custom home, run `ominax service status` or inspect the installed service definition:
+  - **Linux**: Check `T3CODE_HOME` in `systemctl --user cat ominax.service` (`~/.config/systemd/user/ominax.service`).
+  - **macOS**: Check `T3CODE_HOME` in `~/Library/LaunchAgents/io.github.aabdel0181.ominax.service.plist`.
+  - **Windows**: Check the `--base-dir` argument in the `ominax-<domain>-<user>` task's action in Task Scheduler.
+- The database is `<OminaX home>/userdata/statev2.sqlite` (versions before `0.1.0` use `state.sqlite`).
+
+Then follow these steps in order:
+
+1. **Disconnect all OminaX SSH environments for this home** on every desktop before stopping the service. Keep them disconnected on every desktop until recovery is complete, so a desktop SSH environment does not reconnect and start another server against the same database while the service is stopped. Regular SSH terminals can stay open.
+2. **Stop the running service** while keeping its service definition installed:
+   - If you started `__service-launcher` in the foreground, press `Ctrl-C` in its terminal.
+   - **Linux**: Run `systemctl --user stop ominax.service`. Keep the unit installed.
+   - **macOS**: Run `launchctl bootout gui/$(id -u)/io.github.aabdel0181.ominax.service`. Keep the plist (`~/Library/LaunchAgents/io.github.aabdel0181.ominax.service.plist`).
+   - **Windows**: Open Task Scheduler, find the `ominax-<domain>-<user>` task (for `%USERDOMAIN%` and `%USERNAME%`), **disable** it, and then **End** it. Keep the task.
+3. **Wait for both the launcher and server processes to exit completely** before touching the database:
+   - **Linux**: Confirm `systemctl --user status ominax.service` shows the service is inactive with no running processes.
+   - **macOS**: Confirm `launchctl print gui/$(id -u)/io.github.aabdel0181.ominax.service` reports that the service could not be found (plain `bootout` can return before shutdown finishes).
+   - **Windows**: Confirm the task shows Ready/Disabled in Task Scheduler and no `t3.exe` process for this home is still running.
+4. **Copy the database with its `-wal` and `-shm` files** (this path makes no automatic backup):
+   - **Linux / macOS** (replace `~/.ominax` with your `<OminaX home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
+     ```sh
+     mkdir -m 700 ~/ominax-backup && cp ~/.ominax/userdata/statev2.sqlite* ~/ominax-backup/
+     ```
+   - **Windows (PowerShell)** (replace `$HOME\.ominax` with your `<OminaX home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
+     ```powershell
+     New-Item -ItemType Directory "$HOME\ominax-backup" -ErrorAction Stop | Out-Null
+     Copy-Item "$HOME\.ominax\userdata\statev2.sqlite*" "$HOME\ominax-backup\" -ErrorAction Stop
+     ```
+   Use a new backup directory name if `ominax-backup` already exists so you never overwrite an earlier backup or mix `-wal` files from different runs. Verify that the main database file and any `-wal` and `-shm` files beside it were copied.
+5. **Run the update in a fresh terminal outside OminaX** (a fresh PowerShell window on Windows):
+   - **Linux / macOS**:
+     ```sh
+     ominax update --yes --base-dir ~/.ominax
+     ```
+   - **Windows (PowerShell)**:
+     ```powershell
+     ominax update --yes --base-dir "$HOME\.ominax"
+     ```
+   Replace `~/.ominax` / `$HOME\.ominax` with your `<OminaX home>` so an outside shell's `OMINAX_HOME` cannot redirect the update. To install an exact release, pass it (`ominax update <version> --yes --base-dir <OminaX home>`).
+6. **Check and repair the service**: With the updated `ominax` CLI and the same `--base-dir`, check `ominax service status --base-dir <OminaX home>`. If the service is stopped, disabled, or missing (including on Windows after disabling the Task Scheduler task), run `ominax service install --base-dir <OminaX home>`. Once the service is running again, you can reconnect the OminaX SSH environments from step 1.

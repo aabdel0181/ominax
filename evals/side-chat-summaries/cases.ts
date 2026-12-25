@@ -1,4 +1,4 @@
-import { MessageId } from "@t3tools/contracts";
+import { MessageId } from "@t3tools/contracts/baseSchemas";
 
 type LessonMessage = {
   readonly id: ReturnType<typeof MessageId.make>;

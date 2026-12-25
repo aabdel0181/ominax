@@ -6,7 +6,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as Schema from "effect/Schema";
-import type { DesktopCaptureHelperState } from "@t3tools/contracts";
+import type { DesktopCaptureHelperState } from "@t3tools/contracts/ipc";
 import {
   T3_LEARN_PRODUCT_NAME,
   T3_LEARN_EXECUTABLE_NAME,

@@ -1,4 +1,5 @@
-import type { AssistantCitation, ThreadId } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { create } from "zustand";
 
 /** A side chat this client asked for whose shell may not have arrived yet. */

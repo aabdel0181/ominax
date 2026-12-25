@@ -1,5 +1,5 @@
+import type { EnvironmentContextRecord } from "@t3tools/contracts/composerContext";
 import { APP_BASE_NAME } from "~/branding";
-import type { EnvironmentContextRecord } from "@t3tools/contracts";
 
 import { useGT } from "gt-react";
 

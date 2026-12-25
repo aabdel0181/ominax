@@ -13,6 +13,8 @@ inputs:
     default: "false"
   github-token:
     default: ""
+  artifact-ids:
+    default: ""
 runs:
   using: composite
   steps:
@@ -25,11 +27,12 @@ runs:
         pattern: ${{ inputs.pattern }}
         merge-multiple: ${{ inputs.merge-multiple }}
         github-token: ${{ inputs.github-token }}
+        artifact-ids: ${{ inputs.artifact-ids }}
 
     - if: steps.first.outcome == 'failure'
       shell: bash
       env:
-        NAME: ${{ inputs.name || inputs.pattern }}
+        NAME: ${{ inputs.name || inputs.pattern || inputs.artifact-ids }}
       run: echo "::warning::Downloading $NAME failed; retrying in 1 minute." && sleep 60
 
     - id: second
@@ -42,11 +45,12 @@ runs:
         pattern: ${{ inputs.pattern }}
         merge-multiple: ${{ inputs.merge-multiple }}
         github-token: ${{ inputs.github-token }}
+        artifact-ids: ${{ inputs.artifact-ids }}
 
     - if: steps.second.outcome == 'failure'
       shell: bash
       env:
-        NAME: ${{ inputs.name || inputs.pattern }}
+        NAME: ${{ inputs.name || inputs.pattern || inputs.artifact-ids }}
       run: echo "::warning::Downloading $NAME failed again; retrying in 5 minutes." && sleep 300
 
     - if: steps.second.outcome == 'failure'
@@ -57,3 +61,4 @@ runs:
         pattern: ${{ inputs.pattern }}
         merge-multiple: ${{ inputs.merge-multiple }}
         github-token: ${{ inputs.github-token }}
+        artifact-ids: ${{ inputs.artifact-ids }}
