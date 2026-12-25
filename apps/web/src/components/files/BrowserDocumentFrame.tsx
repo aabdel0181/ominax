@@ -28,7 +28,7 @@ import {
   htmlRenderHeightFollower,
   htmlRenderResult,
   htmlRenderTextRequest,
-  readHtmlRenderTextReady,
+  readHtmlRenderBridgeReport,
   readHtmlRenderTextResult,
   readHtmlRenderContentSize,
   readHtmlRenderImageRequest,
@@ -449,6 +449,9 @@ export function HtmlRenderDocument({
   const tooLong = selection && selection.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
   const askTooLong = !!selection && selection.text.length > SIDE_CHAT_EXCERPT_MAX_CHARS;
   const menuRef = useRef<HTMLDivElement>(null);
+  // Upstream's reporter can fire mid long-press, before the gesture that activates the frame.
+  const heldSelection = useRef<ReturnType<typeof readHtmlRenderSelection>>(null);
+  const sawSelectionReporter = useRef(false);
   const citeButtonRef = useRef<HTMLButtonElement>(null);
   const pendingCite = useRef<{
     chord: NonNullable<ReturnType<typeof readHtmlRenderKeyDown>>;
@@ -596,23 +599,43 @@ export function HtmlRenderDocument({
       if (props.onAskInSideChat?.(excerpt)) props.onSelectionHandled?.();
       return;
     }
-    if (readHtmlRenderTextReady(event.data)) {
-      props.onBridgeReady?.();
-      return;
-    }
     const active = frame.ownerDocument.activeElement;
     const view = frame.ownerDocument.defaultView ?? window;
+    const bridgeReport = readHtmlRenderBridgeReport(event.data);
+    if (bridgeReport !== undefined) {
+      props.onBridgeReady?.();
+      if (!props.onCite && !props.onAskInSideChat) return;
+      // The bridge reports at the reader's mouseup, touchend or keyup.
+      const legacy = sawSelectionReporter.current
+        ? null
+        : bridgeReport.text && {
+            text: bridgeReport.text,
+            left: bridgeReport.x,
+            top: bridgeReport.y,
+            bottom: bridgeReport.y + 20,
+          };
+      if (active === frame && view.navigator.userActivation?.isActive !== false) {
+        const shown = heldSelection.current ?? legacy;
+        heldSelection.current = null;
+        if (shown) setSelection(shown);
+      }
+      if (legacy === "" && !menuRef.current?.contains(active)) setSelection(null);
+      return;
+    }
     if (props.onCite || props.onAskInSideChat) {
       const selected = readHtmlRenderSelection(event.data);
       if (selected !== undefined) {
+        sawSelectionReporter.current = true;
+        heldSelection.current = null;
+        // A page script can select text in a focused frame; the menu also waits for the reader.
         if (
-          // A page script can select text in a focused frame; the menu also waits for the reader.
-          (active === frame &&
-            (selected === null || view.navigator.userActivation?.isActive !== false)) ||
-          (selected === null && !menuRef.current?.contains(active))
-        ) {
+          active === frame &&
+          selected !== null &&
+          view.navigator.userActivation?.isActive === false
+        )
+          heldSelection.current = selected;
+        else if (active === frame || (selected === null && !menuRef.current?.contains(active)))
           setSelection(selected);
-        }
         return;
       }
     }

@@ -1575,6 +1575,7 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
   await using _viewport = {
     [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
   };
+  using _welcomeGuide = skipLessonGuides();
   const thread = threadWithHistory("thread-65493", 1);
   using _environment = installFakeEnvironment([thread]);
   await page.viewport(700, 800);

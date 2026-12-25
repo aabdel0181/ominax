@@ -726,6 +726,32 @@ it("asks about a trusted selection inside the sandboxed embed", async () => {
   expect(onAskInSideChat).toHaveBeenCalledTimes(2);
 });
 
+it("asks about a selection on a page from a server that appends no selection reporter", async () => {
+  // A server from before 2026-12-25 serves the page with only the bridge's own reports.
+  const html = injectHtmlRenderBootstrap("<p>observation space</p>");
+  const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
+  const onAskInSideChat = vi.fn(() => true);
+  const onContentHeight = vi.fn();
+  await using screen = await render(
+    <div className="relative">
+      <HtmlRenderDocument
+        src={src}
+        title="Older server"
+        onAskInSideChat={onAskInSideChat}
+        onContentHeight={onContentHeight}
+      />
+    </div>,
+  );
+  await vi.waitFor(() => expect(onContentHeight).toHaveBeenCalled());
+  await screen.getByTitle("Older server").click();
+  await userEvent.keyboard("{Control>}a{/Control}");
+  const ask = page.getByRole("button", { name: "Ask in side chat" });
+  await expect.element(ask).toBeVisible();
+  await ask.click();
+  expect(onAskInSideChat).toHaveBeenCalledWith("observation space");
+});
+
 it("asks about the title and visible embed text from its corner button", async () => {
   const html =
     injectHtmlRenderBootstrap(

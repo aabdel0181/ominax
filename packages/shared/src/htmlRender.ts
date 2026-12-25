@@ -311,11 +311,26 @@ export const HTML_RENDER_LAYOUT_GUIDE = [
   "Let content set height; vh or height:100% on html/body is rejected or loops.",
 ].join(" ");
 
-/** Any OminaX bridge report, old or new, means the page answers `htmlRenderTextRequest`. */
-export function readHtmlRenderTextReady(data: unknown): boolean {
-  if (typeof data !== "object" || data === null) return false;
-  const { jsonrpc, method } = data as Record<string, unknown>;
-  return jsonrpc === "2.0" && method === SELECTION_CHANGED_METHOD;
+/**
+ * The OminaX bridge's selection report. Any report means the page answers `htmlRenderTextRequest`;
+ * its selection is read only where the server appended no `selection.js` (before 2026-12-25).
+ */
+export function readHtmlRenderBridgeReport(
+  data: unknown,
+): { readonly text: string; readonly x: number; readonly y: number } | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { jsonrpc, method, params } = data as Record<string, unknown>;
+  if (jsonrpc !== "2.0" || method !== SELECTION_CHANGED_METHOD) return undefined;
+  const { text, rect } = (params ?? {}) as Record<string, unknown>;
+  const { x, y } = (rect ?? {}) as Record<string, unknown>;
+  return typeof text === "string" &&
+    text.length <= 8001 &&
+    typeof x === "number" &&
+    Number.isFinite(x) &&
+    typeof y === "number" &&
+    Number.isFinite(y)
+    ? { text: text.trim(), x, y }
+    : { text: "", x: 0, y: 0 };
 }
 
 export function htmlRenderTextRequest(id: string) {

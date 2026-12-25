@@ -1,3 +1,4 @@
+import type { AttachmentAddition } from "@t3tools/client-runtime/state/attachments";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
@@ -205,13 +206,21 @@ export function SideChatComposer(props: {
       });
     }
   };
-  const addComposerImage = (image: (typeof draft.images)[number]) => {
-    if (!useComposerDraftStore.getState().addImage(sideChatRef, image)) return [];
+  const addComposerImage = (
+    image: (typeof draft.images)[number],
+    addition?: AttachmentAddition,
+  ) => {
+    if (!useComposerDraftStore.getState().addImage(sideChatRef, image, addition)) return [];
     startUploads([image]);
     return [image.id];
   };
-  const addComposerImagesToDraft = (images: (typeof draft.images)[number][]) => {
-    const ids = useComposerDraftStore.getState().addImages(sideChatRef, images);
+  const addComposerImagesToDraft = (
+    images: (typeof draft.images)[number][],
+    addition?: AttachmentAddition,
+  ) => {
+    const ids = useComposerDraftStore
+      .getState()
+      .addImages(sideChatRef, images, addition ? { addition } : undefined);
     startUploads(images.filter((image) => ids.includes(image.id)));
     return ids;
   };

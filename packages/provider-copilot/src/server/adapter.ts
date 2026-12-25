@@ -103,6 +103,7 @@ import {
 import { copilotBackgroundShell, copilotTodoSteps, isHiddenTool } from "./toolItems.ts";
 import { copilotUsageLimits } from "./usageLimits.ts";
 import { copilotUserSettings, type CopilotUserSettings } from "./userSettings.ts";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 const OPEN_TIMEOUT = "30 seconds";
 const MODELS_TIMEOUT = "10 seconds";
@@ -129,8 +130,7 @@ const CONSENT_OPTIONS = [
 ];
 
 // Copilot ends this with "update the plan based on this feedback and try again".
-const PLAN_REVIEW_FEEDBACK =
-  "The plan was submitted and the user will review it in T3 Code. It needs no changes now, so do not update or submit it again. Do not start on it. End your turn without calling more tools.";
+const PLAN_REVIEW_FEEDBACK = `The plan was submitted and the user will review it in ${T3_LEARN_PRODUCT_NAME}. It needs no changes now, so do not update or submit it again. Do not start on it. End your turn without calling more tools.`;
 
 type RequestItem =
   | Pick<
