@@ -1,3 +1,4 @@
+import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
 import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
 import {
   clearReadAloudHover,
@@ -501,6 +502,20 @@ export function HtmlRenderTimelineRow({
   const onFullscreenChange = (fullscreen: boolean) => onAppFullscreenChange(row.id, fullscreen);
   const messageId = row.anchorMessageId;
   const ask = ctx.onAskInSideChatFromEmbed;
+  const { threadRef } = ctx;
+  const selectionAction = (action: typeof ctx.onCiteAssistantText) =>
+    threadRef && action
+      ? (text: string) => action(htmlRenderCitation(threadRef, row.id, text))
+      : undefined;
+  // Upstream's side chat only when T3 Learn's is absent: one Ask action at a time.
+  const askInSideChat = ask
+    ? messageId !== null
+      ? (excerpt: string) => {
+          ask(messageId, row.htmlRender.title, excerpt);
+          return true;
+        }
+      : undefined
+    : selectionAction(ctx.onAskAssistantTextInSideChat);
 
   if (row.picturePending) {
     return (
@@ -515,19 +530,25 @@ export function HtmlRenderTimelineRow({
   }
   return (
     <div className="html-preview-lane relative min-w-0 px-1">
-      <HtmlRenderFrame
-        key={row.htmlRender.attachmentId}
-        environmentId={ctx.activeThreadEnvironmentId}
-        htmlRender={row.htmlRender}
-        threadRef={ctx.threadRef ?? undefined}
-        onFullscreenChange={onFullscreenChange}
-        askPending={ctx.askInSideChatPending}
-        onAskInSideChat={
-          messageId !== null && ask
-            ? (excerpt) => ask(messageId, row.htmlRender.title, excerpt)
-            : undefined
-        }
-      />
+      <AssistantCitationSource
+        messageId={MessageId.make(row.id)}
+        itemKey={row.id}
+        {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
+        request={ctx.citationRequest}
+        listRef={ctx.listRef}
+        textInFrame
+      >
+        <HtmlRenderFrame
+          onCite={selectionAction(ctx.onCiteAssistantText)}
+          onAskInSideChat={askInSideChat}
+          askPending={ctx.askInSideChatPending}
+          key={row.htmlRender.attachmentId}
+          environmentId={ctx.activeThreadEnvironmentId}
+          htmlRender={row.htmlRender}
+          threadRef={ctx.threadRef ?? undefined}
+          onFullscreenChange={onFullscreenChange}
+        />
+      </AssistantCitationSource>
       {/* The highlight observer needs a data-thread-find-text node to notice this row mounting. */}
       <span
         aria-hidden

@@ -10,6 +10,7 @@ import * as ChatSync from "./chatSync.ts";
 import * as KnowledgeMap from "./knowledgeMap.ts";
 import * as CourseService from "./course/CourseService.ts";
 import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
+import * as AgentPullRequestEnds from "./orchestration-v2/AgentPullRequestEnds.ts";
 import * as PullRequestWatchReactor from "./orchestration-v2/PullRequestWatchReactor.ts";
 import * as DelegatedTaskQuestionReactor from "./orchestration-v2/DelegatedTaskQuestionReactor.ts";
 import * as MilestoneHub from "./milestones/MilestoneHub.ts";
@@ -44,6 +45,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "./background/HostPowerMonitor.ts";
 import * as KeepAwake from "./background/KeepAwake.ts";
+import * as HostTimeZone from "./scheduling/HostTimeZone.ts";
 import * as ServerConfig from "./config.ts";
 import { withRootRequestSpans, withUntracedRequests } from "./http.ts";
 import * as ServerHttp from "./http.ts";
@@ -830,12 +832,20 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   AgentAwarenessRelay.layer,
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
   HeldHooksWaker.layer,
+  HostTimeZone.layer,
   layerThreadSettlementWorker,
   layerIdleCompactionWorker,
   layerLessonCardNudge,
   layerLessonPlanProgress,
   StorageCleanup.layer.pipe(
-    Layer.provide(Layer.merge(ProjectionStoreV2.layer, ThreadCommandExecutor.layer)),
+    Layer.provide(
+      Layer.mergeAll(
+        ProjectionStoreV2.layer,
+        ThreadCommandExecutor.layer,
+        RuntimeLayer.layerEventSink,
+        IdAllocator.layer,
+      ),
+    ),
   ),
   DatabaseStorage.layer.pipe(
     Layer.provide(ProjectionMaintenance.layer),
@@ -861,6 +871,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     }),
   ).pipe(
     Layer.provide(PullRequestWatchReactor.layer),
+    Layer.provide(AgentPullRequestEnds.layer),
     Layer.provide(layerPullRequestService),
     Layer.provide(ProjectionStoreV2.layer),
   ),

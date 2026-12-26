@@ -6,8 +6,6 @@ import {
 import { MessageId } from "@t3tools/contracts/baseSchemas";
 import { SIDE_CHAT_EXCERPT_MAX_CHARS } from "@t3tools/contracts/orchestrationV2";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { useGT } from "gt-react";
-import { BookOpenIcon, MessageCircleQuestionIcon, QuoteIcon, Volume2Icon } from "lucide-react";
 import {
   type MouseEvent,
   use,
@@ -29,14 +27,14 @@ import {
   observeSelectionActions,
   resolveSelectionToolbarMaxWidth,
   resolveSelectionToolbarPosition,
+  selectionClipRects,
   type SelectionPoint,
 } from "~/lib/selectionActions";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { registerSideChatSelectionOwner } from "../sideChat/sideChatSelectionRegistry";
-import { Button, type ButtonSize, type ButtonVariant } from "../ui/button";
+import { AssistantSelectionMenu } from "./AssistantSelectionMenu";
 import { usePortalContainer } from "../ui/portal-container";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
 
 // Proposed-plan text is citable, but it is not a lesson reply that can anchor a side chat.
@@ -106,7 +104,6 @@ export function AssistantSelectionToolbar({
     >;
     sourceAnchor: AssistantCitationSourceAnchor;
   } | null>(null);
-  const [focusedAction, setFocusedAction] = useState<"cite" | "read" | "ask" | "lesson">("cite");
   const toolbarRef = useRef<HTMLDivElement>(null);
   const citeButtonRef = useRef<HTMLButtonElement>(null);
   const actionsRef = useRef<ReturnType<typeof observeSelectionActions> | null>(null);
@@ -115,7 +112,6 @@ export function AssistantSelectionToolbar({
   const backgroundThread = use(BackgroundThreadContext);
   const hiddenThread = use(HiddenThreadContext);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -221,26 +217,7 @@ export function AssistantSelectionToolbar({
         if (!fragment.toString().trim()) continue;
         const lines = Array.from(fragment.getClientRects());
         if (!lines.some((line) => isSelectionRectVisible(line, [viewportRect]))) continue;
-        const clips: Pick<DOMRect, "left" | "right" | "top" | "bottom">[] = [viewportRect];
-        for (
-          let element = node.parentElement;
-          element && element !== viewport;
-          element = element.parentElement
-        ) {
-          const style = getComputedStyle(element);
-          const clipX = style.overflowX !== "visible";
-          const clipY = style.overflowY !== "visible";
-          if (!clipX && !clipY) continue;
-          const bounds = element.getBoundingClientRect();
-          const left = bounds.left + element.clientLeft;
-          const top = bounds.top + element.clientTop;
-          clips.push({
-            left: clipX ? left : -Infinity,
-            right: clipX ? left + element.clientWidth : Infinity,
-            top: clipY ? top : -Infinity,
-            bottom: clipY ? top + element.clientHeight : Infinity,
-          });
-        }
+        const clips = [viewportRect, ...selectionClipRects(node.parentElement, viewport)];
         visible = lines.some((line) => isSelectionRectVisible(line, clips));
       }
       if (!visible) {
@@ -366,153 +343,20 @@ export function AssistantSelectionToolbar({
     dismiss();
   };
   if (!onCite && !readable && !offersAskHere && !onCreateLesson) return null;
-  // One action is in the tab order; the arrow keys move between them.
-  const enabledActions = [
-    onCite && !citeTooLong ? ("cite" as const) : null,
-    readable ? ("read" as const) : null,
-    offersAskHere ? ("ask" as const) : null,
-    onCreateLesson && !askTooLong ? ("lesson" as const) : null,
-  ].filter((action) => action !== null);
-  const rovingAction = enabledActions.includes(focusedAction) ? focusedAction : enabledActions[0];
   return createPortal(
-    <div
+    <AssistantSelectionMenu
       ref={toolbarRef}
-      role="toolbar"
-      aria-label={gt`Selection actions`}
-      className={`${sheet ? "absolute" : "fixed"} z-50 flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg`}
-      onPointerDown={(event) => event.preventDefault()}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.nativeEvent.isComposing) return;
-        if (event.key === "Escape") {
-          event.preventDefault();
-          dismiss();
-          return;
-        }
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        const buttons = Array.from(
-          event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
-        );
-        const index = buttons.indexOf(event.target as HTMLButtonElement);
-        if (index === -1) return;
-        event.preventDefault();
-        const step = event.key === "ArrowRight" ? 1 : -1;
-        buttons[(index + step + buttons.length) % buttons.length]?.focus({ preventScroll: true });
-      }}
-    >
-      {onCite ? (
-        <Button
-          ref={citeButtonRef}
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={citeTooLong}
-          tabIndex={rovingAction === "cite" ? 0 : -1}
-          data-assistant-cite-action={
-            hiddenThread ? undefined : citeTooLong ? "disabled" : "enabled"
-          }
-          aria-label={
-            citeTooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`
-          }
-          onFocus={() => setFocusedAction("cite")}
-          onClick={cite}
-        >
-          <QuoteIcon aria-hidden="true" />
-          {citeTooLong
-            ? gt`Shorten selection`
-            : gt({ context: "verb, button that quotes the selected text" })`Cite`}
-        </Button>
-      ) : null}
-      {readable ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          tabIndex={rovingAction === "read" ? 0 : -1}
-          onFocus={() => setFocusedAction("read")}
-          onClick={read}
-        >
-          <Volume2Icon aria-hidden="true" />
-          {gt`Read from here`}
-        </Button>
-      ) : null}
-      {offersAskHere ? (
-        <AskInSideChatButton
-          size="sm"
-          variant="ghost"
-          tooLong={askTooLong}
-          blockedReason={askBlockedReason}
-          tabIndex={rovingAction === "ask" ? 0 : -1}
-          onFocus={() => setFocusedAction("ask")}
-          onClick={ask}
-        />
-      ) : null}
-      {onCreateLesson ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={askTooLong}
-          tabIndex={rovingAction === "lesson" ? 0 : -1}
-          aria-label={askTooLong ? gt`Shorten selection to create a lesson` : gt`Create a lesson`}
-          onFocus={() => setFocusedAction("lesson")}
-          onClick={createLesson}
-        >
-          <BookOpenIcon aria-hidden="true" />
-          {askTooLong ? gt`Shorten selection` : gt`Create a lesson`}
-        </Button>
-      ) : null}
-    </div>,
+      className={sheet ? "absolute" : "fixed"}
+      citeButtonRef={citeButtonRef}
+      tooLong={citeTooLong}
+      onCite={onCite && cite}
+      onAskInSideChat={offersAskHere ? ask : undefined}
+      askTooLong={askTooLong}
+      askBlockedReason={askBlockedReason}
+      onRead={readable ? read : undefined}
+      onCreateLesson={onCreateLesson && createLesson}
+      dismiss={dismiss}
+    />,
     sheet ?? portalContainer ?? document.body,
-  );
-}
-
-export function AskInSideChatButton({
-  size = "xs",
-  variant = "glass",
-  tooLong,
-  blockedReason,
-  tabIndex,
-  onFocus,
-  onClick,
-}: {
-  size?: ButtonSize;
-  variant?: ButtonVariant;
-  tooLong: boolean;
-  blockedReason: string | null;
-  tabIndex?: number;
-  onFocus?: () => void;
-  onClick: () => void;
-}) {
-  const gt = useGT();
-  return (
-    <Tooltip
-      onOpenChange={(_open, details) => {
-        // Focus opens the tooltip, which would otherwise swallow the Escape that dismisses.
-        if (details.reason === "escape-key") details.allowPropagation();
-      }}
-    >
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            size={size}
-            variant={variant}
-            tabIndex={tabIndex}
-            aria-disabled={blockedReason !== null || undefined}
-            aria-description={blockedReason ?? undefined}
-            aria-label={tooLong ? gt`Shorten selection to ask in side chat` : gt`Ask in side chat`}
-            onFocus={onFocus}
-            onClick={() => {
-              if (blockedReason === null) onClick();
-            }}
-          />
-        }
-      >
-        <MessageCircleQuestionIcon aria-hidden="true" />
-        {tooLong ? gt`Shorten selection` : gt`Ask in side chat`}
-      </TooltipTrigger>
-      {blockedReason ? <TooltipPopup side="top">{blockedReason}</TooltipPopup> : null}
-    </Tooltip>
   );
 }

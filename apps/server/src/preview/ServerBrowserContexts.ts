@@ -7,7 +7,9 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import type { Browser, BrowserContext, BrowserType, CDPSession, Page } from "playwright-core";
 
+import { rawAsset } from "../rawAsset.ts";
 import { sandboxDisabled } from "./PreviewBrowserHost.ts";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 
 // Playwright needs its files on disk. createRequire also resolves it from a Node SEA executable.
 const requirePlaywright = NodeModule.createRequire(import.meta.url);
@@ -15,6 +17,10 @@ const loadPlaywright = () =>
   requirePlaywright("playwright-core") as typeof import("playwright-core");
 
 const BADGE_STUB = `if (typeof WorkerNavigator === "function") for (const name of ["setAppBadge", "clearAppBadge"]) WorkerNavigator.prototype[name] = () => Promise.resolve();`;
+const PASSKEYS_SCRIPT = rawAsset("preview/passkeys.raw.js").replace(
+  "__app__",
+  T3_LEARN_PRODUCT_NAME,
+);
 
 interface CdpSession {
   send(method: string, params?: object): Promise<unknown>;
@@ -357,6 +363,7 @@ export class ServerBrowserContexts {
           await context.close().catch(Function.constVoid);
           throw new Error("The preview browser is closed.");
         }
+        await context.addInitScript(PASSKEYS_SCRIPT);
         return context;
       });
     this.contexts.set(key, pending);

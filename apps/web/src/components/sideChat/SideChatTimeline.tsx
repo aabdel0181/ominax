@@ -61,7 +61,7 @@ export function SideChatTimeline(props: {
   readonly askInSideChatPending: boolean;
   readonly onCiteAssistantText: (
     citation: AssistantCitation,
-    sourceAnchor: AssistantCitationSourceAnchor,
+    sourceAnchor?: AssistantCitationSourceAnchor,
   ) => boolean;
   /** Undefined when the connection cannot operate the thread. */
   readonly onAskInSideChat:
