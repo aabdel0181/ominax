@@ -8,6 +8,7 @@ const upToDateNightly: DesktopUpdateState = {
   enabled: true,
   status: "up-to-date",
   channel: "nightly",
+  autoUpdate: false,
   currentVersion: "0.1.18-nightly.20261226.6805",
   hostArch: "x64",
   appArch: "x64",
@@ -23,8 +24,9 @@ const upToDateNightly: DesktopUpdateState = {
   canRetry: false,
 };
 
-// This build carries the Stable package version, as a custom frontend does.
-it("reports the running Nightly app, not the custom frontend's Stable build version", async () => {
+// This build carries the Stable package version, as a custom frontend does. OminaX has one
+// update track and no track picker, so only the version is checked.
+it("reports the running Nightly app's version, not the custom frontend's Stable build version", async () => {
   using _bridge = stubGlobal("desktopBridge", {
     getAppBranding: () => null,
     getLocalEnvironmentBootstraps: () => [],
@@ -38,8 +40,6 @@ it("reports the running Nightly app, not the custom frontend's Stable build vers
   await using screen = await render(<AboutSettingsPanel />);
 
   await expect
-    .element(screen.getByRole("combobox", { name: "Update track" }))
-    .toHaveTextContent("Nightly");
-  expect.soft(screen.container.textContent).toContain(upToDateNightly.currentVersion);
-  expect.soft(screen.container.textContent).not.toContain("still runs Stable");
+    .element(screen.getByRole("button", { name: `Copy version ${upToDateNightly.currentVersion}` }))
+    .toBeVisible();
 });

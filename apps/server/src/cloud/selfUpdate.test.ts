@@ -431,17 +431,13 @@ it.layer(NodeServices.layer)("server self update", (it) => {
     }),
   );
 
+  // OminaX ignores managed update mirrors, so staging reads its own release index.
   const stagingFrom = (latest: () => string) => ({
-    policy: {
-      schemaVersion: 1,
-      organization: "Example Corp",
-      limits: { updates: { mode: "auto", feedUrl: "https://updates.example.com/" } },
-    } as const,
     httpClient: releaseHttpClient([], [], undefined, ["1.1.0", "1.2.0"]).pipe(
       HttpClient.transform((response, request) =>
-        request.url.startsWith("https://updates.example.com/latest")
+        request.url.startsWith(cliReleaseIndexPageUrl(1, 20))
           ? Effect.succeed(
-              HttpClientResponse.fromWeb(request, new Response(`version: ${latest()}`)),
+              HttpClientResponse.fromWeb(request, Response.json([{ tag_name: `v${latest()}` }])),
             )
           : response,
       ),
