@@ -16,6 +16,10 @@ export const trimmedString = (name: string) =>
 const trimmedNonEmpty = (name: string) =>
   Config.schema(Schema.Trim.pipe(Schema.check(Schema.isNonEmpty())), name);
 
+/** The XDG spec ignores relative base directories; using one would follow the working directory. */
+export const xdgBaseDirectory = (name: string) =>
+  trimmedString(name).pipe(Config.map(Option.filter((value) => value.startsWith("/"))));
+
 const optionalBoolean = (name: string) =>
   Config.Boolean(name).pipe(Config.option, Config.map(Option.getOrElse(() => false)));
 
@@ -49,8 +53,8 @@ export const resolveT3LearnHomeFromEnv = (
 
 export const DesktopConfig = Config.all({
   appDataDirectory: trimmedString("APPDATA"),
-  xdgConfigHome: trimmedString("XDG_CONFIG_HOME"),
-  xdgDataHome: trimmedString("XDG_DATA_HOME"),
+  xdgConfigHome: xdgBaseDirectory("XDG_CONFIG_HOME"),
+  xdgDataHome: xdgBaseDirectory("XDG_DATA_HOME"),
   t3Home: trimmedString("T3CODE_HOME"),
   // A packaged T3 Learn ignores T3CODE_HOME so an exported T3 Code home never becomes its own.
   t3LearnHome: trimmedNonEmpty(T3_LEARN_HOME_ENV).pipe(

@@ -1,4 +1,4 @@
-import { APP_BASE_NAME } from "~/branding";
+import { APP_BASE_NAME, APP_VERSION } from "~/branding";
 import { useAtomValue } from "@effect/atom-react";
 import { AVAILABLE_CONNECTION_STATE } from "@t3tools/client-runtime/connection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -19,10 +19,9 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type M, mSource, msg } from "gt-react";
 
-import { APP_VERSION } from "~/branding";
 import { environmentCatalog } from "~/connection/catalog";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { desktopUpdateStateAtom } from "~/state/desktopUpdate";
+import { desktopUpdateStateAtom, readRunningAppVersion } from "~/state/desktopUpdate";
 import { serverEnvironment } from "~/state/server";
 import { resolveVersionMismatch } from "~/versionSkew";
 import {
@@ -319,8 +318,12 @@ function formatUpdateEverythingToastDescription(text: string) {
   );
 }
 
-export function showUpdateEverythingResult(result: UpdateEverythingResult, m: M): void {
-  const view = getUpdateEverythingToastView(result, APP_VERSION, m);
+export function showUpdateEverythingResult(
+  result: UpdateEverythingResult,
+  m: M,
+  appVersion: string = APP_VERSION,
+): void {
+  const view = getUpdateEverythingToastView(result, appVersion, m);
   if (!view) return;
   toastManager.add(
     stackedThreadToast({
@@ -458,9 +461,12 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
   const saved = takeSavedUpdateEverythingResult();
   if (saved) {
     const handedOff = saved.handedOff ?? [];
-    showUpdateEverythingResult(
-      { ...saved, restarting: handedOff.map((server) => server.label) },
-      m,
+    void readRunningAppVersion(window.desktopBridge).then((appVersion) =>
+      showUpdateEverythingResult(
+        { ...saved, restarting: handedOff.map((server) => server.label) },
+        m,
+        appVersion,
+      ),
     );
     followHandedOffServers(handedOff, saved.trackSwitch === true, m);
   }
@@ -469,16 +475,21 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
   return appAtomRegistry.subscribe(
     desktopUpdateStateAtom,
     (result) => {
-      const notAppliedVersion =
-        AsyncResult.getOrElse(result, () => null)?.notAppliedVersion ?? null;
-      if (notAppliedVersion === null || notifiedNotAppliedVersion === notAppliedVersion) return;
+      const state = AsyncResult.getOrElse(result, () => null);
+      const notAppliedVersion = state?.notAppliedVersion ?? null;
+      if (
+        state === null ||
+        notAppliedVersion === null ||
+        notifiedNotAppliedVersion === notAppliedVersion
+      )
+        return;
       notifiedNotAppliedVersion = notAppliedVersion;
       toastManager.add(
         stackedThreadToast({
           type: "error",
           title: m(msg("Update did not apply")),
           description: m(
-            msg`${{ app: APP_BASE_NAME }} is still on ${{ current: APP_VERSION }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
+            msg`${{ app: APP_BASE_NAME }} is still on ${{ current: state.currentVersion }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
           ),
         }),
       );
