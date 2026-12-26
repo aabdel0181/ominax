@@ -131,8 +131,6 @@ s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait 
 # Check has no checkout for the retry action. Upstream tries each required download three times
 # within 7 s; the box Wi-Fi drops for minutes, so the fork adds a last try after a minute.
 s/^(            readable "\$name" \|\| \{ sleep 2 \&\& readable "\$name"; \} \|\| \{ sleep 5 \&\& readable "\$name"; \}) \|\| \{$/\1 || { sleep 60 \&\& readable "$name"; } || {/
-# The release publish (REL-107) and release notes (REL-117) of the fork have their own node tests.
-s#^(        run: node --test .*\.github/scripts/check-nightly-release\.test\.cjs .*)$#\1 .github/scripts/ominax-publish-release.test.cjs .github/scripts/ominax-release-notes.test.cjs#
 # Test Server detects its own gate, so it needs the reuse result too.
 s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
     needs: changes\
@@ -219,8 +217,9 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Electron fetch retry not applied"
 [[ $(count '^        uses: ./.github/actions/retry-upload-artifact$') -eq 4 ]] ||
   fail "upload retries not applied"
-[[ $(count 'ominax-publish-release.test.cjs .github/scripts/ominax-release-notes.test.cjs$') -eq 1 ]] ||
-  fail "release script tests not added to the script tests"
+# The fork's release script tests (REL-107, REL-117) run through upstream's glob.
+[[ $(count '^        run: node --test .github/scripts/\*.test.mjs .github/scripts/\*.test.cjs$') -eq 1 ]] ||
+  fail "script tests no longer run every .github/scripts/*.test.cjs; add the fork's release script tests"
 [[ $(count '^            /.github/actions/retry-upload-artifact/$') -eq 1 ]] ||
   fail "retry action missing from the changes checkout"
 [[ $(count '|| { sleep 60 && readable "$name"; } || {$') -eq 1 ]] ||
