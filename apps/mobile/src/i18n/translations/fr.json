@@ -7347,6 +7347,7 @@
   "60fbd9ca94b40a70": ["Raison pour ", ["title"]],
   "15cf3d003cde7ed7": [{ "i": 1, "v": "v" }, " nécessite une raison."],
   "9de4e24c9273b496": "Cette connexion peut lire les exécutions, mais pas y répondre.",
+  "600bfb092a2f69fd": ["mettez ", ["app"], " à jour sur cette machine"],
   "f1ae872f1ad79221": ["Connecter ", ["machine"]],
   "c91c0d0d26e881d1": "Pas assez de prompts.",
   "e1b3ecf86793b1be": "Votre année dans T3 Code.",

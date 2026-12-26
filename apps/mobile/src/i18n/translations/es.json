@@ -7323,6 +7323,7 @@
   "60fbd9ca94b40a70": ["Motivo de ", ["title"]],
   "15cf3d003cde7ed7": [{ "i": 1, "v": "v" }, " necesita un motivo."],
   "9de4e24c9273b496": "Esta conexión puede leer ejecuciones, pero no responderlas.",
+  "600bfb092a2f69fd": ["actualiza ", ["app"], " ahí"],
   "f1ae872f1ad79221": ["Conectar ", ["machine"]],
   "c91c0d0d26e881d1": "Muy pocos prompts.",
   "e1b3ecf86793b1be": "Tu año en T3 Code.",

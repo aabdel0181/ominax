@@ -6829,6 +6829,7 @@
   "60fbd9ca94b40a70": ["Reason for ", ["title"]],
   "15cf3d003cde7ed7": [{ "i": 1, "v": "v" }, " needs a reason."],
   "9de4e24c9273b496": "This connection can read runs but not answer them.",
+  "600bfb092a2f69fd": ["update ", ["app"], " there"],
   "f1ae872f1ad79221": ["Connect ", ["machine"]],
   "c91c0d0d26e881d1": "Not enough prompts.",
   "e1b3ecf86793b1be": "Your year in T3 Code.",

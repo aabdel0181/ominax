@@ -39,8 +39,9 @@ export function openWelcomeGuide() {
 // Subscribed on import rather than by the host: a Help menu click that has to open a window
 // delivers the action on load, long before the auth and first-run gates mount the host, and
 // Electron drops a message nobody listens for. The store holds the request until the host mounts.
+// Lazy chunks (the command palette) can first import this under a test's partial bridge.
 if (typeof window !== "undefined") {
-  window.desktopBridge?.onMenuAction((action) => {
+  window.desktopBridge?.onMenuAction?.((action) => {
     if (action === "open-welcome-guide") openWelcomeGuide();
   });
 }

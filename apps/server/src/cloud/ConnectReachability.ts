@@ -223,7 +223,7 @@ export function classifyReachability(
       return fail(
         "dns_failed",
         "The T3 Connect address is missing from public DNS.",
-        "Wait. T3 Code asks T3 Connect to publish it again after 5 minutes, and it can take 30 more to appear. If it stays, turn T3 Connect off and on in Settings.",
+        `Wait. ${T3_LEARN_PRODUCT_NAME} asks T3 Connect to publish it again after 5 minutes, and it can take 30 more to appear. If it stays, turn T3 Connect off and on in Settings.`,
       );
     }
     return fail(

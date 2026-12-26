@@ -44,8 +44,9 @@ export function seedWhatsNewForNewInstall() {
   );
 }
 
+// Optional call: lazy chunks (the command palette) can first import this under a test's partial bridge.
 if (typeof window !== "undefined") {
-  window.desktopBridge?.onMenuAction((action) => {
+  window.desktopBridge?.onMenuAction?.((action) => {
     if (action === "open-whats-new") openWhatsNew();
   });
 }
