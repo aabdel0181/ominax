@@ -779,12 +779,52 @@ function toolGroupActionCount(
   return files.size + entriesWithoutFiles;
 }
 
-function toolGroupActionLabel(
+/** A command that exits with an error still ran, so only a declined one counts as not happening. */
+function toolGroupStepDidNotHappen(
+  action: "edit" | "command",
+  entry: WorkLogPresentationEntry,
+): boolean {
+  if (entry.toolLifecycleStatus === "declined") return true;
+  if (entry.toolLifecycleStatus !== "failed") return false;
+  // Claude reports a declined call as failed and marks it as never executed.
+  return action === "edit" || entry.structuredPayload?.toolNonExecutionKind !== undefined;
+}
+
+function summarizeToolGroupAction(
   action: ToolGroupAction,
-  count: number,
+  entries: ReadonlyArray<WorkLogPresentationEntry>,
   resolve: M,
-  allFailed = false,
 ): string {
+  if (action !== "edit" && action !== "command") {
+    return toolGroupActionLabel(action, toolGroupActionCount(action, entries), resolve);
+  }
+  const happened = entries.filter((entry) => !toolGroupStepDidNotHappen(action, entry));
+  if (happened.length > 0) {
+    return toolGroupActionLabel(action, toolGroupActionCount(action, happened), resolve);
+  }
+  const count = toolGroupActionCount(action, entries);
+  return action === "edit"
+    ? resolve(
+        msg`${plural(
+          { count },
+          {
+            one: part`Tried to change ${{ count }} file`,
+            other: part`Tried to change ${{ count }} files`,
+          },
+        )}`,
+      )
+    : resolve(
+        msg`${plural(
+          { count },
+          {
+            one: part`Tried to run ${{ count }} command`,
+            other: part`Tried to run ${{ count }} commands`,
+          },
+        )}`,
+      );
+}
+
+function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M): string {
   switch (action) {
     case "link-pr":
       return resolve(
@@ -847,17 +887,6 @@ function toolGroupActionLabel(
         )}`,
       );
     case "edit":
-      if (allFailed) {
-        return resolve(
-          msg`${plural(
-            { count },
-            {
-              one: part`Tried to change ${{ count }} file`,
-              other: part`Tried to change ${{ count }} files`,
-            },
-          )}`,
-        );
-      }
       return resolve(
         msg`${plural(
           { count },
@@ -1076,30 +1105,17 @@ export function summarizeToolGroup(
     if (group) group.entries.push(entry);
     else groups.set(key, { action, t3Action, entries: [entry] });
   }
-  const summaries = [...groups].map(([action, group], index) => {
-    const succeeded = group.entries.filter((entry) => !workEntryDisplayIndicatesToolFailure(entry));
-    // A refused write changed nothing, so it isn't counted as a changed file.
-    const allFailed = group.action === "edit" && succeeded.length === 0;
-    return {
-      index,
-      count: group.entries.length,
-      priority: summaryActionPriority(action),
-      ...(group.t3Action
-        ? summarizeT3ToolCalls(group.t3Action, group.entries.map(t3ToolSummaryCall), resolve)
-        : {
-            label: toolGroupActionLabel(
-              group.action,
-              toolGroupActionCount(
-                group.action,
-                group.action === "edit" && !allFailed ? succeeded : group.entries,
-              ),
-              resolve,
-              allFailed,
-            ),
-            failedCount: group.entries.length - succeeded.length,
-          }),
-    };
-  });
+  const summaries = [...groups].map(([action, group], index) => ({
+    index,
+    count: group.entries.length,
+    priority: summaryActionPriority(action),
+    ...(group.t3Action
+      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(t3ToolSummaryCall), resolve)
+      : {
+          label: summarizeToolGroupAction(group.action, group.entries, resolve),
+          failedCount: group.entries.filter(workEntryDisplayIndicatesToolFailure).length,
+        }),
+  }));
   const selected = [...summaries]
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
     .slice(0, 2)

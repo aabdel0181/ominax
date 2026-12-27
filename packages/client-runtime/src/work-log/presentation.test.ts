@@ -294,39 +294,34 @@ describe("summarizeToolGroup read counts", () => {
   });
 });
 
-describe("summarizeToolGroup edit failures", () => {
-  const edit = (
-    id: string,
-    files: ReadonlyArray<string>,
-    toolLifecycleStatus: "failed" | "declined" | "completed",
+describe("summarizeToolGroup steps that did not happen", () => {
+  type Status = NonNullable<WorkLogPresentationEntry["toolLifecycleStatus"]>;
+  const step = (
+    itemType: "file_change" | "command_execution",
+    toolLifecycleStatus: Status | undefined,
+    extra: Partial<WorkLogPresentationEntry> = {},
   ): WorkLogPresentationEntry => ({
-    id,
-    createdAt: "2026-11-27T00:00:00.000Z",
-    label: "File change",
+    id: "step",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    label: "Step",
     tone: "tool",
-    itemType: "file_change",
-    changedFiles: files,
-    toolLifecycleStatus,
+    itemType,
+    ...(toolLifecycleStatus && { toolLifecycleStatus }),
+    ...extra,
   });
+  const edit = (file: string, status?: Status) =>
+    step("file_change", status, { changedFiles: [file] });
+  const command = (status: Status, fields: Parameters<typeof commandItem>[0] = {}) =>
+    step("command_execution", status, { structuredPayload: commandItem(fields) });
 
-  it("labels an all-failed edit group as tried changes", () => {
-    const summary = summarizeToolGroup([
-      edit("failed-a", ["a.ts"], "failed"),
-      edit("failed-b", ["b.ts"], "declined"),
-    ]);
-
-    expect(summary.summary).toBe("Tried to change 2 files");
-    expect(summary.hasFailure).toBe(true);
-  });
-
-  it("counts only successful edits in a mixed group", () => {
-    const summary = summarizeToolGroup([
-      edit("failed", ["failed.ts"], "failed"),
-      edit("completed", ["kept.ts"], "completed"),
-    ]);
-
-    expect(summary.summary).toBe("Changed 1 file");
-    expect(summary.hasFailure).toBe(true);
+  it.each<[string, ReadonlyArray<WorkLogPresentationEntry>]>([
+    ["Tried to change 2 files", [edit("a", "failed"), edit("b", "declined"), edit("a", "failed")]],
+    ["Changed 1 file", [edit("a", "failed"), edit("b", "failed"), edit("a", "completed")]],
+    ["Changed 3 files", [edit("a", "inProgress"), edit("b", "stopped"), edit("c")]],
+    ["Tried to run 1 command", [command("failed", { toolNonExecutionKind: "user-rejected" })]],
+    ["Ran 1 command", [command("failed", { exitCode: 1 }), command("declined")]],
+  ])("says %s", (summary, entries) => {
+    expect(summarizeToolGroup(entries).summary).toBe(summary);
   });
 });
 
