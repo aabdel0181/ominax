@@ -131,10 +131,6 @@ s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait 
 # Check has no checkout for the retry action. Upstream tries each required download three times
 # within 7 s; the box Wi-Fi drops for minutes, so the fork adds a last try after a minute.
 s/^(            readable "\$name" \|\| \{ sleep 2 \&\& readable "\$name"; \} \|\| \{ sleep 5 \&\& readable "\$name"; \}) \|\| \{$/\1 || { sleep 60 \&\& readable "$name"; } || {/
-# Test Server detects its own gate, so it needs the reuse result too.
-s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
-    needs: changes\
-    if: ${{ !cancelled() \&\& needs.changes.outputs.test_server != '\''false'\'' }}/
 /^  lint:$/,/^  [a-z_]+:$/s/^    name: Lint$/&\
     needs: changes\
     if: ${{ !cancelled() \&\& needs.changes.outputs.lint != '\''false'\'' }}/
