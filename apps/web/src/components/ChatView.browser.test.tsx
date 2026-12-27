@@ -766,6 +766,7 @@ it("a draft opened with a pull request chip starts with the caret after the chip
 });
 
 it("a message sends in browsers without Promise.withResolvers, such as Safari before 17.4", async () => {
+  using _welcomeGuide = skipLessonGuides();
   const thread = threadWithHistory("send-old-safari", 1);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });
   await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
@@ -1838,6 +1839,7 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
 });
 
 it("the Cite shortcut quotes HTML preview text when the last input in the chat was a click", async () => {
+  using _welcomeGuide = skipLessonGuides();
   await page.viewport(1400, 900);
   const thread = threadWithHistory("cite-preview", 1);
   const reply = thread.items[1]!;
