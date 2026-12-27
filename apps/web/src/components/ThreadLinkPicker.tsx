@@ -131,7 +131,7 @@ export function ThreadLinkPicker({
     threads,
     environmentId,
     (thread) =>
-      !isAnySideChatThread(thread) && matches(`${thread.title} ${projectNameFor(thread) ?? ""}`),
+      isAnySideChatThread(thread) ? 0 : matches(`${thread.title} ${projectNameFor(thread) ?? ""}`),
   );
   const notice = threadLinkPickerNotice({
     localPending: localSearch.isPending,
