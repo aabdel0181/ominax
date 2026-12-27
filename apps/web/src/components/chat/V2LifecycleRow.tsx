@@ -596,7 +596,14 @@ function SubagentTimelineLink(props: {
       {...props}
       threadId={threadId}
       remote={remote}
-      elapsed={agent ? <AgentElapsed agent={projectedSubagentsToRuntime([agent])[0]!} /> : null}
+      elapsed={
+        agent ? (
+          <AgentElapsed
+            environmentId={props.parentRef.environmentId}
+            agent={projectedSubagentsToRuntime([agent])[0]!}
+          />
+        ) : null
+      }
       model={agent?.executedModel ?? agent?.model ?? null}
       modelSelection={agent?.modelSelection}
       status={liveStatus}
@@ -657,7 +664,7 @@ function SubagentTimelineLink(props: {
           </span>
           {timing.startedAt ? (
             <span className="min-w-8 shrink-0 text-end text-xs font-normal text-muted-foreground/70 tabular-nums">
-              <AgentElapsed agent={timing} compact />
+              <AgentElapsed environmentId={props.parentRef.environmentId} agent={timing} compact />
             </span>
           ) : null}
         </TooltipTrigger>
@@ -725,7 +732,7 @@ function SubagentTimelineLink(props: {
           </>
         ) : (
           <>
-            <AgentElapsed agent={timing} />
+            <AgentElapsed environmentId={props.parentRef.environmentId} agent={timing} />
             {failed ? (
               <XIcon aria-hidden className="size-3.5 text-destructive" />
             ) : liveStatus === "completed" ? (
