@@ -8,6 +8,7 @@ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/
 import type { ResponseStreamingMode } from "@t3tools/contracts/settings";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -460,17 +461,26 @@ export function layerWithRegistry<Error>(
         McpSessionRegistryTestkit.layer,
         layerServerSettings,
         layerServerConfig,
-        Layer.effect(
-          ProviderRegistry.ProviderRegistry,
-          Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
-            ProviderRegistry.ProviderRegistry.of({
-              ...empty,
-              getProviders: Effect.succeed(options.providers ?? []),
-              refreshWorkspaceSnapshot: () =>
-                Effect.succeed(options.scannedProviders ?? options.providers ?? []),
-            }),
+        // Without `providers`, a registry the caller provides (as a story does) is the one used.
+        Layer.unwrap(
+          Effect.map(Effect.serviceOption(ProviderRegistry.ProviderRegistry), (ambient) =>
+            Option.isSome(ambient) &&
+            options.providers === undefined &&
+            options.scannedProviders === undefined
+              ? Layer.succeed(ProviderRegistry.ProviderRegistry, ambient.value)
+              : Layer.effect(
+                  ProviderRegistry.ProviderRegistry,
+                  Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
+                    ProviderRegistry.ProviderRegistry.of({
+                      ...empty,
+                      getProviders: Effect.succeed(options.providers ?? []),
+                      refreshWorkspaceSnapshot: () =>
+                        Effect.succeed(options.scannedProviders ?? options.providers ?? []),
+                    }),
+                  ),
+                ).pipe(Layer.provide(ProviderRegistry.layerEmpty)),
           ),
-        ).pipe(Layer.provide(ProviderRegistry.layerEmpty)),
+        ),
       ),
     ),
     Layer.provide(options.databaseLayer ?? SqlitePersistence.layerMemory),
