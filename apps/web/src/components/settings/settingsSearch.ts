@@ -696,6 +696,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "shared-threads",
     title: msg("Shared threads"),
     to: "/settings/access",
+    cloudOnly: true,
     searchTerms: [msg("guest link stop sharing revoke end access")],
   },
   {

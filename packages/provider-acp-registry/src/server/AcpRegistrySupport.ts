@@ -1742,6 +1742,7 @@ export const makeAcpRegistryCatalog = Effect.fn("AcpRegistryCatalog.make")(funct
       yield* installNpmPackage(stagedRoot, packageSpec, managerPath, environment, [
         "--include=optional",
       ]);
+      yield* audit({ url: `npm:${packageSpec}`, kind: "provider" });
       const staged = yield* discoverNpmGlobalPackage(
         agent,
         packageSpec,

@@ -286,9 +286,9 @@ describe("t3 pair", () => {
         const fetch = yield* FetchHttpClient.Fetch;
         const published: Array<ReadonlyArray<string>> = [];
         const subPath = {
-          TCP: { "443": { HTTPS: true } },
+          TCP: { "8443": { HTTPS: true } },
           Web: {
-            "host-a.tail.ts.net:443": {
+            "host-a.tail.ts.net:8443": {
               Handlers: { "/app": { Proxy: "http://127.0.0.1:9000" } },
             },
           },
@@ -296,7 +296,7 @@ describe("t3 pair", () => {
         const subPathConfig = JSON.stringify(subPath);
         const funnelConfig = JSON.stringify({
           ...subPath,
-          AllowFunnel: { "host-a.tail.ts.net:443": true },
+          AllowFunnel: { "host-a.tail.ts.net:8443": true },
         });
         let serveConfig = subPathConfig;
         let notFoundBody = "404 page not found\n";
@@ -365,8 +365,8 @@ describe("t3 pair", () => {
         notFoundBody = "404 page not found\n";
         const output = yield* captureStdout(pair);
 
-        assert.deepEqual(published, [["serve", "--bg", "--https=443", origin]]);
-        assert.include(output, "Pairing URL: https://host-a.tail.ts.net/pair#token=");
+        assert.deepEqual(published, [["serve", "--bg", "--https=8443", origin]]);
+        assert.include(output, "Pairing URL: https://host-a.tail.ts.net:8443/pair#token=");
       }),
     ).pipe(Effect.provide(layerCliRuntime)),
   );
