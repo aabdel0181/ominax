@@ -270,8 +270,7 @@ function curatedCauseMessages(cause: unknown): {
               )
             ) {
               return {
-                known:
-                  "This agent does not accept the MCP servers T3 Code sends, so T3 Code cannot open a session with it. The agent has to add support for them.",
+                known: `This agent does not accept the MCP servers ${T3_LEARN_PRODUCT_NAME} sends, so ${T3_LEARN_PRODUCT_NAME} cannot open a session with it. The agent has to add support for them.`,
                 category: categoryMessage(),
               };
             }
