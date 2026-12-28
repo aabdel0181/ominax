@@ -755,7 +755,7 @@ export function SideChatComposer(props: {
             compact
             size="sm"
             triggerClassName="shrink"
-            triggerAriaLabel="Choose side chat model"
+            settingLabel="Side chat model"
             getModelDisabledReason={makeModelDisabledReason(null)}
             onInstanceModelChange={(instanceId, model) => {
               const store = useComposerDraftStore.getState();

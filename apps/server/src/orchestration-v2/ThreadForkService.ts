@@ -81,6 +81,7 @@ function planForkTargetThread(input: {
     // Nor is a fork a step of the run its source was one of, or part of its move.
     workflowRun: _workflowRun,
     handoff: _handoff,
+    movedFrom: _movedFrom,
     movedSubagentBranches: _movedSubagentBranches,
     // The source's rewind is not the fork's to wait on.
     rollbackRequestId: _rollbackRequestId,

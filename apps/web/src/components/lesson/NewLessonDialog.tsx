@@ -274,7 +274,7 @@ export function NewLessonDialog({
                       instanceEntries={pickerEntries}
                       modelOptionsByInstance={modelOptionsByInstance}
                       triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                      triggerAriaLabel="Lesson model"
+                      settingLabel="Lesson model"
                       onInstanceModelChange={(instanceId, model) => {
                         const selectedModel = pickerEntries
                           .find((entry) => entry.instanceId === instanceId)

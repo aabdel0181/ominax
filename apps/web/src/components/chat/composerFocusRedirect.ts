@@ -137,6 +137,7 @@ export function shouldRedirectInputToComposer(
   if (eventPathContainsSelector(event, SECRET_REQUEST_SELECTOR)) return false;
   if (eventPathContainsSelector(event, TYPE_TO_FOCUS_INTERACTIVE_SELECTOR)) return false;
   const doc = eventDocument(event);
+  if (doc.fullscreenElement) return false;
   for (const layer of doc.querySelectorAll(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR)) {
     // On narrow screens the right panel, and so the side chat, sits in a sheet.
     if (
