@@ -130,7 +130,7 @@ s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait 
 /^  test(_server)?:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
 # Check has no checkout for the retry action. Upstream tries each required download three times
 # within 7 s; the box Wi-Fi drops for minutes, so the fork adds a last try after a minute.
-s/^(            readable "\$name" \|\| \{ sleep 2 \&\& readable "\$name"; \} \|\| \{ sleep 5 \&\& readable "\$name"; \}) \|\| \{$/\1 || { sleep 60 \&\& readable "$name"; } || {/
+s/^( +readable "\$name" \|\| \{ sleep 2 \&\& readable "\$name"; \} \|\| \{ sleep 5 \&\& readable "\$name"; \}) \|\| \{$/\1 || { sleep 60 \&\& readable "$name"; } || {/
 /^  lint:$/,/^  [a-z_]+:$/s/^    name: Lint$/&\
     needs: changes\
     if: ${{ !cancelled() \&\& needs.changes.outputs.lint != '\''false'\'' }}/
