@@ -627,6 +627,7 @@ export function HtmlRenderDocument({
         : bridgeReport.text && {
             text: bridgeReport.text,
             left: bridgeReport.x,
+            right: undefined,
             top: bridgeReport.y,
             bottom: bridgeReport.y + 20,
           };

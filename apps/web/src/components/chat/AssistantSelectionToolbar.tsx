@@ -54,7 +54,7 @@ function captureCitation(viewport: HTMLElement, threadRef: ScopedThreadRef) {
     messageId: MessageId.make(messageId),
     ...captured.selector,
   };
-  const sourceAnchor: AssistantCitationSourceAnchor = {
+  const sourceAnchor: AssistantCitationSourceAnchor & { range: Range } = {
     source: captured.source,
     range: captured.range,
     viewport,
