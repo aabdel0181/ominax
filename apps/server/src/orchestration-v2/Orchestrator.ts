@@ -22584,10 +22584,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         );
         yield* withSideChatLessonLock(
           threadId,
-          (run.status === "completed"
-            ? releaseCompletedRunHolds(threadId, run)
-            : Effect.void
-          ).pipe(
+          (run.status === "completed" ? releaseCompletedRunHolds(threadId, run) : Effect.void).pipe(
             Effect.andThen(
               requeueUnreadSteers(threadId, [run.id]).pipe(
                 Effect.catchCause((cause) =>

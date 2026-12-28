@@ -318,10 +318,7 @@ export function AssistantSelectionToolbar({
   const ask = () => askAbout(selection);
   const citeTooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
   const cite = (event: MouseEvent<HTMLButtonElement>) => {
-    if (
-      citeTooLong ||
-      !onCite?.(selection.citation, withCiteClick(selection.sourceAnchor, event))
-    )
+    if (citeTooLong || !onCite?.(selection.citation, withCiteClick(selection.sourceAnchor, event)))
       return false;
     view.getSelection()?.removeAllRanges();
     dismiss();
