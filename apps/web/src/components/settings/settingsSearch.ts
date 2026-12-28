@@ -1977,6 +1977,7 @@ const SETTINGS_SUBSECTIONS = {
       "auto-settle-inactive-threads",
       "days-before-auto-settle",
       "keep-threads-with-pull-requests",
+      "learning-project",
     ],
   },
   "text-generation": {
@@ -2126,7 +2127,16 @@ const SETTINGS_SUBSECTIONS = {
   },
   about: {
     title: msg("App"),
-    rows: ["app-version", "update-track", "cli-command", "mobile-app", "welcome-page"],
+    rows: [
+      "app-version",
+      "update-track",
+      "auto-update",
+      "cli-command",
+      "mobile-app",
+      "welcome-page",
+      "welcome-guide",
+      "whats-new",
+    ],
   },
 } satisfies Record<string, { title: string | Msg; rows: SettingsSearchItemId[] }>;
 

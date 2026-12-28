@@ -3452,7 +3452,13 @@ export const stageWindowsServerDist = Effect.fn("stageWindowsServerDist")(functi
         cwd: source,
         tsconfig: false,
         platform: "node",
-        input: ["./bin.mjs", "./server.mjs", "./claude-history-worker.mjs"],
+        // OminaX's course PDF worker is spawned by path; its entry replaces the copied stub.
+        input: {
+          bin: "./bin.mjs",
+          server: "./server.mjs",
+          "claude-history-worker": "./claude-history-worker.mjs",
+          "course/course-pdf-worker": "./course/course-pdf-worker.mjs",
+        },
         external: (id) => !id.startsWith(".") && !path.isAbsolute(id),
         preserveEntrySignatures: "allow-extension",
         treeshake: false,
