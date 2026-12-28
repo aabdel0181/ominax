@@ -1672,6 +1672,7 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
 });
 
 it("the context meter drops Claude's limit when Codex is picked, before any message is sent", async () => {
+  using _welcomeGuide = skipLessonGuides();
   const thread = coldClaudeThread("thread-context-meter");
   using _environment = installFakeEnvironment([thread], {
     acceptCommands: true,
