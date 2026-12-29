@@ -2,6 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { resolveServerBackgroundActivitySettings } from "@t3tools/shared/backgroundActivitySettings";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-i18n";
 
@@ -175,7 +176,9 @@ export function saveScopedWrites<
     return result._tag === "Success" &&
       sent !== null &&
       droppedSettingKeys(sent, result.value).length > 0
-      ? { refused: msg("This environment does not support this setting. Update T3 Code on it.") }
+      ? {
+          refused: msg`This environment does not support this setting. Update ${{ app: T3_LEARN_PRODUCT_NAME }} on it.`,
+        }
       : result;
   });
 }

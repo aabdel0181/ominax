@@ -3,6 +3,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@t3tools/contracts/desktopBootstrap";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -187,7 +188,7 @@ describe("server ownership", () => {
         { concurrency: "unbounded" },
       );
       assert.equal(exitCode, SERVER_EXIT_CODE_STATE_DIR_OWNED);
-      assert.include(output, `A T3 Code server already owns ${stateDir}.`);
+      assert.include(output, `A ${T3_LEARN_PRODUCT_NAME} server already owns ${stateDir}.`);
       assert.notInclude(output, "ServerAlreadyRunningError");
       assert.notInclude(output, "serverOwnership.ts:");
     }).pipe(Effect.provide(layerOwnership)),

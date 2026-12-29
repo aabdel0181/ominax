@@ -12307,14 +12307,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
 
         // A lesson turn ends at its card, so text after it is a recap (r13 phys); a steer's answer still shows.
         const lessonRecapAfterCard = (context: ActiveClaudeTurnContext) =>
-          Ref.get(steeredTurns).pipe(
-            Effect.map(
-              (steered) =>
-                isLessonTurn(context.input) &&
-                context.assistant.cardPosted &&
-                !steered.has(context.providerTurnId),
-            ),
-          );
+          isLessonTurn(context.input) &&
+          context.assistant.cardPosted &&
+          context.steerUuids.size === 0;
 
         const emitHeldAssistantTextAsReasoning = Effect.fnUntraced(function* (
           context: ActiveClaudeTurnContext,
@@ -12322,7 +12317,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           if (context.assistant.heldText.length === 0) return;
           const joined = context.assistant.heldText.map((item) => item.text).join("\n");
           if (
-            !(yield* lessonRecapAfterCard(context)) &&
+            !lessonRecapAfterCard(context) &&
             joined.length > 150 &&
             replyCoverage(joined, context.assistant.cardReplies.join("\n")) < 0.85
           ) {
@@ -12393,7 +12388,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             yield* flushHeldAssistantText(context);
             return;
           }
-          if (yield* lessonRecapAfterCard(context)) {
+          if (lessonRecapAfterCard(context)) {
             for (const item of context.assistant.heldText)
               yield* emitHeldAssistantTextItemAsReasoning(context, item);
             context.assistant.heldText = [];

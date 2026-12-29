@@ -7403,7 +7403,6 @@
   "50aa38e269f4cfd8": "API key",
   "080688b7047f0dc2": "binary path",
   "5a4824588f511bd9": "models",
-  "1e152e52e1854268": "This environment does not support this setting. Update T3 Code on it.",
   "bdd4f321d5e8a584": "The settings update failed.",
   "d6cd96276e3373fc": "Its saved settings, including any custom command, will be removed.",
   "2d27e987622232bd": ["Remove the ", ["provider"], " provider?"],

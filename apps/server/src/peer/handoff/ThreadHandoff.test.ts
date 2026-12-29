@@ -13,6 +13,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
 import { ComposerContextId } from "@t3tools/contracts/composerContext";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import {
   linkOriginIsFenced,
   OrchestrationV2TurnItem,
@@ -891,7 +892,7 @@ it.live("a move to an older machine leaves the context behind, not the messages"
       const arrived = new Set(there.messages.map(({ text }) => text));
       expect(messages.filter(({ text }) => !arrived.has(text))).toEqual([]);
       const [firstTurn] = yield* Ref.get(boxTurns);
-      expect(firstTurn?.text).toContain("T3 Code on this machine is older");
+      expect(firstTurn?.text).toContain(`${T3_LEARN_PRODUCT_NAME} on this machine is older`);
     }),
   ).pipe(Effect.provide(layerTestHost)),
 );
