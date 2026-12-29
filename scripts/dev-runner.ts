@@ -345,7 +345,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
   // ~/.ominax and ~/.t3-learn) is the live install. Left implicit, dev state goes to ~/.t3/dev.
   const userHome = yield* HostProcess.HomeDirectory;
   const isLiveHome = [".t3", T3_LEARN_HOME_DIRECTORY, T3_LEARN_LEGACY.homeDirectory].some(
-    (dir) => resolvedBaseDir === path.join(userHome, dir),
+    (dir) => path.resolve(resolvedBaseDir) === path.resolve(userHome, dir),
   );
   if (configuredBaseDir !== undefined && !isLiveHome) {
     output.T3CODE_HOME = resolvedBaseDir;

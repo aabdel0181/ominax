@@ -11,6 +11,7 @@ import { PencilIcon, QuoteIcon } from "lucide-react";
 import {
   use,
   useEffect,
+  useId,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
@@ -26,7 +27,7 @@ import {
   openAssistantCitation,
   useSideChatParentId,
 } from "../../lib/assistantCitationNavigation";
-import { useOwnerWindow } from "../../lib/ownerWindow";
+import { isHTMLElementOfAnyWindow, useOwnerWindow } from "../../lib/ownerWindow";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "../ContextChip";
@@ -247,6 +248,8 @@ export function AssistantCitationChip({
   const commentInputRef = useRef<HTMLTextAreaElement>(null);
   const commentPopupRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusMovedToControlRef = useRef(false);
+  const anchorName = `--citation-${useId()}`;
   const [scrolledSource, setScrolledSource] = useState<AssistantCitationSourceAnchor>();
   const [pencil, setPencil] = useState<{
     source: AssistantCitationSourceAnchor | null;
@@ -325,6 +328,7 @@ export function AssistantCitationChip({
     const { viewport, range, source: message } = source;
     const stopObserving = observeAssistantCitationCommentSource({
       anchor: source,
+      anchorName,
       citation,
       onUnavailable: () => setPencil({ ...fallback, source: null }),
     });
@@ -368,7 +372,7 @@ export function AssistantCitationChip({
       stopResize();
       stopObserving();
     };
-  }, [citation, commentOpen, source, sourceAnchor, view]);
+  }, [anchorName, citation, commentOpen, source, sourceAnchor, view]);
   const popupAnchor = activeSourceAnchor
     ? {
         // Cite can sit in the margin outside the clipped text column.
@@ -407,6 +411,13 @@ export function AssistantCitationChip({
               eventDetails.cancel();
               return;
             }
+            // The popup closes during focusout, while the document's active element is still the body.
+            const focusTarget =
+              eventDetails.reason === "focus-out" && "relatedTarget" in eventDetails.event
+                ? eventDetails.event.relatedTarget
+                : null;
+            focusMovedToControlRef.current =
+              isHTMLElementOfAnyWindow(focusTarget) && focusTarget.tabIndex >= 0;
             commentEditor.onOpenChange(open);
           }}
         >
@@ -473,6 +484,9 @@ export function AssistantCitationChip({
                 return Math.max(shifts ? 4 : -offset.y, clearance);
               }}
               anchor={popupAnchor}
+              scrollAnchor={
+                activeSourceAnchor && { element: activeSourceAnchor.source, name: anchorName }
+              }
               initialFocus={() => {
                 const input = commentInputRef.current;
                 if (input) {
@@ -486,9 +500,12 @@ export function AssistantCitationChip({
               finalFocus={
                 commentEditor.onRestoreFocus
                   ? () => {
-                      const activeElement = document.activeElement;
+                      const focusMovedToControl = focusMovedToControlRef.current;
+                      focusMovedToControlRef.current = false;
+                      if (focusMovedToControl) return false;
+                      const { activeElement, body } = view.document;
                       if (
-                        activeElement === document.body ||
+                        activeElement === body ||
                         (activeElement !== null && commentPopupRef.current?.contains(activeElement))
                       ) {
                         commentEditor.onRestoreFocus?.();

@@ -471,9 +471,13 @@ const formatNodePtyProbeFailureReason = (exitCode: number): string | null =>
 
 // Capture login-shell PATH because the server launches provider CLIs by name.
 const RESOLVED_PATH_LINE = `printf 'resolvedPath:%s\\n' "$PATH"`;
+// A profile can export a quoted `~`, which no shell expands.
+export const EXPAND_T3_HOME_LINE = `case "\${T3CODE_HOME:-}" in "~" | "~/"*) T3CODE_HOME="$HOME\${T3CODE_HOME#"~"}" ;; esac`;
 // wsl.exe --exec skips the profile, so the server only sees a profile-exported home if passed on.
 // OminaX reads OMINAX_HOME (or the pre-rename T3LEARN_HOME), never T3 Code's T3CODE_HOME.
-const T3_HOME_LINE = `printf 't3Home:%s\\n' "\${OMINAX_HOME:-\${T3LEARN_HOME:-}}"`;
+const T3_HOME_LINE = `T3CODE_HOME="\${OMINAX_HOME:-\${T3LEARN_HOME:-}}"
+${EXPAND_T3_HOME_LINE}
+printf 't3Home:%s\\n' "\${T3CODE_HOME:-}"`;
 
 const NODE_PTY_PROBE_SCRIPT = (
   linuxServerDir: string,

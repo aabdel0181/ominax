@@ -7,7 +7,7 @@ import {
 } from "@t3tools/shared/t3LearnIdentity";
 
 import { MARKER } from "../app/DesktopCliShim.ts";
-import { WSL_RUNTIME_CURRENT_LINK } from "./DesktopWslEnvironment.ts";
+import { EXPAND_T3_HOME_LINE, WSL_RUNTIME_CURRENT_LINK } from "./DesktopWslEnvironment.ts";
 
 export type WslCliCommandAction = "state" | "install" | "uninstall";
 
@@ -33,6 +33,7 @@ const LAUNCHER = [
   'export T3CODE_CLI_PATH="$0"',
   // The runtime is T3 Code's CLI, which reads only T3CODE_HOME, so hand it OminaX's home.
   `export T3CODE_HOME="\${${T3_LEARN_HOME_ENV}:-\${${T3_LEARN_LEGACY.homeEnv}:-$HOME/${T3_LEARN_HOME_DIRECTORY}}}"`,
+  EXPAND_T3_HOME_LINE,
   // Exec the runtime's own folder: pruning keeps a runtime only while a process names that path. Only
   // `current` is resolved, since a pre-rename home is a ~/.ominax link the prune never resolves.
   `runtime_id=$(readlink "$T3CODE_HOME/wsl-runtime/${WSL_RUNTIME_CURRENT_LINK}" 2>/dev/null)`,
