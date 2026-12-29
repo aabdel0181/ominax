@@ -169,7 +169,10 @@ export const make = Effect.gen(function* () {
       platform === "linux" ? resolveEarlyLinuxElectronOptionsFromProcess(homeDirectory) : null;
 
     const x11UrlLaunch =
-      linux !== null && isX11UrlLaunch(ElectronProtocol.getDesktopScheme(linux.isDevelopment));
+      linux !== null &&
+      ElectronProtocol.getDesktopLinkSchemes(linux.isDevelopment).some((scheme) =>
+        isX11UrlLaunch(scheme),
+      );
 
     if (linux !== null) {
       restoreAccessibilityBridgeAfterReady();

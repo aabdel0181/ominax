@@ -198,7 +198,8 @@ function bannerTakesEscape(banner: HTMLElement, event: KeyboardEvent): boolean {
   if (!column || column.querySelector("[data-thread-find-bar]")) return false;
   // Stop's scope: the main chat also answers keys from the sidebar and panel controls.
   const pane = column.closest("[data-side-chat-pane]");
-  if (target.closest("[data-side-chat-pane]") !== pane) return false;
+  // Keys in T3 Learn's side-chat panel are the side chat's, as for Stop.
+  if (target.closest("[data-side-chat-pane], [data-side-chat-panel]") !== pane) return false;
   return !isEditableFocused(target) || target.closest('[data-testid="composer-editor"]') !== null;
 }
 
