@@ -3496,7 +3496,7 @@ it.effect(
         );
 
         // Stays alive across idle checks while the dev server listens (this one and the next, inside
-        // the 2-minute pin cap).
+        // the 3-minute pin cap, so the stop below is what releases it).
         assert.equal(yield* nextIdleCheck, "probed");
         assert.isTrue(yield* manager.isLive(providerSessionId));
         assert.equal((yield* Ref.get(state)).closeCount, 0);
@@ -3524,7 +3524,7 @@ it.effect(
         // A listener that never stops (an MCP server's own dashboard, APP-207) holds it only up to maxIdlePinMs.
         yield* Ref.set(listeningThreads, new Set([threadId]));
         yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
-        for (let minute = 0; minute < 2; minute += 1) {
+        for (let minute = 0; minute < 3; minute += 1) {
           assert.equal(yield* nextIdleCheck, "probed");
         }
         assert.isTrue(yield* manager.isLive(providerSessionId));
@@ -3545,7 +3545,7 @@ it.effect(
             state,
             capabilities: ExclusiveCapabilities,
             idleTimeoutMs: 60_000,
-            maxIdlePinMs: 2 * 60_000,
+            maxIdlePinMs: 3 * 60_000,
             backgroundTasksEndWithProcess: false,
             eventStreamsEnded,
             portDiscoveryLayer,

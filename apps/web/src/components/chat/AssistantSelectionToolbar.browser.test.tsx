@@ -244,10 +244,17 @@ describe("AssistantSelectionToolbar", () => {
 
     // The toolbar lands where the window-space placement puts it, sheet origin subtracted.
     const element = toolbar().element() as HTMLElement;
+    const viewportRect = screen.container
+      .querySelector("[data-assistant-citation-viewport]")!
+      .getBoundingClientRect();
     const expected = resolveSelectionToolbarPosition({
-      bounds: screen.container
-        .querySelector("[data-assistant-citation-viewport]")!
-        .getBoundingClientRect(),
+      // As the toolbar does: it may cover the composer below the timeline.
+      bounds: {
+        left: viewportRect.left,
+        top: viewportRect.top,
+        right: viewportRect.right,
+        bottom: window.innerHeight,
+      },
       selection: window.getSelection()!.getRangeAt(0).getBoundingClientRect(),
       anchorLeft: screen.container
         .querySelector("[data-assistant-citation-source]")!
