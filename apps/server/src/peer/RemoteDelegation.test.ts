@@ -58,6 +58,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
+import * as LessonService from "../orchestration-v2/lesson/LessonService.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
@@ -949,6 +950,7 @@ const makeLaptop = (
       McpHttpServer.layerThreadToolkit,
     ).pipe(
       Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+      Layer.provide(LessonService.layer),
       Layer.provideMerge(
         RemoteDelegation.layer.pipe(
           Layer.provide(

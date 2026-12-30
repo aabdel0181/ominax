@@ -272,6 +272,7 @@ export function SideChatComposer(props: {
     addComposerFilesToDraft: () => ({ addedIds: [], committedIds: [] }),
     removeComposerImageFromDraft,
     insertAttachmentReferences: () => false,
+    isPasteAsTextShortcutTaken: () => false,
   });
   const addImages = (files: File[]) => {
     const current = useComposerDraftStore.getState().getComposerDraft(sideChatRef);

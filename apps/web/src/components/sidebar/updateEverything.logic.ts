@@ -14,7 +14,6 @@ import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
-import { APP_BASE_NAME } from "~/branding";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import { formatConjunctionList } from "@t3tools/client-runtime/list-format";
 import { getLocale, type M, mSource, msg, plural, part } from "gt-react";

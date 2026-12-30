@@ -1,9 +1,9 @@
 import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import type { ServerConfigIssue, ServerRemoveKeybindingInput } from "@t3tools/contracts/server";
-import { msg } from "gt-i18n";
+import { msg, type Msg } from "gt-i18n";
 
 /** What is wrong with a keybinding issue, as a message to resolve where it renders. */
-export function keybindingIssueReason(issue: ServerConfigIssue): string {
+export function keybindingIssueReason(issue: ServerConfigIssue): string | Msg {
   if (issue.kind === "keybindings.malformed-config") {
     return msg("The file is not a valid JSON list, so the default shortcuts are in use.");
   }

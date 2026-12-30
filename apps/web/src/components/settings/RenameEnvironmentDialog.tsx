@@ -7,7 +7,6 @@ import { useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
-import { APP_BASE_NAME } from "~/branding";
 import { useEnvironmentScope } from "~/state/session";
 import { Button } from "../ui/button";
 import {

@@ -452,6 +452,7 @@ it.effect("only the invocation event distinguishes an HTML preview install failu
       McpHttpServer.layerHtmlToolkit.pipe(
         Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
         Layer.provideMerge(ToolFailures.layer),
+        Layer.provide(Layer.succeed(CourseService.CourseService, CourseService.unavailable)),
         Layer.provide(
           Layer.succeed(
             AnalyticsService.AnalyticsService,
