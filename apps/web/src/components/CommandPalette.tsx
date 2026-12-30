@@ -1,6 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
+import { promptLinkRepositoryOf } from "@t3tools/client-runtime/prompt-links";
 import { threadPullRequestLinkMode } from "@t3tools/client-runtime/thread-pull-request-compatibility";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
@@ -135,11 +136,7 @@ import {
   restoreWorkspaceFocusFromPalette,
 } from "../lib/workspaceFocus";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../rightPanelLayout";
-import {
-  composerPromptLink,
-  copyPromptLink,
-  promptLinkRepositoryOf,
-} from "./promptLinks/copyPromptLink";
+import { composerPromptLink, copyPromptLink } from "./promptLinks/copyPromptLink";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { releaseComposerDraftUploads } from "../lib/composerDraftUploads";
@@ -1761,7 +1758,7 @@ function OpenCommandPaletteDialog(props: {
       icon: <LinkIcon className={ITEM_ICON_CLASS} />,
       run: () => copyPromptLink(plainPromptLink),
     });
-    if (promptLinkRepositoryOf(promptLinkInput.project) !== null) {
+    if (promptLinkRepositoryOf(promptLinkInput.project?.repositoryIdentity) !== null) {
       actionItems.push({
         kind: "action",
         value: "action:copy-prompt-link-with-context",
@@ -3370,8 +3367,11 @@ function OpenCommandPaletteDialog(props: {
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     const highlightedItemValue = highlight.getState().value;
-    if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) {
-      // Confirming an IME candidate must not submit a path or select a row.
+    const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+    if (event.key === "Enter" && (event.repeat || composing)) {
+      // Confirming an IME candidate must not submit a path or select a row, and a held Enter must
+      // not accept the next step, such as the proposed clone destination.
+      if (!composing) event.preventDefault();
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       return;
     }
@@ -3464,12 +3464,6 @@ function OpenCommandPaletteDialog(props: {
       } else {
         void submitBrowseFolder(resolvedAddProjectPath);
       }
-      return;
-    }
-
-    if (event.shiftKey && (event.key === "Home" || event.key === "End")) {
-      // Base UI's list navigation would cancel these; they extend the text selection.
-      (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       return;
     }
 

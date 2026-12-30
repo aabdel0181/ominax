@@ -84,6 +84,7 @@ function planForkTargetThread(input: {
     workflowRun: _workflowRun,
     handoff: _handoff,
     movedFrom: _movedFrom,
+    settleOnMerge: _settleOnMerge,
     movedSubagentBranches: _movedSubagentBranches,
     // The source's rewind is not the fork's to wait on.
     rollbackRequestId: _rollbackRequestId,
