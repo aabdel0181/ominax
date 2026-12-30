@@ -1,6 +1,6 @@
 # Brand icons
 
-OminaX: the three Icon Composer projects draw the Nest logo from the brand kit (same art in every variant). The tracked PNG, ICO and Android files are still the brand kit's own exports, so `icons:check` reports them as changed until someone runs `icons:export` on a Mac; the result is Icon Composer's rendering of the same Nest icon.
+OminaX: the three Icon Composer projects draw the Nest logo from the brand kit (same art in every variant). The tracked PNG, ICO and Android files are still the brand kit's own exports, so `icons:check` reports them as changed until someone runs `icons:export` on a Mac; the result is Icon Composer's rendering of the same Nest icon. The `Assets.car` catalogs are still upstream's T3 Code ones, so OminaX's Mac build doesn't ship them (`scripts/build-desktop-artifact.ts`) until someone recompiles them on a Mac (see the end of macOS exports) and turns the catalog back on.
 
 The three Icon Composer projects are the source of truth for full application icons:
 

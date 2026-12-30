@@ -1,3 +1,4 @@
+import { T3_LEARN_COMMAND } from "@t3tools/shared/t3LearnIdentity";
 import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -512,7 +513,10 @@ describe("DesktopBackendPool", () => {
                   return { response: buttons.indexOf(choice), checkboxChecked: false };
                 }),
               onErrorBox: (_title, content) => {
-                assert.include(content, `t3 service uninstall --base-dir "${homeDirectory}"`);
+                assert.include(
+                  content,
+                  `${T3_LEARN_COMMAND} service uninstall --base-dir "${homeDirectory}"`,
+                );
                 return Deferred.succeed(ended, "uninstall advice").pipe(Effect.asVoid);
               },
               onQuit: Deferred.succeed(ended, "quit").pipe(Effect.asVoid),

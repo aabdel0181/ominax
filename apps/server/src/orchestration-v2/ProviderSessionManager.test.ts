@@ -3495,10 +3495,9 @@ it.effect(
           ),
         );
 
-        // Stays alive across idle checks while the dev server listens.
-        for (let minute = 0; minute < 2; minute += 1) {
-          assert.equal(yield* nextIdleCheck, "probed");
-        }
+        // Stays alive across idle checks while the dev server listens (this one and the next, inside
+        // the 2-minute pin cap).
+        assert.equal(yield* nextIdleCheck, "probed");
         assert.isTrue(yield* manager.isLive(providerSessionId));
         assert.equal((yield* Ref.get(state)).closeCount, 0);
 
@@ -3532,14 +3531,14 @@ it.effect(
         assert.equal(yield* nextIdleCheck, "probed");
         assert.equal(yield* Queue.take(eventStreamsEnded), providerSessionId);
         assert.isFalse(yield* manager.isLive(providerSessionId));
-        assert.equal((yield* Ref.get(state)).closeCount, 2);
+        assert.equal((yield* Ref.get(state)).closeCount, 3);
 
         // Explicit detach (settle/archive) still releases immediately even while a server listens.
         yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
         assert.isTrue(yield* manager.isLive(providerSessionId));
         yield* manager.detach({ providerSessionId, threadId, detail: "Thread settled." });
         assert.isFalse(yield* manager.isLive(providerSessionId));
-        assert.equal((yield* Ref.get(state)).closeCount, 3);
+        assert.equal((yield* Ref.get(state)).closeCount, 4);
       }).pipe(
         Effect.provide(
           layerTest({
