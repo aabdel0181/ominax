@@ -10,13 +10,6 @@ install them when OminaX starts.
 
 Use **Settings → Environments** for a single server or **Settings → Providers → Update** for one agent. Running chats keep their CLI until the session ends. On mobile use **Update all** in either section and the app store for the app itself.
 
-## Switch between Stable and Nightly
-
-In the desktop app, change **Settings → About → Update track** to switch connected machines together.
-
-- Moving a background service to an older Stable release requires running `ominax update --channel stable --allow-downgrade` on that host.
-- A switch is blocked if the machine's database has schema changes the target track doesn't support yet. macOS desktop apps must switch on that Mac.
-
 ## Continue threads after restarts
 
 **Settings → Maintenance → Continue threads after restarts** is enabled by default. After an update, crash, or reboot (once T3 Code starts again), supported active threads automatically resume—and threads waiting on subagents or monitors are woken and notified that background work stopped.

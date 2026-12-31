@@ -16,7 +16,7 @@ Install the `ominax` CLI first ([Command line](./install.md#command-line)), then
 | Remove service, launcher, and downloads | `ominax uninstall` (keeps `~/.ominax/userdata` and `service.env`) |
 
 - Pairing codes are never written to logs; run `ominax pair` or `ominax up` on the host to connect a device.
-- `ominax update` asks before restarting (pass `--yes` in scripts). Pin a version with `ominax update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
+- `ominax update` asks before restarting (pass `--yes` in scripts). Pin a version with `ominax update 0.0.42`, or downgrade with `--allow-downgrade`.
 
 ## Use the desktop app on the same computer
 

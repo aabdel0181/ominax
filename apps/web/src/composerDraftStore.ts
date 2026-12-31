@@ -124,7 +124,7 @@ import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import { getMessages, msg } from "gt-react";
-import { APP_BASE_NAME } from "./branding";
+import { T3_LEARN_PRODUCT_NAME } from "@t3tools/shared/t3LearnIdentity";
 import { draftModelSelectionApplies } from "./lib/chatThreadActions";
 import { createComposerDraftImageStorage } from "./lib/composerDraftImageStorage";
 import { createDeferredStorage, createMemoryStorage, mergeTabRecord } from "./lib/storage";
@@ -280,7 +280,7 @@ const reportDraftSave = createDraftSaveReporter(() => {
       type: "error",
       title: m(msg("Draft not saved")),
       description: m(
-        msg`Storage may be full. Copy your text before you reload or close ${{ app: APP_BASE_NAME }}.`,
+        msg`Storage may be full. Copy your text before you reload or close ${{ app: T3_LEARN_PRODUCT_NAME }}.`,
       ),
       timeout: 0,
     }),
