@@ -19,8 +19,8 @@ type FilterableThread = Pick<
 export interface TagFilteredEnvironment {
   readonly environmentId: EnvironmentId;
   readonly threads: ReadonlyArray<FilterableThread>;
-  /** Tags this environment hides, or null while its filter is off. */
-  readonly hiddenTags: ReadonlyArray<string> | null;
+  /** Tags this environment hides, or null while its filter is off; "unread" can be any tag. */
+  readonly hiddenTags: ReadonlyArray<string> | "unread" | null;
   readonly learningProjectIds?: ReadonlySet<string>;
 }
 
@@ -74,8 +74,9 @@ export function visibleLinkedThreads<Row extends { readonly id: ThreadId }>(
 
 function hasHiddenTag(
   tags: ReadonlyArray<string> | undefined,
-  hiddenTags: ReadonlyArray<string> | null,
+  hiddenTags: TagFilteredEnvironment["hiddenTags"],
 ): boolean {
+  if (hiddenTags === "unread") return tags !== undefined && tags.length > 0;
   return hiddenTags?.some((tag) => tags?.includes(tag) === true) === true;
 }
 
@@ -145,7 +146,8 @@ export function hiddenThreadKeys(
       }
     } else if (
       hasHiddenTag(thread.tags, environment.hiddenTags) ||
-      (environment.hiddenTags?.includes("lesson") === true &&
+      ((environment.hiddenTags === "unread" ||
+        environment.hiddenTags?.includes("lesson") === true) &&
         isLessonThread(thread, environment.learningProjectIds ?? new Set()))
     ) {
       markHidden(key);

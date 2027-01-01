@@ -665,7 +665,7 @@ export function HtmlRenderDocument({
     if (active !== frame) return;
     const key = readHtmlRenderKeyDown(event.data);
     // Escape does not grant transient user activation.
-    if (key?.key === "Escape") {
+    if (key?.key === "Escape" && !key.metaKey && !key.ctrlKey && !key.altKey && !key.shiftKey) {
       // The first Escape hides the selection menu; the page's bridge clears the selection on keyup.
       if (selection) setSelection(null);
       else if (expandedImage === null) props.onUnhandledEscape?.();

@@ -1375,6 +1375,12 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  // Every session carries upstream's steer hook; lessons add the guard matcher.
+  const hasLessonToolGuard = (options: ClaudeAdapter.ClaudeAgentSdkQueryOptions | undefined) =>
+    options?.hooks?.PreToolUse?.some(
+      (hook) => hook.matcher === "Bash|Edit|Write|NotebookEdit|Monitor|WebFetch",
+    ) === true;
+
   const openLessonGuardOptions = (lesson: boolean, withUserTools = false) =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -1407,9 +1413,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     Effect.gen(function* () {
       const lessonOptions = yield* openLessonGuardOptions(true);
       const regularOptions = yield* openLessonGuardOptions(false);
-      assert.isDefined(lessonOptions?.hooks?.PreToolUse);
+      assert.isTrue(hasLessonToolGuard(lessonOptions));
       assert.equal(lessonOptions?.env?.GIT_ALLOW_PROTOCOL, "");
-      assert.isUndefined(regularOptions?.hooks?.PreToolUse);
+      assert.isFalse(hasLessonToolGuard(regularOptions));
       assert.isUndefined(regularOptions?.env?.GIT_ALLOW_PROTOCOL);
       // The user's own skills, plugins and MCP servers stay out of lessons (APP-137).
       assert.deepEqual(lessonOptions?.settingSources, ["project"]);
@@ -1428,7 +1434,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       Effect.gen(function* () {
         const options = yield* openLessonGuardOptions(false, true);
         assert.isDefined(options);
-        assert.equal(options?.hooks?.PreToolUse !== undefined, prep);
+        assert.equal(hasLessonToolGuard(options), prep);
         assert.deepEqual(options?.settingSources, prep ? ["project"] : undefined);
         assert.equal(options?.strictMcpConfig, prep ? true : undefined);
         assert.equal(options?.env?.GIT_ALLOW_PROTOCOL, prep ? "" : undefined);
@@ -3972,6 +3978,61 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
     assert.isTrue(isUnusedClaudeCompaction(entries, "s1"));
   });
 
+  it("accepts SessionStart hook results and copy notices after the synthetic stop", () => {
+    const copied = [
+      { type: "user", uuid: "c1", parentUuid: null, forkedFrom: { messageUuid: "s1" } },
+      { type: "custom-title", customTitle: CLAUDE_COMPACTION_TITLE, sessionId: "copy" },
+      {
+        type: "assistant",
+        uuid: "stop",
+        parentUuid: "c1",
+        message: {
+          model: "<synthetic>",
+          stop_reason: "stop_sequence",
+          content: [{ type: "text", text: "No response requested." }],
+        },
+      },
+    ];
+    const hook = {
+      type: "attachment",
+      uuid: "hook",
+      parentUuid: "stop",
+      attachment: { type: "hook_success", hookEvent: "SessionStart" },
+    };
+    const notice = (parentUuid: string) => ({
+      type: "user",
+      uuid: "notice",
+      parentUuid,
+      isMeta: true,
+      origin: { kind: "task-notification" },
+      queueTranscriptOnly: true,
+      message: {
+        role: "user",
+        content: "<task-notification>This conversation is a copy.</task-notification>",
+      },
+    });
+    const boundary = (logicalParentUuid: string) => ({
+      type: "system",
+      subtype: "compact_boundary",
+      uuid: "boundary",
+      parentUuid: null,
+      logicalParentUuid,
+    });
+    const prompt = {
+      type: "user",
+      uuid: "prompt",
+      parentUuid: "hook",
+      message: { role: "user", content: "hi" },
+    };
+
+    assert.isTrue(isUnusedClaudeCompaction([...copied, notice("stop")], "s1"));
+    assert.isTrue(isUnusedClaudeCompaction([...copied, hook, notice("hook")], "s1"));
+    assert.isTrue(isUnusedClaudeCompaction([...copied, hook, boundary("hook")]));
+    // Applying still refuses a notification, and cleanup never deletes someone's prompt.
+    assert.isFalse(isUnusedClaudeCompaction([...copied, notice("stop"), boundary("notice")]));
+    assert.isFalse(isUnusedClaudeCompaction([...copied, hook, prompt], "s1"));
+  });
+
   it("cuts compaction only where every tool call has its result and copies a self-contained tail", () => {
     const sessionId = "44444444-4444-4444-8444-444444444444";
     const copySessionId = "55555555-5555-4555-8555-555555555555";
@@ -5539,40 +5600,114 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
   );
 
   // regression: #60307 Claude Code starts the next call of a batch as soon as one moves to the background
-  it.effect("keeps a foreground command in place while later calls in its batch wait on it", () =>
-    Effect.gen(function* () {
-      const moves: Array<string> = [];
-      const h = yield* makeClaudeHarness({
-        query: { onBackgroundTasks: (id) => Effect.sync(() => (moves.push(id), true)) },
-      });
-      const turn = yield* h.startTurn("Write result.txt, then read it.");
-      const messageId = "msg-write-read";
-      yield* h.claude.emitAndWait(
-        F.streamDelta({ type: "message_start", message: { id: messageId } }),
-      );
-      yield* h.claude.emitAndWait(
-        F.assistantToolUse(
-          {
-            id: "toolu-batch-write",
-            name: "Bash",
-            input: { command: "sh slow-writer.sh result.txt 'NEW: blue bird'" },
+  it.effect.each([
+    { from: "an agent", first: "Bash", source: "mcp", move: true, quick: "allow", late: "allow" },
+    { from: "a person", first: "Bash", source: "web", move: true, quick: "deny", late: "deny" },
+    // Nothing moved, so the calls behind it stop once the message has waited.
+    { from: "a person", first: "Bash", source: "web", move: false, quick: "allow", late: "deny" },
+    {
+      from: "a person",
+      first: "mcp__x__y",
+      source: "web",
+      move: true,
+      quick: "allow",
+      late: "deny",
+    },
+  ] as const)(
+    "a steer from $from during $first (moves: $move): the next call gets $quick, a later one $late",
+    ({ first, source, move, quick, late }) =>
+      Effect.gen(function* () {
+        const moves: Array<string> = [];
+        const probes: Array<string | undefined> = [];
+        const h = yield* makeClaudeHarness({
+          query: {
+            onBackgroundTasks: (id) =>
+              Effect.gen(function* () {
+                // A call that has not started cannot move, and asking stops none ahead of it.
+                if (id === "late") {
+                  probes.push(yield* start("slow"));
+                  return false;
+                }
+                if (!move) {
+                  return yield* new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
+                    method: "backgroundTasks",
+                    cause: "Background tasks are off.",
+                  });
+                }
+                moves.push(id);
+                return true;
+              }),
           },
-          { messageId, userMessageUuids: [h.claude.promptUuid(0)] },
-        ),
-      );
-      yield* h.steerTurn(turn, "hi");
-      yield* TestClock.adjust(0);
-      assert.deepEqual(moves, []);
-      yield* h.claude.emitAndWait(
-        F.assistantToolUse(
-          { id: "toolu-batch-read", name: "Read", input: { file_path: "result.txt" } },
-          { messageId },
-        ),
-      );
-      yield* h.claude.emitAndWait(F.streamDelta({ type: "message_stop" }));
-      yield* TestClock.adjust("10 seconds");
-      assert.deepEqual(moves, []);
-    }).pipe(Effect.provide(layerAdapterTest)),
+        });
+        // Claude asks before each call starts, and calls that wait on each other start in turn.
+        const start = (toolUseId: string, agentId?: string): Effect.Effect<string | undefined> =>
+          Effect.promise((signal) =>
+            h.claude.latestOptions()!.hooks!.PreToolUse![0]!.hooks[0]!(
+              {
+                hook_event_name: "PreToolUse",
+                session_id: NATIVE_SESSION,
+                transcript_path: "/tmp/transcript.jsonl",
+                cwd: "/tmp",
+                tool_name: "Bash",
+                tool_input: {},
+                tool_use_id: toolUseId,
+                ...(agentId === undefined ? {} : { agent_id: agentId }),
+              },
+              toolUseId,
+              { signal },
+            ),
+          ).pipe(
+            Effect.map((output) =>
+              "hookSpecificOutput" in output &&
+              output.hookSpecificOutput?.hookEventName === "PreToolUse"
+                ? output.hookSpecificOutput.permissionDecision
+                : "allow",
+            ),
+          );
+        const call = (id: string, name: string, messageId: string) =>
+          h.claude.emitAndWait(
+            F.assistantToolUse(
+              { id, name, input: { command: `run ${id}` } },
+              { messageId, userMessageUuids: [h.claude.promptUuid(0)] },
+            ),
+          );
+        const turn = yield* h.startTurn("Write result.txt, then read it.");
+        yield* h.claude.emitAndWait(
+          F.streamDelta({ type: "message_start", message: { id: "msg-batch" } }),
+        );
+        yield* call("slow", first, "msg-batch");
+        assert.equal(yield* start("slow"), "allow");
+        yield* h.steerTurn(turn, "hi", { creationSource: source });
+        yield* call("quick", "Edit", "msg-batch");
+        yield* call("late", "Bash", "msg-batch");
+        yield* TestClock.adjust("10 seconds");
+        assert.equal(yield* start("quick"), "allow", "while Claude still writes the reply");
+        yield* h.claude.emitAndWait(F.streamDelta({ type: "message_stop" }));
+        yield* TestClock.adjust("2 seconds");
+        assert.equal(yield* start("quick"), quick);
+        yield* TestClock.adjust("10 seconds");
+        assert.equal(yield* start("late"), late);
+        assert.equal(yield* start("late", "agent-1"), late === "deny" ? "allow" : late);
+        assert.deepEqual(moves, source === "web" && first === "Bash" && move ? ["slow"] : []);
+        assert.equal(probes[0] ?? "allow", "allow");
+        yield* h.claude.emitAndWait(
+          F.toolResult({ toolUseId: "late", content: "Result", isError: late === "deny" }),
+        );
+        yield* h.harness.awaitMatchingEvent(() =>
+          h.harness
+            .events()
+            .some(
+              (e) =>
+                e.type === "turn_item.updated" &&
+                e.turnItem.nativeItemRef?.nativeId === "late" &&
+                e.turnItem.status === (late === "deny" ? "cancelled" : "completed"),
+            ),
+        );
+        // A CLI that never says it read the steer keeps its tools, also when it does not stream.
+        yield* call("next", "mcp__x__y", "msg-next");
+        yield* TestClock.adjust("10 seconds");
+        assert.equal(yield* start("next"), "allow");
+      }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   // regression: #23948 steers stay pending until command_lifecycle: started and keep the turn open
@@ -6496,7 +6631,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
       const h = yield* makeClaudeHarness();
       yield* h.startTurn("Check the build log");
       const id = "bash-saved";
-      const stdout = "build log line\n".repeat(2000);
+      const stdout = "Error: ENOENT: no such file or directory\n".repeat(500);
       const path = "/home/user/.claude/projects/example/tool-results/build.txt";
       yield* h.claude.emitAndWait(
         F.assistantToolUse({ id, name: "Bash", input: { command: "cat build.log" } }),
@@ -6524,6 +6659,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         type: "command_execution",
         output: stdout,
         savedOutputPath: path,
+        outputIndicatesFailure: false,
       });
     }).pipe(Effect.provide(layerAdapterTest)),
   );
@@ -11024,6 +11160,47 @@ describe("ClaudeAdapter rollback", () => {
         }
         yield* side.runtime.forkThread({ ...fork, message });
         assert.equal(side.claude.forkCalls()[0]?.options.upToMessageId, cursor);
+
+        const notice = (outcome: "cancelled" | "completed") => ({
+          ...message,
+          notification: {
+            source: { kind: "subagent" as const, childThreadId: ThreadId.make("thread-workflow") },
+            outcome,
+            summary: "Workflow ended",
+          },
+        });
+        const turnTokenUsage = { ...boundary.turnTokenUsage!, hasSubagents: true };
+        const earlier = { ...boundary, id: ProviderTurnId.make("earlier-wake"), turnTokenUsage };
+        const forkAfterTwoWakes = (outcome: "cancelled" | "completed") =>
+          side.runtime.forkThread({
+            ...fork,
+            message: notice("cancelled"),
+            sourceProviderTurns: [
+              earlier,
+              { ...boundary, ordinal: 4, turnTokenUsage },
+              { ...active, ordinal: 5 },
+            ],
+            readEarlierTurn: () =>
+              Effect.succeed({
+                messages: [
+                  {
+                    ...notice(outcome),
+                    id: wake.message.messageId,
+                    threadId: wake.threadId,
+                    runId: wake.runId,
+                    nodeId: null,
+                    streaming: false,
+                    createdAt: boundary.startedAt!,
+                    updatedAt: boundary.startedAt!,
+                  },
+                ],
+                previous,
+              }),
+          });
+        yield* forkAfterTwoWakes("cancelled");
+        assert.equal(side.claude.forkCalls()[1]?.options.upToMessageId, cursor);
+        const finishedError = yield* forkAfterTwoWakes("completed").pipe(Effect.flip);
+        assert.instanceOf(finishedError, ProviderAdapter.ProviderAdapterForkThreadError);
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 
@@ -14338,7 +14515,7 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
       yield* h.awaitTerminal(1);
 
       yield* h.claude.emitAll([
-        subagentToolResult(TOOL_USE_ID, STRADDLING),
+        subagentToolResult(TOOL_USE_ID, STRADDLING, "a1b2c3d fix: retry on ENOENT"),
         ...subagentAssistant({
           parentToolUseId: TOOL_USE_ID,
           text: "Still auditing.",
@@ -14371,7 +14548,10 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
         h.publishedRoster().find((t) => t.taskId === "idle-shell"),
         { command: "git log -5", itemId: latestItem(IDLE_BASH)?.id },
       );
-      assert.equal(latestItem(STRADDLING)?.status, "completed");
+      assert.deepInclude(latestItem(STRADDLING), {
+        status: "completed",
+        outputIndicatesFailure: false,
+      });
       assert.lengthOf(h.continuationRequests, 0);
 
       yield* h.claude.emitAll([
