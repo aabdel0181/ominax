@@ -1398,7 +1398,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       control.userDomain = "CÔTE";
       const service = yield* makeService();
       yield* service.install();
-      control.registeredTaskName = "t3code-côte-theo";
+      control.registeredTaskName = "ominax-côte-theo";
 
       const exit = yield* service.restart.pipe(Effect.exit);
 

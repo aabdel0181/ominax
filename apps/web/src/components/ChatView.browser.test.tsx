@@ -1979,6 +1979,7 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
 });
 
 it("offers Cite after a touch long press and follows selection handle changes", async () => {
+  using _welcomeGuide = skipLessonGuides();
   await page.viewport(1100, 780);
   const thread = threadWithHistory("touch-selection", 1);
   using _environment = installFakeEnvironment([thread]);
@@ -2161,6 +2162,7 @@ it("keeps an unused side chat with an unsent draft when closing its tab", async 
 });
 
 it("attaches a desktop SnapShot to the chat in use, beside or over the main one", async () => {
+  using _welcomeGuide = skipLessonGuides();
   await page.viewport(1400, 900);
   using _settings = { [Symbol.dispose]: __resetClientSettingsPersistenceForTests };
   const parent = threadWithHistory("parent-snapshot", 1);
