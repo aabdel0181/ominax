@@ -272,6 +272,7 @@ export function SideChatComposer(props: {
     addComposerFilesToDraft: () => ({ addedIds: [], committedIds: [] }),
     removeComposerImageFromDraft,
     insertAttachmentReferences: () => false,
+    isPasteAsTextShortcutTaken: () => false,
   });
   const addImages = (files: File[]) => {
     const current = useComposerDraftStore.getState().getComposerDraft(sideChatRef);
@@ -755,7 +756,7 @@ export function SideChatComposer(props: {
             compact
             size="sm"
             triggerClassName="shrink"
-            triggerAriaLabel="Choose side chat model"
+            settingLabel="Side chat model"
             getModelDisabledReason={makeModelDisabledReason(null)}
             onInstanceModelChange={(instanceId, model) => {
               const store = useComposerDraftStore.getState();

@@ -1,6 +1,11 @@
 import { ASSISTANT_CITATION_MAX_TEXT_LENGTH } from "@t3tools/contracts/assistantCitations";
 import { AssistantSelectionMenu } from "../chat/AssistantSelectionMenu";
 import {
+  frameCitationSourceAnchor,
+  withCiteClick,
+  type AssistantCitationSourceAnchor,
+} from "~/lib/assistantTextSelection";
+import {
   intersectSelectionRects,
   resolveSelectionToolbarPosition,
   selectionClipRects,
@@ -18,6 +23,7 @@ import {
   type FilePreviewScroll,
   filePreviewRestoreScrollMessage,
   isFilePreviewScrollRestored,
+  isHtmlRenderSelectionScrolled,
   readFilePreviewScroll,
   type HtmlRenderShortcut,
   htmlRenderShortcutsMessage,
@@ -43,9 +49,8 @@ import {
   normalizeEventKey,
 } from "@t3tools/shared/keybindings";
 import {
-  lazy,
+  type MouseEvent,
   type ReactNode,
-  Suspense,
   useContext,
   useEffect,
   useEffectEvent,
@@ -59,6 +64,7 @@ import { MessageCircleQuestionIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { isElectron } from "~/env";
+import { lazyPanel } from "~/lib/lazyPanel";
 import { FileSurfaceLoading } from "./fileSurfaceChrome";
 import { createPositionMemory, PreviewPositionKey } from "./previewPosition";
 import type { PdfViewState } from "./PdfViewer";
@@ -104,7 +110,7 @@ const HTML_RENDER_SHORTCUT_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
 
 export const isPdfPreviewFile = (path: string): boolean => /\.pdf$/i.test(path);
 
-const PdfViewer = lazy(() => import("./PdfViewer"));
+const PdfViewer = lazyPanel(() => import("./PdfViewer"), <FileSurfaceLoading />);
 
 // The document stays mounted while each revision gets a fresh PDF.js document.
 function PdfDocument(props: {
@@ -163,21 +169,19 @@ function PdfDocumentRevision(props: {
       className="block h-full min-h-0 w-full flex-1 border-0 bg-white"
     />
   ) : (
-    <Suspense fallback={<FileSurfaceLoading />}>
-      <PdfViewer
-        src={props.src}
-        title={props.title}
-        isLocalFile={props.isLocalFile}
-        positionKey={props.positionKey}
-        reconnects={props.reconnects}
-        initialView={props.initialView}
-        onViewChange={props.onViewChange}
-        onOpenLink={(url, event) => {
-          void openLink(url, { event }).catch((cause: unknown) => console.error(cause));
-        }}
-        actions={props.actions}
-      />
-    </Suspense>
+    <PdfViewer
+      src={props.src}
+      title={props.title}
+      isLocalFile={props.isLocalFile}
+      positionKey={props.positionKey}
+      reconnects={props.reconnects}
+      initialView={props.initialView}
+      onViewChange={props.onViewChange}
+      onOpenLink={(url, event) => {
+        void openLink(url, { event }).catch((cause: unknown) => console.error(cause));
+      }}
+      actions={props.actions}
+    />
   );
 }
 
@@ -420,7 +424,9 @@ export function HtmlRenderDocument({
   readonly ref?: Ref<HtmlRenderDocumentHandle>;
   readonly onSelectionHandled?: () => void;
   readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
-  readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onCite?:
+    | ((text: string, sourceAnchor?: AssistantCitationSourceAnchor) => boolean)
+    | undefined;
   /** The page answers text requests, so `ref.askInSideChat` can ask about all of it. */
   readonly onBridgeReady?: () => void;
   /** Another side chat is still starting. */
@@ -457,13 +463,20 @@ export function HtmlRenderDocument({
     chord: NonNullable<ReturnType<typeof readHtmlRenderKeyDown>>;
     held: KeybindingShortcut;
   } | null>(null);
-  const selectionAction = (action: ((text: string) => boolean) | undefined) =>
-    action &&
-    (() => {
-      if (!selection || !action(selection.text)) return;
-      setSelection(null);
-      props.onSelectionHandled?.();
-    });
+  const handleSelection = (handled: boolean | undefined) => {
+    if (!handled) return;
+    setSelection(null);
+    props.onSelectionHandled?.();
+  };
+  const cite = (event: MouseEvent<HTMLButtonElement>) => {
+    const frame = frameRef.current;
+    if (!selection || !frame) return;
+    const anchor = frameCitationSourceAnchor(frame, selection);
+    handleSelection(props.onCite?.(selection.text, anchor && withCiteClick(anchor, event)));
+  };
+  const askInSideChat = () => {
+    if (selection) handleSelection(props.onAskInSideChat?.(selection.text));
+  };
   const internalFrameRef = useRef<HTMLIFrameElement>(null);
   const frameRef = props.frameRef ?? internalFrameRef;
   const [src] = useState(
@@ -614,6 +627,7 @@ export function HtmlRenderDocument({
         : bridgeReport.text && {
             text: bridgeReport.text,
             left: bridgeReport.x,
+            right: undefined,
             top: bridgeReport.y,
             bottom: bridgeReport.y + 20,
           };
@@ -639,7 +653,11 @@ export function HtmlRenderDocument({
           view.navigator.userActivation?.isActive === false
         )
           heldSelection.current = selected;
-        else if (active === frame || (selected === null && !menuRef.current?.contains(active)))
+        else if (
+          active === frame ||
+          (selected === null &&
+            (!menuRef.current?.contains(active) || isHtmlRenderSelectionScrolled(event.data)))
+        )
           setSelection(selected);
         return;
       }
@@ -647,7 +665,7 @@ export function HtmlRenderDocument({
     if (active !== frame) return;
     const key = readHtmlRenderKeyDown(event.data);
     // Escape does not grant transient user activation.
-    if (key?.key === "Escape") {
+    if (key?.key === "Escape" && !key.metaKey && !key.ctrlKey && !key.altKey && !key.shiftKey) {
       // The first Escape hides the selection menu; the page's bridge clears the selection on keyup.
       if (selection) setSelection(null);
       else if (expandedImage === null) props.onUnhandledEscape?.();
@@ -781,8 +799,8 @@ export function HtmlRenderDocument({
               setSelection(null);
           }}
           tooLong={!!tooLong}
-          onCite={selectionAction(props.onCite)}
-          onAskInSideChat={selectionAction(props.onAskInSideChat)}
+          onCite={props.onCite && cite}
+          onAskInSideChat={props.onAskInSideChat && askInSideChat}
           askTooLong={askTooLong}
           askBlockedReason={
             askTooLong

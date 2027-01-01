@@ -60,6 +60,8 @@ function planForkTargetThread(input: {
   readonly sourceThread: OrchestrationV2AppThread;
   readonly targetThreadId: ThreadId;
   readonly title: string;
+  /** An agent's title is a chosen name; a client's is a stand-in ("X fork") the first message replaces. */
+  readonly titleRenamed?: boolean;
   readonly forkedFrom: OrchestrationV2AppThread["forkedFrom"];
   /** Upstream's hidden side-chat fork (`lineage.sideChat`), never a T3 Learn side chat. */
   readonly sideChat?: boolean;
@@ -81,6 +83,8 @@ function planForkTargetThread(input: {
     // Nor is a fork a step of the run its source was one of, or part of its move.
     workflowRun: _workflowRun,
     handoff: _handoff,
+    movedFrom: _movedFrom,
+    settleOnMerge: _settleOnMerge,
     movedSubagentBranches: _movedSubagentBranches,
     // The source's rewind is not the fork's to wait on.
     rollbackRequestId: _rollbackRequestId,
@@ -102,7 +106,7 @@ function planForkTargetThread(input: {
     // The source's title job and rename stay with the source thread.
     titleRegeneration: null,
     lastTitleRegeneration: null,
-    titleRenamed: false,
+    titleRenamed: input.titleRenamed === true,
     activeProviderThreadId: null,
     lineage: {
       parentThreadId: sourceThread.id,
@@ -238,6 +242,7 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
         sourceThread: input.sourceProjection.thread,
         targetThreadId: input.targetThreadId,
         title: input.title ?? `${input.sourceProjection.thread.title} fork`,
+        titleRenamed: input.createdBy === "agent" && input.title !== undefined,
         forkedFrom:
           sourceRun === null
             ? null

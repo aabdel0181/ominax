@@ -17,7 +17,7 @@ The side-chat composer sends a message, queues a message behind a running turn, 
 
 ## Driving it with the Browser panel
 
-Preconditions: an open side chat. Pick a turn's scenario with `role=button[name='Choose side chat model']`; Replay offers `Showcase` (pauses on an approval), `Plan and reads`, `Write approval`, `Question` and `Multi turn`.
+Preconditions: an open side chat. Pick a turn's scenario with `role=button[name=/^Side chat model: /]`; Replay offers `Showcase` (pauses on an approval), `Plan and reads`, `Write approval`, `Question` and `Multi turn`.
 
 - **Send.** `preview_type` into `role=textbox[name='Side chat message']`, then `preview_click` `role=button[name='Send side chat message']`. The prompt and reply appear.
 - **Queue.** On `Showcase`, wait for `Approve` to show, type a second prompt and `preview_click` `role=button[name='Queue message']`. The panel shows `1 queued` with `Send now`, `Edit queued message`, `Remove queued message`. (Without an approval, Ctrl/⌘-click `Steer message` queues.)

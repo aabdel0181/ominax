@@ -236,7 +236,7 @@ it("sends the model chosen in the side chat and leaves the default for new threa
   });
   await using screen = await render(composer({ shell }));
   const pick = async (name: RegExp) => {
-    await screen.getByRole("button", { name: "Choose side chat model" }).click();
+    await screen.getByRole("button", { name: /^Side chat model: / }).click();
     await page.getByRole("option", { name }).click();
   };
   await pick(/GPT-5\.2/);

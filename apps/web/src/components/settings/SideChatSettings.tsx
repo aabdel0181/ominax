@@ -192,7 +192,7 @@ export function SideChatSettings() {
                 modelOptionsByInstance={modelOptionsByInstance}
                 {...(mixedModel ? { triggerLabel: "Mixed" } : {})}
                 triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                triggerAriaLabel="Side chat model"
+                settingLabel="Side chat model"
                 getModelDisabledReason={modelDisabledReason}
                 onInstanceModelChange={(instanceId, model) => {
                   const reason = modelDisabledReason(instanceId, model);

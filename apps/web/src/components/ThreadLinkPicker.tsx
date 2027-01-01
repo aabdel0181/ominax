@@ -127,11 +127,8 @@ export function ThreadLinkPicker({
   const projectNameFor = (thread: EnvironmentThreadShell) =>
     projectNames.get(scopedProjectKey(scopeProjectRef(thread.environmentId, thread.projectId)));
   const matches = threadLinkMatcher(query);
-  const { candidates, matchesElsewhere } = threadLinkCandidates(
-    threads,
-    environmentId,
-    (thread) =>
-      !isAnySideChatThread(thread) && matches(`${thread.title} ${projectNameFor(thread) ?? ""}`),
+  const { candidates, matchesElsewhere } = threadLinkCandidates(threads, environmentId, (thread) =>
+    isAnySideChatThread(thread) ? 0 : matches(`${thread.title} ${projectNameFor(thread) ?? ""}`),
   );
   const notice = threadLinkPickerNotice({
     localPending: localSearch.isPending,

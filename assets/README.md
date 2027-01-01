@@ -1,6 +1,6 @@
 # Brand icons
 
-OminaX: the three Icon Composer projects draw the Nest logo from the brand kit (same art in every variant). The tracked PNG, ICO and Android files are still the brand kit's own exports, so `icons:check` reports them as changed until someone runs `icons:export` on a Mac; the result is Icon Composer's rendering of the same Nest icon.
+OminaX: the three Icon Composer projects draw the Nest logo from the brand kit (same art in every variant). The tracked PNG, ICO and Android files are still the brand kit's own exports, so `icons:check` reports them as changed until someone runs `icons:export` on a Mac; the result is Icon Composer's rendering of the same Nest icon. The `Assets.car` catalogs are still upstream's T3 Code ones, so OminaX's Mac build doesn't ship them (`scripts/build-desktop-artifact.ts`) until someone recompiles them on a Mac (see the end of macOS exports) and turns the catalog back on.
 
 The three Icon Composer projects are the source of truth for full application icons:
 
@@ -50,6 +50,15 @@ Verify every result is 1024×1024 and has the classic macOS safe area: an 824×8
 ```
 
 Do not edit the generated PNG or ICO files directly.
+
+The desktop app also ships `nightly/Assets.car` or `prod/Assets.car`, which macOS 26 and newer use instead of the `.icns`. After changing an Icon Composer project, recompile its catalog with Xcode 26 or newer (shown for `nightly`):
+
+```sh
+xcrun actool assets/nightly/app-icon.icon --compile assets/nightly --app-icon app-icon \
+  --output-partial-info-plist /dev/null --target-device mac --platform macosx \
+  --minimum-deployment-target 26.0
+rm assets/nightly/app-icon.icns
+```
 
 ## Android launcher artwork
 

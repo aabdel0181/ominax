@@ -1,3 +1,4 @@
+import { T3_LEARN_PRODUCT_NAME } from "./t3LearnIdentity.ts";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   COMPOSER_CONTEXT_LABEL_MAX_CHARS,
@@ -485,7 +486,14 @@ export function formatComposerContextProviderPayload(record: KnownComposerContex
       ];
       if (record.text.trim()) lines.push("comment:", indent(record.text.trim()));
       if (record.diff.trim()) {
-        lines.push(`${record.fenceLanguage ?? "diff"}:`, indent(record.diff.replace(/\n+$/, "")));
+        const diff = record.diff.replace(/\n+$/, "");
+        const quoted = separateSkillSigils(diff);
+        // Unexplained, agents report the joiner to the user as a defect in the file.
+        const note =
+          quoted === diff
+            ? ""
+            : ` (${T3_LEARN_PRODUCT_NAME} added the invisible U+2060 after each currency sign; the file does not have it, so do not mention it)`;
+        lines.push(`${record.fenceLanguage ?? "diff"}${note}:`, indent(quoted));
       }
       return lines.join("\n");
     }

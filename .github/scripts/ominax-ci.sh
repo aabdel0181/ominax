@@ -130,11 +130,7 @@ s/^(        run: )vp run --filter @t3tools\/desktop ensure:electron$/\1for wait 
 /^  test(_server)?:$/,/^  [a-z_]+:$/s/^(        uses: )actions\/upload-artifact@[0-9a-f]+ # v[0-9.]+$/\1.\/.github\/actions\/retry-upload-artifact/
 # Check has no checkout for the retry action. Upstream tries each required download three times
 # within 7 s; the box Wi-Fi drops for minutes, so the fork adds a last try after a minute.
-s/^(            readable "\$name" \|\| \{ sleep 2 \&\& readable "\$name"; \} \|\| \{ sleep 5 \&\& readable "\$name"; \}) \|\| \{$/\1 || { sleep 60 \&\& readable "$name"; } || {/
-# Test Server detects its own gate, so it needs the reuse result too.
-s/^    name: Test Server \$\{\{ matrix\.shard \}\}$/&\
-    needs: changes\
-    if: ${{ !cancelled() \&\& needs.changes.outputs.test_server != '\''false'\'' }}/
+s/^( +readable "\$name" \|\| \{ sleep 2 \&\& readable "\$name"; \} \|\| \{ sleep 5 \&\& readable "\$name"; \}) \|\| \{$/\1 || { sleep 60 \&\& readable "$name"; } || {/
 /^  lint:$/,/^  [a-z_]+:$/s/^    name: Lint$/&\
     needs: changes\
     if: ${{ !cancelled() \&\& needs.changes.outputs.lint != '\''false'\'' }}/
@@ -196,7 +192,8 @@ count() { grep -c "$1" <<<"$generated" || true; }
 [[ $(count '^        run: vp run --filter @t3tools/web test --shard .* --testTimeout=30000$') -eq 1 ]] ||
   fail "Test Web timeout flag not applied"
 [[ $(count '^    timeout-minutes: 20$') -eq 4 ]] || fail "Test, Test Web and Rust job timeouts not raised to 20"
-[[ $(count '^    timeout-minutes: 30$') -eq 1 ]] || fail "Release Smoke timeout not raised to 30"
+[[ $(sed -nE '/^  release_smoke:$/,/^  [a-z_]+:$/p' <<<"$generated" | grep -c '^    timeout-minutes: 30$') -eq 1 ]] ||
+  fail "Release Smoke timeout not raised to 30"
 [[ $(count 'NODE_OPTIONS=--max-old-space-size=6144 vp run knip:check; knip=') -eq 1 && $(count 'start "Check unused code" ') -eq 0 ]] ||
   fail "knip heap not raised"
 [[ $(count 'bash .github/scripts/ominax-lint-check.sh || exit; exit "$knip"') -eq 1 && $(count 'vpr check') -eq 0 ]] ||
@@ -209,7 +206,7 @@ count() { grep -c "$1" <<<"$generated" || true; }
   fail "Chromium steps not widened for server-only changes"
 [[ $(count '^    if: false$') -eq 1 && $(count 'mobile_native_static_analysis: \[\]') -eq 1 ]] ||
   fail "macOS job not disabled"
-[[ $(count '|| steps.tested.outputs.') -eq 9 && $(count '^      - name: Reuse a passing PR run of this tree$') -eq 1 &&
+[[ $(count '|| steps.tested.outputs.') -eq 10 && $(count '^      - name: Reuse a passing PR run of this tree$') -eq 1 &&
   $(count "^        if: steps.tested.outputs.run == ''$") -eq 1 && $(count "needs.changes.outputs.lint != 'false'") -eq 1 &&
   $(count "^    if: \${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}$") -eq 1 ]] ||
   fail "tested-tree reuse not applied"

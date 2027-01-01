@@ -391,6 +391,7 @@ function makeLocalCommandHarness(input: {
           getTurnStartHistory: () => Effect.succeed([]),
           sumTurnStartHistory: () => Effect.succeed(0),
           getProviderSwitchHistory: () => Effect.succeed([]),
+          getProviderWakeUpIds: () => Effect.succeed(new Set<never>()),
         }),
         Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
           holdForTurnStart: (_input, effect) => effect,
